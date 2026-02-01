@@ -1,9 +1,10 @@
 package sets
 
 import (
-	"github.com/dissipative/ribosome/pkg/bioio"
-	"github.com/dissipative/ribosome/pkg/sequence"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"testing"
+
+	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
 func TestFindORFs(t *testing.T) {
@@ -15,21 +16,21 @@ func TestFindORFs(t *testing.T) {
 	tt := []struct {
 		name        string
 		minCodons   int
-		sequences   []bioio.Record
+		sequences   []record.Record
 		expectedLen int
 		expectedErr error
 	}{
 		{
 			name:      "TwoRecords",
 			minCodons: 1,
-			sequences: []bioio.Record{
+			sequences: []record.Record{
 				{
 					ID:       "Seq1",
-					Sequence: "AUGGUGAUGGUGUGA",
+					Sequence: record.NewSequence("AUGGUGAUGGUGUGA"),
 				},
 				{
 					ID:       "Seq2",
-					Sequence: "AUGCCCAUGGUGUGA",
+					Sequence: record.NewSequence("AUGCCCAUGGUGUGA"),
 				},
 			},
 			expectedLen: 2,
@@ -37,26 +38,26 @@ func TestFindORFs(t *testing.T) {
 		{
 			name:      "CatchError",
 			minCodons: 5,
-			sequences: []bioio.Record{
+			sequences: []record.Record{
 				{
 					ID:       "Seq1",
-					Sequence: "AUGGUGAUGGUGUGA",
+					Sequence: record.NewSequence("AUGGUGAUGGUGUGA"),
 				},
 				{
 					ID:       "Seq2",
-					Sequence: "AUGCCCATGGTGUGA",
+					Sequence: record.NewSequence("AUGCCCATGGTGUGA"),
 				},
 				{
 					ID:       "Seq3",
-					Sequence: "AUGGUGAUGGUGUGA",
+					Sequence: record.NewSequence("AUGGUGAUGGUGUGA"),
 				},
 				{
 					ID:       "Seq4",
-					Sequence: "AUGGUGAUGGUGUGA",
+					Sequence: record.NewSequence("AUGGUGAUGGUGUGA"),
 				},
 				{
 					ID:       "Seq5",
-					Sequence: "AUGGUGAUGGUGUGA",
+					Sequence: record.NewSequence("AUGGUGAUGGUGUGA"),
 				},
 			},
 			expectedErr: sequence.ErrRNAContainsT,

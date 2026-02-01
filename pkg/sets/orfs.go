@@ -3,9 +3,10 @@ package sets
 import (
 	"context"
 	"errors"
-	"github.com/dissipative/ribosome/pkg/bioio"
-	"github.com/dissipative/ribosome/pkg/sequence"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"sync"
+
+	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
 const (
@@ -14,18 +15,18 @@ const (
 )
 
 type Set struct {
-	records []bioio.Record
+	records []record.Record
 	molType int
 }
 
-func NewDNASet(sequences []bioio.Record) *Set {
+func NewDNASet(sequences []record.Record) *Set {
 	return &Set{
 		records: sequences,
 		molType: DNA,
 	}
 }
 
-func NewRNASet(sequences []bioio.Record) *Set {
+func NewRNASet(sequences []record.Record) *Set {
 	return &Set{
 		records: sequences,
 		molType: RNA,
@@ -51,29 +52,29 @@ func (s *Set) FindORFs(minCodons int, codonTable *sequence.CodonTable) (*ORFs, e
 	var wg sync.WaitGroup
 	wg.Add(len(s.records))
 
-	for _, record := range s.records {
-		go func(record bioio.Record) {
+	for _, rec := range s.records {
+		go func(rec record.Record) {
 			defer wg.Done()
 
 			select {
 			case <-ctx.Done():
 				return // if context is done, return immediately
 			default:
-				rna, err := sequence.NewRNASequence(record.Sequence)
+				rna, err := sequence.NewRNASequence(rec.Sequence.String())
 				if err != nil {
 					cancel(err)
 					return
 				}
 
 				orfs.Lock()
-				orfs.mapped[record.ID], err = rna.FindORFs(minCodons, codonTable)
+				orfs.mapped[rec.ID], err = rna.FindORFs(minCodons, codonTable)
 				orfs.Unlock()
 
 				if err != nil {
 					cancel(err)
 				}
 			}
-		}(record)
+		}(rec)
 	}
 
 	wg.Wait()

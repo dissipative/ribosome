@@ -113,20 +113,29 @@ func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 	possibleCodons := make([]string, 0)
 	allCombinations(possibleBases, 0, make([]Nucleotide, len(possibleBases)), &possibleCodons)
 
-	var result AminoAcid
+	var aa AminoAcid
+	var aminoAcids = map[AminoAcid]struct{}{}
+
 	for _, codon := range possibleCodons {
-		aa, found := c.Codons[codon]
-		// codon not found or differs from previous
-		if !found || (result != 0 && aa != result) {
-			return 'X'
+		var found bool
+
+		aa, found = c.Codons[codon]
+		if !found {
+			continue
 		}
-		result = aa
+
+		aminoAcids[aa] = struct{}{}
 	}
-	return result
+	// Amino acid is not found or ambiguous
+	if len(aminoAcids) != 1 {
+		return 'X'
+	}
+
+	return aa
 }
 
 func allCombinations(bases [][]Nucleotide, index int, currCombination []Nucleotide, result *[]string) {
-	//  f the index is equal to the length of the input,
+	// If the index is equal to the length of the input,
 	// it means we have processed all byte slices and built a valid combination
 	if index == len(currCombination) {
 		newCombination := make([]Nucleotide, len(currCombination))

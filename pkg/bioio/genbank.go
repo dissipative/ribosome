@@ -4,16 +4,17 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"strconv"
 	"strings"
 	"unicode"
 )
 
-func readGenbank(reader io.Reader) ([]Record, error) {
-	var sequences []Record
+func readGenbank(reader io.Reader) ([]record.Record, error) {
+	var sequences []record.Record
 	scanner := bufio.NewScanner(reader)
-	var currentSeq *Record
+	var currentSeq *record.Record
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -28,22 +29,23 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 			if currentSeq != nil {
 				sequences = append(sequences, *currentSeq)
 			}
-			currentSeq = &Record{}
+			currentSeq = &record.Record{}
 			currentSeq.ID = fields[1]
 
 		case "DEFINITION":
 			if currentSeq == nil {
-				currentSeq = &Record{}
+				currentSeq = &record.Record{}
 			}
 
 			description := strings.Join(fields[1:], " ")
 			currentSeq.Description = strings.TrimSpace(description)
 
-		case "ORIGIN":
+			case "ORIGIN":
 			if currentSeq == nil {
-				currentSeq = &Record{}
+				currentSeq = &record.Record{}
 			}
 
+			var seqBuilder strings.Builder
 			for scanner.Scan() {
 				line := scanner.Text()
 				if strings.HasPrefix(line, "//") {
@@ -52,14 +54,15 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 
 				for _, char := range line {
 					if char >= 'A' && char <= 'Z' || char >= 'a' && char <= 'z' {
-						currentSeq.Sequence += string(char)
+						seqBuilder.WriteRune(char)
 					}
 				}
 			}
+			currentSeq.Sequence = record.NewSequence(seqBuilder.String())
 
 		case "VERSION":
 			if currentSeq == nil {
-				currentSeq = &Record{}
+				currentSeq = &record.Record{}
 			}
 
 			// Assuming that the version information is always the second field and it includes accession number as well
@@ -76,7 +79,7 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 
 		case "ORGANISM":
 			if currentSeq == nil {
-				currentSeq = &Record{}
+				currentSeq = &record.Record{}
 			}
 
 			// The organism name is usually the rest of the line after "ORGANISM"
@@ -85,7 +88,7 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 
 			// The hierarchical classification is usually on the next lines,
 			// until we reach a line that doesn't start with a whitespace
-			var taxonomy string
+			var taxonomyBuilder strings.Builder
 			for scanner.Scan() {
 				line := scanner.Text()
 				if len(line) == 0 || !unicode.IsSpace(rune(line[0])) {
@@ -93,10 +96,11 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 				}
 
 				// Remove leading and trailing whitespaces and add it to taxonomy
-				taxonomy += " " + strings.TrimSpace(line)
+				taxonomyBuilder.WriteString(" ")
+				taxonomyBuilder.WriteString(strings.TrimSpace(line))
 			}
 
-			currentSeq.Taxonomy = strings.TrimSpace(taxonomy)
+			currentSeq.Taxonomy = strings.TrimSpace(taxonomyBuilder.String())
 		}
 	}
 
@@ -104,7 +108,7 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 		if currentSeq.ID == "" {
 			return nil, errors.New("empty LOCUS field")
 		}
-		if currentSeq.Sequence == "" {
+		if currentSeq.Sequence == nil || currentSeq.Sequence.String() == "" {
 			return nil, errors.New("empty ORIGIN field")
 		}
 
@@ -118,7 +122,7 @@ func readGenbank(reader io.Reader) ([]Record, error) {
 	return sequences, nil
 }
 
-func writeGenbank(writer io.Writer, sequences []Record) error {
+func writeGenbank(writer io.Writer, sequences []record.Record) error {
 	for _, seq := range sequences {
 		_, err := fmt.Fprintf(writer, "LOCUS       %s\n", seq.ID)
 		if err != nil {
@@ -135,12 +139,12 @@ func writeGenbank(writer io.Writer, sequences []Record) error {
 			return err
 		}
 
-		for i := 0; i < len(seq.Sequence); i += 60 {
+		for i := 0; i < len(seq.Sequence.String()); i += 60 {
 			end := i + 60
-			if end > len(seq.Sequence) {
-				end = len(seq.Sequence)
+			if end > len(seq.Sequence.String()) {
+				end = len(seq.Sequence.String())
 			}
-			_, err = fmt.Fprintf(writer, "%9d %s\n", i+1, seq.Sequence[i:end])
+			_, err = fmt.Fprintf(writer, "%9d %s\n", i+1, seq.Sequence.String()[i:end])
 			if err != nil {
 				return err
 			}

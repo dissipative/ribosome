@@ -8,8 +8,10 @@ import (
 // RNASequence is actually sequence of mRNA
 type RNASequence string
 
-var ErrTooShortSequence = errors.New("sequence length must be at least 3")
-var ErrRNAContainsT = errors.New("string contains T base and is not valid RNA sequence")
+var (
+	ErrTooShortSequence = errors.New("sequence length must be at least 3")
+	ErrRNAContainsT     = errors.New("string contains T base and is not valid RNA sequence")
+)
 
 func NewRNASequence(input string) (RNASequence, error) {
 	upper := strings.ToUpper(input)

@@ -2,6 +2,7 @@ package bioio
 
 import (
 	"errors"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"os"
 )
 
@@ -12,7 +13,7 @@ const (
 	Genbank
 )
 
-func ReadFile(filename string, format Format) ([]Record, error) {
+func ReadFile(filename string, format Format) ([]record.Record, error) {
 	file, err := os.Open(filename)
 	if err != nil {
 		return nil, err
@@ -21,7 +22,7 @@ func ReadFile(filename string, format Format) ([]Record, error) {
 
 	switch format {
 	case Fasta:
-		return readFASTA(file)
+		return ReadFASTAStream(file)
 	case Genbank:
 		return readGenbank(file)
 	default:
@@ -29,7 +30,7 @@ func ReadFile(filename string, format Format) ([]Record, error) {
 	}
 }
 
-func WriteFile(filename string, format Format, sequences []Record) error {
+func WriteFile(filename string, format Format, sequences []record.Record) error {
 	file, err := os.Create(filename)
 	if err != nil {
 		return err

@@ -3,12 +3,13 @@ package bioio
 import (
 	"bufio"
 	"fmt"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"strings"
 )
 
-func readFASTA(reader io.Reader) ([]Record, error) {
-	var sequences []Record
+func ReadFASTAStream(reader io.Reader) ([]record.Record, error) {
+	var sequences []record.Record
 	scanner := bufio.NewScanner(reader)
 
 	var currentID string
@@ -22,7 +23,7 @@ func readFASTA(reader io.Reader) ([]Record, error) {
 
 		if line[0] == '>' {
 			if currentID != "" {
-				sequences = append(sequences, Record{ID: currentID, Sequence: currentSeq.String()})
+				sequences = append(sequences, record.Record{ID: currentID, Sequence: record.NewSequence(currentSeq.String())})
 				currentSeq.Reset()
 			}
 			currentID = line[1:]
@@ -32,7 +33,7 @@ func readFASTA(reader io.Reader) ([]Record, error) {
 	}
 
 	if currentID != "" {
-		sequences = append(sequences, Record{ID: currentID, Sequence: currentSeq.String()})
+		sequences = append(sequences, record.Record{ID: currentID, Sequence: record.NewSequence(currentSeq.String())})
 	}
 
 	if err := scanner.Err(); err != nil {
@@ -42,7 +43,7 @@ func readFASTA(reader io.Reader) ([]Record, error) {
 	return sequences, nil
 }
 
-func writeFASTA(writer io.Writer, sequences []Record) error {
+func writeFASTA(writer io.Writer, sequences []record.Record) error {
 	for _, seq := range sequences {
 		_, err := fmt.Fprintf(writer, ">%s\n%s\n", seq.ID, seq.Sequence)
 		if err != nil {

@@ -1,4 +1,4 @@
-package bioio
+package record
 
 type Record struct {
 	ID          string
@@ -11,7 +11,7 @@ type Record struct {
 	Description string
 	Features    []Feature
 	References  []Reference
-	Sequence    string
+	Sequence    *Sequence
 }
 
 type Feature struct {

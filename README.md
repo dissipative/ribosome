@@ -60,7 +60,7 @@ Translate an RNA sequence to a Protein sequence:
 protein, err := rna.Translate(&codonTable) 
 ```
 
-## Modify a translation table with custom codon usage:
+## Modify a translation table with custom codon usage
 
 ```go
 customCodons := map[string]ribosome.AminoAcid{
@@ -72,3 +72,15 @@ err = table.ModifyCodonUsage(customCodons)
 ## Ambiguous Nucleotides and Amino Acids
 The Ribosome package handles ambiguous nucleotides and amino acids with ease. 
 For example, you can transcribe DNA sequences with ambiguous bases and translate RNA sequences with ambiguous codons to protein sequences with ambiguous amino acids.
+
+## Documentation
+
+For more detailed documentation and examples, please visit the GoDoc page.
+
+## Contributing
+
+Contributions are welcome! If you have suggestions, bug reports, or want to contribute to the code, please open an issue or submit a pull request on the GitHub repository.
+
+## License
+
+The Ribosome package is released under the MIT License. See the LICENSE file for details.

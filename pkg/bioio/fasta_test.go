@@ -2,6 +2,7 @@ package bioio
 
 import (
 	"bytes"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"reflect"
 	"strings"
@@ -51,24 +52,24 @@ func Test_readFASTA(t *testing.T) {
 	tests := []struct {
 		name    string
 		file    io.Reader
-		want    []Record
+		want    []record.Record
 		wantErr bool
 	}{
 		{
 			name: "read-simple",
 			file: strings.NewReader(inputSimple),
-			want: []Record{
+			want: []record.Record{
 				{
 					ID:       "sequence1",
-					Sequence: "ATGCGAATTCAG",
+					Sequence: record.NewSequence("ATGCGAATTCAG"),
 				},
 				{
 					ID:       "sequence2",
-					Sequence: "ATGGCACTGA",
+					Sequence: record.NewSequence("ATGGCACTGA"),
 				},
 				{
 					ID:       "sequence3",
-					Sequence: "ATGCGTAGCATCAG",
+					Sequence: record.NewSequence("ATGCGTAGCATCAG"),
 				},
 			},
 			wantErr: false,
@@ -76,18 +77,18 @@ func Test_readFASTA(t *testing.T) {
 		{
 			name: "read-multiline-sequences",
 			file: strings.NewReader(inputMultiline),
-			want: []Record{
+			want: []record.Record{
 				{
 					ID:       "sequence1",
-					Sequence: "ATGCGAATTCAGATGGCACTGA",
+					Sequence: record.NewSequence("ATGCGAATTCAGATGGCACTGA"),
 				},
 				{
 					ID:       "sequence2",
-					Sequence: "ATGGCACTGAATGCGTAGCATCAG",
+					Sequence: record.NewSequence("ATGGCACTGAATGCGTAGCATCAG"),
 				},
 				{
 					ID:       "sequence3",
-					Sequence: "ATGCGTAGCATCAGATGCGAATTCAG",
+					Sequence: record.NewSequence("ATGCGTAGCATCAGATGCGAATTCAG"),
 				},
 			},
 			wantErr: false,
@@ -95,30 +96,30 @@ func Test_readFASTA(t *testing.T) {
 		{
 			name: "MultilineWithComplicatedLabels",
 			file: strings.NewReader(inputComplicated),
-			want: []Record{
+			want: []record.Record{
 				{
 					ID:       "test <trap> ab > cd",
-					Sequence: "UACACUGUGGAUCCGGUGAGGUAGUAGGUUGUAUAGUUUGGAAUAUUACCACCGGUGAACUAUGCAAUUUUCUACCUUACCGGAGACAGAACUCUUCGA",
+					Sequence: record.NewSequence("UACACUGUGGAUCCGGUGAGGUAGUAGGUUGUAUAGUUUGGAAUAUUACCACCGGUGAACUAUGCAAUUUUCUACCUUACCGGAGACAGAACUCUUCGA"),
 				},
 				{
 					ID:       "cel-lin-4 MI0000002 Caenorhabditis elegans lin-4 stem-loop",
-					Sequence: "AUGCUUCCGGCCUGUUCCCUGAGACCUCAAGUGUGAGUGUACUAUUGAUGCUUCACACCUGGGCUCUCCGGGUACCAGGACGGUUUGAGCAGAU",
+					Sequence: record.NewSequence("AUGCUUCCGGCCUGUUCCCUGAGACCUCAAGUGUGAGUGUACUAUUGAUGCUUCACACCUGGGCUCUCCGGGUACCAGGACGGUUUGAGCAGAU"),
 				},
 				{
 					ID:       "cel-mir-46 MI0000017 Caenorhabditis elegans miR-46 stem-loop",
-					Sequence: "CUGAGGUGAAGCUGAAGAGAGCCGUCUAUUGACAGUUCAAGACCACGAGUCGUUGUGUGCGGUAUCAGGAAGUGGGCAACCGCCUCCAGACGCCGAGAAGCUGGUCAAACUUGGUCAUUUAGAGGAAGUAAAAGUCGUAACAAGGUUUCCGUAGGUGAACUGCGGA",
+					Sequence: record.NewSequence("CUGAGGUGAAGCUGAAGAGAGCCGUCUAUUGACAGUUCAAGACCACGAGUCGUUGUGUGCGGUAUCAGGAAGUGGGCAACCGCCUCCAGACGCCGAGAAGCUGGUCAAACUUGGUCAUUUAGAGGAAGUAAAAGUCGUAACAAGGUUUCCGUAGGUGAACUGCGGA"),
 				},
 				{
 					ID:       "record with no sequence",
-					Sequence: "",
+					Sequence: record.NewSequence(""),
 				},
 				{
 					ID:       "U51103.1.1480 Bacteria;Proteobacteria;Gammaproteobacteria;Xanthomonadales;Xanthomonadaceae;Thermomonas;denitrifying Fe<II>-oxidizing bacterium",
-					Sequence: "UGGCGGCAGGCCUAACACAUGCAAGUCGAACGGCAGCACAGCAGAGCUUGCUCUGUGGGUGGCGAGUGGCGGACGGGUGAGGAAUACAUGGGAAUCUGCCCAGUCGUGGGGGAUAACGUAUGGAAACGUACGCUAAUACCGCAUGCGCCCUUUGGGGGAA",
+					Sequence: record.NewSequence("UGGCGGCAGGCCUAACACAUGCAAGUCGAACGGCAGCACAGCAGAGCUUGCUCUGUGGGUGGCGAGUGGCGGACGGGUGAGGAAUACAUGGGAAUCUGCCCAGUCGUGGGGGAUAACGUAUGGAAACGUACGCUAAUACCGCAUGCGCCCUUUGGGGGAA"),
 				},
 				{
 					ID:       "cel-mir-46 MI0000017 Caenorhabditis elegans miR-46 stem-loop",
-					Sequence: "CUGAGGUGAAGCUGAAGAGAGCCGUCUAUUGACAGUUCAAGACCACGAGUCGUUGUGUGCGGUAUCAGGAAGUGGGCAACCGCCUCCAGACGCCGAGAAGCUGGUCAAACUUGGUCAUUUAGAGGAAGUAAAAGUCGUAACAAGGUUUCCGUAGGUGAACUGCGGA",
+					Sequence: record.NewSequence("CUGAGGUGAAGCUGAAGAGAGCCGUCUAUUGACAGUUCAAGACCACGAGUCGUUGUGUGCGGUAUCAGGAAGUGGGCAACCGCCUCCAGACGCCGAGAAGCUGGUCAAACUUGGUCAUUUAGAGGAAGUAAAAGUCGUAACAAGGUUUCCGUAGGUGAACUGCGGA"),
 				},
 			},
 			wantErr: false,
@@ -126,7 +127,7 @@ func Test_readFASTA(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got, err := readFASTA(tt.file)
+			got, err := ReadFASTAStream(tt.file)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("ReadFile() error = %v, wantErr %v", err, tt.wantErr)
 				return
@@ -149,24 +150,24 @@ ATGCGTAGCATCAGATGCGAATTCAG
 func Test_writeFASTA(t *testing.T) {
 	tests := []struct {
 		name       string
-		sequences  []Record
+		sequences  []record.Record
 		wantWriter string
 		wantErr    bool
 	}{
 		{
 			name: "simple",
-			sequences: []Record{
+			sequences: []record.Record{
 				{
 					ID:       "sequence1",
-					Sequence: "ATGCGAATTCAGATGGCACTGA",
+					Sequence: record.NewSequence("ATGCGAATTCAGATGGCACTGA"),
 				},
 				{
 					ID:       "sequence2",
-					Sequence: "ATGGCACTGAATGCGTAGCATCAG",
+					Sequence: record.NewSequence("ATGGCACTGAATGCGTAGCATCAG"),
 				},
 				{
 					ID:       "sequence3",
-					Sequence: "ATGCGTAGCATCAGATGCGAATTCAG",
+					Sequence: record.NewSequence("ATGCGTAGCATCAGATGCGAATTCAG"),
 				},
 			},
 			wantWriter: output,

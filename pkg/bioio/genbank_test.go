@@ -2,6 +2,7 @@ package bioio
 
 import (
 	"errors"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"reflect"
 	"strings"
@@ -73,27 +74,27 @@ ORIGIN
 //`
 
 func TestReadGenbank(t *testing.T) {
-	var emptySeqs []Record
+	var emptySeqs []record.Record
 
 	emptyGenbankFile := ""
 
 	testCases := []struct {
 		name          string
 		input         io.Reader
-		expectedSeq   []Record
+		expectedSeq   []record.Record
 		expectedError error
 	}{
 		{
 			name:  "dna-sequences",
 			input: strings.NewReader(genbankFileDNA),
-			expectedSeq: []Record{
+			expectedSeq: []record.Record{
 				{
 					ID:          "TEST123",
 					Version:     1,
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
 					Description: "Test sequence.",
-					Sequence:    "cacacttgactccactgtgcgagcgcgtgtgtgtgtgtgttattttttgagaaaagcaaagagagcaagtgagaaccaacaccgatgcaaatcattttgttggctttacggttagttttt",
+					Sequence:    record.NewSequence("cacacttgactccactgtgcgagcgcgtgtgtgtgtgtgttattttttgagaaaagcaaagagagcaagtgagaaccaacaccgatgcaaatcattttgttggctttacggttagttttt"),
 				},
 				{
 					ID:          "TEST456",
@@ -101,7 +102,7 @@ func TestReadGenbank(t *testing.T) {
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
 					Description: "Test sequence 2.",
-					Sequence:    "accagtatgactgcgctgcgaccgtgcagggtctcgtattgtcattagaaaatctcacatattcatttttcatttacaaataaaaatagccagcacgcagcctacaaattagcagcgcac",
+					Sequence:    record.NewSequence("accagtatgactgcgctgcgaccgtgcagggtctcgtattgtcattagaaaatctcacatattcatttttcatttacaaataaaaatagccagcacgcagcctacaaattagcagcgcac"),
 				},
 			},
 			expectedError: nil,
@@ -109,14 +110,14 @@ func TestReadGenbank(t *testing.T) {
 		{
 			name:  "protein-sequence",
 			input: strings.NewReader(genbankFileProtein),
-			expectedSeq: []Record{
+			expectedSeq: []record.Record{
 				{
 					ID:          "TESTPROT",
 					Version:     1,
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
 					Description: "Test protein sequence.",
-					Sequence:    "MVMGRTPRTR",
+					Sequence:    record.NewSequence("MVMGRTPRTR"),
 				},
 			},
 			expectedError: nil,

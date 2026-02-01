@@ -7,7 +7,7 @@ type NucleotideSequence interface {
 	Length() int
 }
 
-func GCContent[S NucleotideSequence](seq S) float64 {
+func GCContent(seq NucleotideSequence) float64 {
 	if seq.Length() == 0 {
 		return 0.0
 	}

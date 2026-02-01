@@ -4,6 +4,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"os"
 	"sort"
 	"strings"
@@ -83,11 +84,11 @@ func processSequences(formatString string, codonTableID int, inputFile string) e
 	return nil
 }
 
-func printSequenceInfo(i int, seq bioio.Record, codonTable sequence.CodonTable) error {
+func printSequenceInfo(i int, seq record.Record, codonTable sequence.CodonTable) error {
 	fmt.Printf("Record %d: %s\n", i+1, seq.ID)
 
 	// Convert to RNASequence
-	dna, err := sequence.NewDNASequence(seq.Sequence)
+	dna, err := sequence.NewDNASequence(seq.Sequence.String())
 	if err != nil {
 		return err
 	}
@@ -137,7 +138,7 @@ func printCodonTables() {
 
 		// Print stop codons
 		fmt.Println("\n  Stop Codons:")
-		for codon, _ := range table.StopCodons {
+		for codon := range table.StopCodons {
 			fmt.Printf("    %s", codon)
 		}
 		fmt.Println("\n", strings.Repeat("-", 50))
