@@ -2,6 +2,7 @@ package sequence
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -9,6 +10,7 @@ import (
 type RNASequence string
 
 var (
+	ErrNilCodonTable    = errors.New("codon table is nil")
 	ErrTooShortSequence = errors.New("sequence length must be at least 3")
 	ErrRNAContainsT     = errors.New("string contains T base and is not valid RNA sequence")
 )
@@ -17,6 +19,12 @@ func NewRNASequence(input string) (RNASequence, error) {
 	upper := strings.ToUpper(input)
 	if strings.Contains(upper, "T") {
 		return "", ErrRNAContainsT
+	}
+
+	for i := 0; i < len(upper); i++ {
+		if !strings.ContainsRune("ACGURYSWKMBDHVN-", rune(upper[i])) {
+			return "", fmt.Errorf("invalid RNA symbol at byte %d: %q", i, upper[i])
+		}
 	}
 
 	return RNASequence(upper), nil
@@ -31,6 +39,9 @@ func (r RNASequence) Length() int {
 }
 
 func (r RNASequence) Translate(codonTable *CodonTable) (ProteinSequence, error) {
+	if codonTable == nil {
+		return "", ErrNilCodonTable
+	}
 	seqLength := len(r)
 
 	if seqLength < 3 {
@@ -58,6 +69,9 @@ type ORF struct {
 }
 
 func (r RNASequence) FindORFs(minCodons int, codonTable *CodonTable) ([]ORF, error) {
+	if codonTable == nil {
+		return nil, ErrNilCodonTable
+	}
 	var orfs []ORF
 	if minCodons < 1 {
 		minCodons = 1

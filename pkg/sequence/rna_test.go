@@ -1,6 +1,7 @@
 package sequence
 
 import (
+	"errors"
 	"testing"
 )
 
@@ -40,7 +41,7 @@ func TestRNASequence_Translate(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			prot, err := tt.rna.Translate(tt.table)
-			if err != nil && err.Error() != tt.expectedErr.Error() {
+			if !errors.Is(err, tt.expectedErr) {
 				t.Errorf("Expected error: %v, got: %v", tt.expectedErr, err)
 			}
 			if prot != tt.expectedProt {

@@ -76,17 +76,17 @@ func TestDNASequence_Transcribe(t *testing.T) {
 		{
 			name:        "simple_sequence",
 			dnaSeq:      "ATGCGAATTCAG",
-			expectedRNA: "UACGCUUAAGUC",
+			expectedRNA: "AUGCGAAUUCAG",
 		},
 		{
 			name:        "mixed_case_sequence",
 			dnaSeq:      "atgcgaattcag",
-			expectedRNA: "UACGCUUAAGUC",
+			expectedRNA: "AUGCGAAUUCAG",
 		},
 		{
 			name:        "ambiguous_bases",
 			dnaSeq:      "ATGCGAATTCAGRYKMSWBDHV",
-			expectedRNA: "UACGCUUAAGUCYRMKSWVHDB",
+			expectedRNA: "AUGCGAAUUCAGRYKMSWBDHV",
 		},
 		{
 			name:        "empty",
@@ -96,7 +96,7 @@ func TestDNASequence_Transcribe(t *testing.T) {
 		{
 			name:        "invalid_base",
 			dnaSeq:      "ATGCGAAX",
-			expectedRNA: "UACGCUU-",
+			expectedRNA: "AUGCGAA-",
 		},
 	}
 	for _, tt := range tests {

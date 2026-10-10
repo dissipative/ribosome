@@ -39,6 +39,9 @@ type ORFs struct {
 }
 
 func (s *Set) FindORFs(minCodons int, codonTable *sequence.CodonTable) (*ORFs, error) {
+	if codonTable == nil {
+		return nil, sequence.ErrNilCodonTable
+	}
 	if s.molType == DNA {
 		return nil, errors.New("transcribe records to RNA first")
 	}

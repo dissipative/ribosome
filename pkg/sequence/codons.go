@@ -25,22 +25,36 @@ func GetCodonTable(id int) (CodonTable, error) {
 }
 
 func CodonTables() []CodonTable {
-	return codonTables
+	tables := make([]CodonTable, len(codonTables))
+	for i := range codonTables {
+		tables[i] = codonTables[i].Copy()
+	}
+	return tables
 }
 
 func (c *CodonTable) Copy() CodonTable {
 	tableCopy := *c
-
-	copiedCodons := make(map[string]AminoAcid, len(tableCopy.Codons))
-	for k, v := range tableCopy.Codons {
-		copiedCodons[k] = v
-	}
-
-	tableCopy.Codons = copiedCodons
+	tableCopy.Codons = copyCodonMap(c.Codons)
+	tableCopy.StartCodons = copyCodonMap(c.StartCodons)
+	tableCopy.StopCodons = copyCodonMap(c.StopCodons)
 	return tableCopy
 }
 
+func copyCodonMap(source map[string]AminoAcid) map[string]AminoAcid {
+	if source == nil {
+		return nil
+	}
+	result := make(map[string]AminoAcid, len(source))
+	for k, v := range source {
+		result[k] = v
+	}
+	return result
+}
+
 func (c *CodonTable) ModifyCodonUsage(customCodons map[string]AminoAcid) error {
+	if c == nil {
+		return ErrNilCodonTable
+	}
 	for codon, aa := range customCodons {
 		// Check if the codon is 3 characters long
 		if len(codon) != 3 {
@@ -48,7 +62,8 @@ func (c *CodonTable) ModifyCodonUsage(customCodons map[string]AminoAcid) error {
 		}
 
 		// Ensure all characters in the codon are uppercase RNA nucleotides or ambiguous symbols
-		for _, ch := range codon {
+		for i := 0; i < len(codon); i++ {
+			ch := codon[i]
 			if !isValidRNANucleotide(Nucleotide(ch)) {
 				return fmt.Errorf("invalid character '%c' in codon '%s': expected uppercase RNA nucleotide or ambiguous symbol", ch, codon)
 			}
@@ -60,6 +75,9 @@ func (c *CodonTable) ModifyCodonUsage(customCodons map[string]AminoAcid) error {
 		}
 	}
 
+	if c.Codons == nil {
+		c.Codons = make(map[string]AminoAcid)
+	}
 	// Modify the codon table
 	for codon, aa := range customCodons {
 		c.Codons[codon] = aa
@@ -93,12 +111,16 @@ func isValidAminoAcid(aa AminoAcid) bool {
 }
 
 func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
+	codon = strings.ToUpper(codon)
+	if c == nil || len(codon) != 3 {
+		return 'X'
+	}
 	possibleBases := make([][]Nucleotide, len(codon))
 
-	codon = strings.ToUpper(codon)
 	codonsCount := 1
 
-	for i, b := range codon {
+	for i := 0; i < len(codon); i++ {
+		b := codon[i]
 		base := Nucleotide(b)
 
 		variants, isAmbiguous := AmbiguousNucleotidesMap[base]
@@ -121,7 +143,7 @@ func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 
 		aa, found = c.Codons[codon]
 		if !found {
-			continue
+			return 'X'
 		}
 
 		aminoAcids[aa] = struct{}{}

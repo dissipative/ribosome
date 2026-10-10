@@ -93,8 +93,8 @@ func printSequenceInfo(i int, seq record.Record, codonTable sequence.CodonTable)
 		return err
 	}
 
-	// Genbank sequences are reversed?
-	rna := dna.Reverse().Transcribe()
+	// Read the coding strand in the 5-prime to 3-prime direction.
+	rna := dna.Transcribe()
 
 	// Find ORFs with length > 900 bases
 	orfs, err := rna.FindORFs(300, &codonTable)

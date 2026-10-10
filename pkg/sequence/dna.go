@@ -1,7 +1,7 @@
 package sequence
 
 import (
-	"errors"
+	"fmt"
 	"strings"
 )
 
@@ -28,8 +28,10 @@ var complementMapForDNA = map[Nucleotide]Nucleotide{
 
 func NewDNASequence(input string) (DNASequence, error) {
 	upper := strings.ToUpper(input)
-	if strings.Contains(upper, "U") {
-		return "", errors.New("string contains U base and is not valid DNA sequence")
+	for i := 0; i < len(upper); i++ {
+		if !strings.ContainsRune("ACGTRYSWKMBDHVN-", rune(upper[i])) {
+			return "", fmt.Errorf("invalid DNA symbol at byte %d: %q", i, upper[i])
+		}
 	}
 
 	return DNASequence(upper), nil
@@ -74,20 +76,13 @@ func (d DNASequence) ReverseComplement() DNASequence {
 }
 
 func (d DNASequence) Transcribe() RNASequence {
-	transcriptionMap := complementMapForDNA
-	transcriptionMap['A'] = 'U'
-	transcriptionMap['a'] = 'U'
-
-	rna := make([]Nucleotide, len(d))
-
-	for i, base := range []Nucleotide(d) {
-		rnaBase, ok := transcriptionMap[base]
-		if !ok {
+	rna := []byte(strings.ToUpper(string(d)))
+	for i, base := range rna {
+		if base == 'T' {
+			rna[i] = 'U'
+		} else if !strings.ContainsRune("ACGRYSWKMBDHVN-", rune(base)) {
 			rna[i] = '-'
-		} else {
-			rna[i] = rnaBase
 		}
 	}
-
 	return RNASequence(rna)
 }

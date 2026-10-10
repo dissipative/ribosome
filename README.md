@@ -26,52 +26,59 @@ go get github.com/dissipative/ribosome
 ```
 
 ## Usage
-Import the Ribosome package in your Go project:
+
+The `sequence` package interprets DNA and RNA in the 5-prime to 3-prime direction.
+`Transcribe` replaces `T` with `U` on the coding strand.
+The constructors accept IUPAC ambiguity symbols and `-`, normalize case, and reject other symbols.
 
 ```go
-import "github.com/dissipative/ribosome"
-```
+package main
 
-## DNA Sequence
-Create a DNA sequence:
+import (
+    "fmt"
+    "github.com/dissipative/ribosome/pkg/sequence"
+)
 
-```go
-dna, err := sequence.NewDNASequence("ATGCGAATTCAG")
-```
-
-## RNA Sequence
-Transcribe a DNA sequence to RNA:
-
-```go
-rna, err := dna.Transcribe()
-```
-
-## Genetic Code Translation Tables
-Get a translation table by its ID:
-
-```go
-codonTable, err := ribosome.GetCodonTable(1) // Get the standard genetic code (table 1)
-```
-
-## Protein Sequence
-Translate an RNA sequence to a Protein sequence:
-
-```go
-protein, err := rna.Translate(&codonTable) 
-```
-
-## Modify a translation table with custom codon usage
-
-```go
-customCodons := map[string]ribosome.AminoAcid{
-    "ATA": 'M', // Change ATA codon to Methionine
+func main() {
+    dna, err := sequence.NewDNASequence("ATGTTTTAA")
+    if err != nil { panic(err) }
+    rna := dna.Transcribe()
+    table, err := sequence.GetCodonTable(1)
+    if err != nil { panic(err) }
+    protein, err := rna.Translate(&table)
+    if err != nil { panic(err) }
+    fmt.Println(dna)
+    fmt.Println(rna)
+    fmt.Println(protein)
 }
-err = table.ModifyCodonUsage(customCodons)
 ```
 
-## Ambiguous Nucleotides and Amino Acids
-The Ribosome package handles ambiguous nucleotides and amino acids with ease. 
-For example, you can transcribe DNA sequences with ambiguous bases and translate RNA sequences with ambiguous codons to protein sequences with ambiguous amino acids.
+Output:
+
+```text
+ATGTTTTAA
+AUGUUUUAA
+MF*
+```
+
+`dna.ReverseComplement()` returns the opposite strand in the 5-prime to 3-prime direction.
+`sequence.GCContent(dna)` returns a fraction from zero to one.
+`rna.FindORFs(1, &table)` returns complete start-to-stop ORFs.
+
+## Custom codon tables
+
+Each retrieved table owns independent maps.
+`ModifyCodonUsage` accepts uppercase RNA codons and supported amino acids.
+The method changes only `Codons`.
+
+```go
+err = table.ModifyCodonUsage(map[string]sequence.AminoAcid{
+    "AUA": 'M',
+})
+```
+
+The [v0.1 contract](docs/v0.1-contract.md) states implemented behavior, compatibility changes, and planned work.
+The FASTA reader retains all records. The main translation CLI remains incomplete.
 
 ## Documentation
 

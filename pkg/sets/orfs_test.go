@@ -80,3 +80,20 @@ func TestFindORFs(t *testing.T) {
 		})
 	}
 }
+
+func TestNilCodonTable(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		set  *Set
+	}{
+		{"empty RNA", NewRNASet(nil)},
+		{"RNA", NewRNASet([]record.Record{{ID: "coding", Sequence: record.NewSequence("AUGUUUUAA")}})},
+		{"DNA", NewDNASet(nil)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := tc.set.FindORFs(1, nil); err != sequence.ErrNilCodonTable {
+				t.Fatal(err)
+			}
+		})
+	}
+}
