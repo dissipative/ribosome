@@ -20,3 +20,6 @@
 
 # Benchmark data
 benchmark/seqkit-benchmark-data
+
+# Local project tasks
+/Tasks/
