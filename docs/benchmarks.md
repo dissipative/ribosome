@@ -1,7 +1,8 @@
 # Ribosome benchmarks
 
 This document describes the benchmark inputs, the case boundaries, the correctness checks, the reproduction steps, and the comparison limits.
-It makes no performance claim. A result applies only to the stated case, input, source revision, and environment.
+The [benchmark overview](benchmark-overview.md) compares the recorded time and allocation costs.
+A result applies only to the stated case, input, source revision, and environment.
 
 ## Scope
 
