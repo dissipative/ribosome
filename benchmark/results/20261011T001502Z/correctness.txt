@@ -1,0 +1,350 @@
+=== RUN   TestCasePreflight
+=== RUN   TestCasePreflight/NewDNA/impl=ribosome/input=unamb-small/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=bio/input=unamb-small/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=ribosome/input=unamb-medium/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=bio/input=unamb-medium/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=ribosome/input=unamb-large/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=bio/input=unamb-large/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=ribosome/input=amb-small/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=bio/input=amb-small/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=ribosome/input=amb-medium/mode=construct
+=== RUN   TestCasePreflight/NewDNA/impl=bio/input=amb-medium/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=ribosome/input=unamb-small/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=bio/input=unamb-small/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=ribosome/input=unamb-medium/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=bio/input=unamb-medium/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=ribosome/input=unamb-large/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=bio/input=unamb-large/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=ribosome/input=amb-small/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=bio/input=amb-small/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=ribosome/input=amb-medium/mode=construct
+=== RUN   TestCasePreflight/NewRNA/impl=bio/input=amb-medium/mode=construct
+=== RUN   TestCasePreflight/Complement/impl=ribosome/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/Complement/impl=bio/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/Complement/impl=ribosome/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/Complement/impl=bio/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/Complement/impl=ribosome/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/Complement/impl=bio/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/Complement/impl=ribosome/input=amb-small/mode=new
+=== RUN   TestCasePreflight/Complement/impl=bio/input=amb-small/mode=new
+=== RUN   TestCasePreflight/Complement/impl=ribosome/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/Complement/impl=bio/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-small/mode=inplace
+=== RUN   TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-medium/mode=inplace
+=== RUN   TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-large/mode=inplace
+=== RUN   TestCasePreflight/ComplementInPlace/impl=bio/input=amb-small/mode=inplace
+=== RUN   TestCasePreflight/ComplementInPlace/impl=bio/input=amb-medium/mode=inplace
+=== RUN   TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=bio/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=bio/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=bio/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=ribosome/input=amb-small/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=bio/input=amb-small/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=ribosome/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/ReverseComplement/impl=bio/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-small/mode=inplace
+=== RUN   TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-medium/mode=inplace
+=== RUN   TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-large/mode=inplace
+=== RUN   TestCasePreflight/ReverseComplementInPlace/impl=bio/input=amb-small/mode=inplace
+=== RUN   TestCasePreflight/ReverseComplementInPlace/impl=bio/input=amb-medium/mode=inplace
+=== RUN   TestCasePreflight/GCContent/impl=ribosome/input=unamb-small/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=bio/input=unamb-small/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=ribosome/input=unamb-medium/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=bio/input=unamb-medium/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=ribosome/input=unamb-large/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=bio/input=unamb-large/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=ribosome/input=amb-small/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=bio/input=amb-small/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=ribosome/input=amb-medium/mode=readonly
+=== RUN   TestCasePreflight/GCContent/impl=bio/input=amb-medium/mode=readonly
+=== RUN   TestCasePreflight/Translate/impl=ribosome/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/Translate/impl=bio/input=unamb-small/mode=new
+=== RUN   TestCasePreflight/Translate/impl=ribosome/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/Translate/impl=bio/input=unamb-medium/mode=new
+=== RUN   TestCasePreflight/Translate/impl=ribosome/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/Translate/impl=bio/input=unamb-large/mode=new
+=== RUN   TestCasePreflight/Translate/impl=ribosome/input=amb-small/mode=new
+=== RUN   TestCasePreflight/Translate/impl=bio/input=amb-small/mode=new
+=== RUN   TestCasePreflight/Translate/impl=ribosome/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/Translate/impl=bio/input=amb-medium/mode=new
+=== RUN   TestCasePreflight/FASTAReadFile/impl=ribosome/input=datasetA-small/mode=retain
+=== RUN   TestCasePreflight/FASTAReadFile/impl=fastx/input=datasetA-small/mode=retain
+=== RUN   TestCasePreflight/FASTAReadFile/impl=ribosome/input=datasetB-small/mode=retain
+=== RUN   TestCasePreflight/FASTAReadFile/impl=fastx/input=datasetB-small/mode=retain
+=== RUN   TestCasePreflight/FASTAParseBytes/impl=ribosome/input=datasetA-small/mode=retain
+=== RUN   TestCasePreflight/FASTAParseBytes/impl=fastx/input=datasetA-small/mode=retain
+=== RUN   TestCasePreflight/FASTAParseBytes/impl=ribosome/input=datasetB-small/mode=retain
+=== RUN   TestCasePreflight/FASTAParseBytes/impl=fastx/input=datasetB-small/mode=retain
+=== RUN   TestCasePreflight/FASTADiscardOnly/impl=fastx/input=datasetA-small/mode=discard
+=== RUN   TestCasePreflight/FASTADiscardOnly/impl=fastx/input=datasetB-small/mode=discard
+--- PASS: TestCasePreflight (8.62s)
+    --- PASS: TestCasePreflight/NewDNA/impl=ribosome/input=unamb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=bio/input=unamb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=ribosome/input=unamb-medium/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=bio/input=unamb-medium/mode=construct (0.02s)
+    --- PASS: TestCasePreflight/NewDNA/impl=ribosome/input=unamb-large/mode=construct (0.01s)
+    --- PASS: TestCasePreflight/NewDNA/impl=bio/input=unamb-large/mode=construct (1.50s)
+    --- PASS: TestCasePreflight/NewDNA/impl=ribosome/input=amb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=bio/input=amb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=ribosome/input=amb-medium/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewDNA/impl=bio/input=amb-medium/mode=construct (0.01s)
+    --- PASS: TestCasePreflight/NewRNA/impl=ribosome/input=unamb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=bio/input=unamb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=ribosome/input=unamb-medium/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=bio/input=unamb-medium/mode=construct (0.01s)
+    --- PASS: TestCasePreflight/NewRNA/impl=ribosome/input=unamb-large/mode=construct (0.01s)
+    --- PASS: TestCasePreflight/NewRNA/impl=bio/input=unamb-large/mode=construct (1.47s)
+    --- PASS: TestCasePreflight/NewRNA/impl=ribosome/input=amb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=bio/input=amb-small/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=ribosome/input=amb-medium/mode=construct (0.00s)
+    --- PASS: TestCasePreflight/NewRNA/impl=bio/input=amb-medium/mode=construct (0.01s)
+    --- PASS: TestCasePreflight/Complement/impl=ribosome/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=bio/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=ribosome/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=bio/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=ribosome/input=unamb-large/mode=new (0.03s)
+    --- PASS: TestCasePreflight/Complement/impl=bio/input=unamb-large/mode=new (0.02s)
+    --- PASS: TestCasePreflight/Complement/impl=ribosome/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=bio/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=ribosome/input=amb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Complement/impl=bio/input=amb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-small/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-medium/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ComplementInPlace/impl=bio/input=unamb-large/mode=inplace (0.02s)
+    --- PASS: TestCasePreflight/ComplementInPlace/impl=bio/input=amb-small/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ComplementInPlace/impl=bio/input=amb-medium/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=bio/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=bio/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=ribosome/input=unamb-large/mode=new (0.04s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=bio/input=unamb-large/mode=new (0.02s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=ribosome/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=bio/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=ribosome/input=amb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplement/impl=bio/input=amb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-small/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-medium/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplementInPlace/impl=bio/input=unamb-large/mode=inplace (0.03s)
+    --- PASS: TestCasePreflight/ReverseComplementInPlace/impl=bio/input=amb-small/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/ReverseComplementInPlace/impl=bio/input=amb-medium/mode=inplace (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=ribosome/input=unamb-small/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=bio/input=unamb-small/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=ribosome/input=unamb-medium/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=bio/input=unamb-medium/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=ribosome/input=unamb-large/mode=readonly (0.02s)
+    --- PASS: TestCasePreflight/GCContent/impl=bio/input=unamb-large/mode=readonly (0.02s)
+    --- PASS: TestCasePreflight/GCContent/impl=ribosome/input=amb-small/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=bio/input=amb-small/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=ribosome/input=amb-medium/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/GCContent/impl=bio/input=amb-medium/mode=readonly (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=ribosome/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=bio/input=unamb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=ribosome/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=bio/input=unamb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=ribosome/input=unamb-large/mode=new (0.13s)
+    --- PASS: TestCasePreflight/Translate/impl=bio/input=unamb-large/mode=new (0.05s)
+    --- PASS: TestCasePreflight/Translate/impl=ribosome/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=bio/input=amb-small/mode=new (0.00s)
+    --- PASS: TestCasePreflight/Translate/impl=ribosome/input=amb-medium/mode=new (0.01s)
+    --- PASS: TestCasePreflight/Translate/impl=bio/input=amb-medium/mode=new (0.00s)
+    --- PASS: TestCasePreflight/FASTAReadFile/impl=ribosome/input=datasetA-small/mode=retain (0.03s)
+    --- PASS: TestCasePreflight/FASTAReadFile/impl=fastx/input=datasetA-small/mode=retain (0.80s)
+    --- PASS: TestCasePreflight/FASTAReadFile/impl=ribosome/input=datasetB-small/mode=retain (0.03s)
+    --- PASS: TestCasePreflight/FASTAReadFile/impl=fastx/input=datasetB-small/mode=retain (0.89s)
+    --- PASS: TestCasePreflight/FASTAParseBytes/impl=ribosome/input=datasetA-small/mode=retain (0.03s)
+    --- PASS: TestCasePreflight/FASTAParseBytes/impl=fastx/input=datasetA-small/mode=retain (0.80s)
+    --- PASS: TestCasePreflight/FASTAParseBytes/impl=ribosome/input=datasetB-small/mode=retain (0.03s)
+    --- PASS: TestCasePreflight/FASTAParseBytes/impl=fastx/input=datasetB-small/mode=retain (0.88s)
+    --- PASS: TestCasePreflight/FASTADiscardOnly/impl=fastx/input=datasetA-small/mode=discard (0.81s)
+    --- PASS: TestCasePreflight/FASTADiscardOnly/impl=fastx/input=datasetB-small/mode=discard (0.88s)
+=== RUN   TestCaseNamesAreUnique
+--- PASS: TestCaseNamesAreUnique (0.00s)
+=== RUN   TestSplitMix64KnownAnswer
+--- PASS: TestSplitMix64KnownAnswer (0.00s)
+=== RUN   TestInputsFollowGenerationRules
+=== RUN   TestInputsFollowGenerationRules/unamb-small
+=== RUN   TestInputsFollowGenerationRules/unamb-medium
+=== RUN   TestInputsFollowGenerationRules/unamb-large
+=== RUN   TestInputsFollowGenerationRules/amb-small
+=== RUN   TestInputsFollowGenerationRules/amb-medium
+--- PASS: TestInputsFollowGenerationRules (0.01s)
+    --- PASS: TestInputsFollowGenerationRules/unamb-small (0.00s)
+    --- PASS: TestInputsFollowGenerationRules/unamb-medium (0.00s)
+    --- PASS: TestInputsFollowGenerationRules/unamb-large (0.01s)
+    --- PASS: TestInputsFollowGenerationRules/amb-small (0.00s)
+    --- PASS: TestInputsFollowGenerationRules/amb-medium (0.00s)
+=== RUN   TestComplementFixtures
+=== RUN   TestComplementFixtures/ordinary
+=== RUN   TestComplementFixtures/ambiguity_pairs
+=== RUN   TestComplementFixtures/self-complementary_symbols
+=== RUN   TestComplementFixtures/single_base
+=== RUN   TestComplementFixtures/empty
+--- PASS: TestComplementFixtures (0.00s)
+    --- PASS: TestComplementFixtures/ordinary (0.00s)
+    --- PASS: TestComplementFixtures/ambiguity_pairs (0.00s)
+    --- PASS: TestComplementFixtures/self-complementary_symbols (0.00s)
+    --- PASS: TestComplementFixtures/single_base (0.00s)
+    --- PASS: TestComplementFixtures/empty (0.00s)
+=== RUN   TestGCFixtures
+=== RUN   TestGCFixtures/only_G_and_C
+=== RUN   TestGCFixtures/no_G_or_C
+=== RUN   TestGCFixtures/half_as_a_fraction,_not_a_percentage
+=== RUN   TestGCFixtures/one_third
+=== RUN   TestGCFixtures/ambiguity_symbols_in_the_denominator
+=== RUN   TestGCFixtures/gaps_in_the_denominator
+=== RUN   TestGCFixtures/empty
+--- PASS: TestGCFixtures (0.00s)
+    --- PASS: TestGCFixtures/only_G_and_C (0.00s)
+    --- PASS: TestGCFixtures/no_G_or_C (0.00s)
+    --- PASS: TestGCFixtures/half_as_a_fraction,_not_a_percentage (0.00s)
+    --- PASS: TestGCFixtures/one_third (0.00s)
+    --- PASS: TestGCFixtures/ambiguity_symbols_in_the_denominator (0.00s)
+    --- PASS: TestGCFixtures/gaps_in_the_denominator (0.00s)
+    --- PASS: TestGCFixtures/empty (0.00s)
+=== RUN   TestTranslateFixtures
+=== RUN   TestTranslateFixtures/terminal_stop
+=== RUN   TestTranslateFixtures/internal_stop
+=== RUN   TestTranslateFixtures/all_table_1_stops
+=== RUN   TestTranslateFixtures/partial_codon_of_one_byte
+=== RUN   TestTranslateFixtures/partial_codon_of_two_bytes
+=== RUN   TestTranslateFixtures/one_codon
+=== RUN   TestTranslateFixtures/two-fold_ambiguity
+=== RUN   TestTranslateFixtures/ambiguous_stop
+=== RUN   TestTranslateFixtures/unresolved_ambiguity
+=== RUN   TestTranslateFixtures/four-fold_ambiguity
+=== RUN   TestTranslateFixtures/ambiguity_in_the_first_and_third_positions
+=== RUN   TestTranslateFixtures/fully_ambiguous
+=== RUN   TestTranslateFixtures/shorter_than_one_codon
+--- PASS: TestTranslateFixtures (0.00s)
+    --- PASS: TestTranslateFixtures/terminal_stop (0.00s)
+    --- PASS: TestTranslateFixtures/internal_stop (0.00s)
+    --- PASS: TestTranslateFixtures/all_table_1_stops (0.00s)
+    --- PASS: TestTranslateFixtures/partial_codon_of_one_byte (0.00s)
+    --- PASS: TestTranslateFixtures/partial_codon_of_two_bytes (0.00s)
+    --- PASS: TestTranslateFixtures/one_codon (0.00s)
+    --- PASS: TestTranslateFixtures/two-fold_ambiguity (0.00s)
+    --- PASS: TestTranslateFixtures/ambiguous_stop (0.00s)
+    --- PASS: TestTranslateFixtures/unresolved_ambiguity (0.00s)
+    --- PASS: TestTranslateFixtures/four-fold_ambiguity (0.00s)
+    --- PASS: TestTranslateFixtures/ambiguity_in_the_first_and_third_positions (0.00s)
+    --- PASS: TestTranslateFixtures/fully_ambiguous (0.00s)
+    --- PASS: TestTranslateFixtures/shorter_than_one_codon (0.00s)
+=== RUN   TestConstructorFixtures
+=== RUN   TestConstructorFixtures/ordinary_DNA
+=== RUN   TestConstructorFixtures/ambiguity_DNA
+=== RUN   TestConstructorFixtures/invalid_DNA_symbol
+=== RUN   TestConstructorFixtures/digit_in_DNA
+=== RUN   TestConstructorFixtures/ordinary_RNA
+=== RUN   TestConstructorFixtures/ambiguity_RNA
+=== RUN   TestConstructorFixtures/thymine_in_RNA
+=== RUN   TestConstructorFixtures/invalid_RNA_symbol
+--- PASS: TestConstructorFixtures (0.00s)
+    --- PASS: TestConstructorFixtures/ordinary_DNA (0.00s)
+    --- PASS: TestConstructorFixtures/ambiguity_DNA (0.00s)
+    --- PASS: TestConstructorFixtures/invalid_DNA_symbol (0.00s)
+    --- PASS: TestConstructorFixtures/digit_in_DNA (0.00s)
+    --- PASS: TestConstructorFixtures/ordinary_RNA (0.00s)
+    --- PASS: TestConstructorFixtures/ambiguity_RNA (0.00s)
+    --- PASS: TestConstructorFixtures/thymine_in_RNA (0.00s)
+    --- PASS: TestConstructorFixtures/invalid_RNA_symbol (0.00s)
+=== RUN   TestDocumentedDifferences
+=== RUN   TestDocumentedDifferences/bio_GC_counts_S
+=== RUN   TestDocumentedDifferences/bio_translates_a_gap_codon_as_a_gap
+=== RUN   TestDocumentedDifferences/bio_keeps_lowercase_in_a_complement
+=== RUN   TestDocumentedDifferences/fastx_validates_FASTA_sequence_letters
+--- PASS: TestDocumentedDifferences (0.00s)
+    --- PASS: TestDocumentedDifferences/bio_GC_counts_S (0.00s)
+    --- PASS: TestDocumentedDifferences/bio_translates_a_gap_codon_as_a_gap (0.00s)
+    --- PASS: TestDocumentedDifferences/bio_keeps_lowercase_in_a_complement (0.00s)
+    --- PASS: TestDocumentedDifferences/fastx_validates_FASTA_sequence_letters (0.00s)
+=== RUN   TestFASTAAdapters
+--- PASS: TestFASTAAdapters (0.01s)
+=== RUN   TestFASTAAdapterErrors
+--- PASS: TestFASTAAdapterErrors (0.00s)
+=== RUN   TestCompareRecordsDetectsDifferences
+=== RUN   TestCompareRecordsDetectsDifferences/equal
+=== RUN   TestCompareRecordsDetectsDifferences/missing_record
+=== RUN   TestCompareRecordsDetectsDifferences/extra_record
+=== RUN   TestCompareRecordsDetectsDifferences/changed_order
+=== RUN   TestCompareRecordsDetectsDifferences/first_word_of_the_header_only
+=== RUN   TestCompareRecordsDetectsDifferences/different_sequence_byte
+=== RUN   TestCompareRecordsDetectsDifferences/lowercase_sequence
+--- PASS: TestCompareRecordsDetectsDifferences (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/equal (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/missing_record (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/extra_record (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/changed_order (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/first_word_of_the_header_only (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/different_sequence_byte (0.00s)
+    --- PASS: TestCompareRecordsDetectsDifferences/lowercase_sequence (0.00s)
+=== RUN   TestOutputChecksDetectDifferences
+=== RUN   TestOutputChecksDetectDifferences/equal_output
+=== RUN   TestOutputChecksDetectDifferences/different_byte
+=== RUN   TestOutputChecksDetectDifferences/shorter_output
+=== RUN   TestOutputChecksDetectDifferences/equal_fraction
+=== RUN   TestOutputChecksDetectDifferences/percentage_unit
+=== RUN   TestOutputChecksDetectDifferences/negative_fraction
+=== RUN   TestOutputChecksDetectDifferences/different_fraction
+--- PASS: TestOutputChecksDetectDifferences (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/equal_output (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/different_byte (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/shorter_output (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/equal_fraction (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/percentage_unit (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/negative_fraction (0.00s)
+    --- PASS: TestOutputChecksDetectDifferences/different_fraction (0.00s)
+=== RUN   TestPrepareRejectsInvalidInputs
+--- PASS: TestPrepareRejectsInvalidInputs (0.00s)
+=== RUN   TestRunCaseFailsBenchmark
+=== RUN   TestRunCaseFailsBenchmark/prepare_error
+=== RUN   TestRunCaseFailsBenchmark/preflight_mismatch
+=== RUN   TestRunCaseFailsBenchmark/run_error
+=== RUN   TestRunCaseFailsBenchmark/final_state_error
+--- PASS: TestRunCaseFailsBenchmark (0.00s)
+    --- PASS: TestRunCaseFailsBenchmark/prepare_error (0.00s)
+    --- PASS: TestRunCaseFailsBenchmark/preflight_mismatch (0.00s)
+    --- PASS: TestRunCaseFailsBenchmark/run_error (0.00s)
+    --- PASS: TestRunCaseFailsBenchmark/final_state_error (0.00s)
+=== RUN   TestFASTAFixtures
+=== RUN   TestFASTAFixtures/datasetA-small
+=== RUN   TestFASTAFixtures/datasetB-small
+--- PASS: TestFASTAFixtures (0.00s)
+    --- PASS: TestFASTAFixtures/datasetA-small (0.00s)
+    --- PASS: TestFASTAFixtures/datasetB-small (0.00s)
+PASS
+ok  	github.com/dissipative/ribosome/benchmark	9.438s
+=== RUN   TestParseLine
+=== RUN   TestParseLine/all_metrics
+=== RUN   TestParseLine/time_only
+=== RUN   TestParseLine/header_line
+=== RUN   TestParseLine/status_line
+=== RUN   TestParseLine/failure_line
+=== RUN   TestParseLine/missing_unit
+=== RUN   TestParseLine/bad_iteration_count
+=== RUN   TestParseLine/bad_value
+--- PASS: TestParseLine (0.00s)
+    --- PASS: TestParseLine/all_metrics (0.00s)
+    --- PASS: TestParseLine/time_only (0.00s)
+    --- PASS: TestParseLine/header_line (0.00s)
+    --- PASS: TestParseLine/status_line (0.00s)
+    --- PASS: TestParseLine/failure_line (0.00s)
+    --- PASS: TestParseLine/missing_unit (0.00s)
+    --- PASS: TestParseLine/bad_iteration_count (0.00s)
+    --- PASS: TestParseLine/bad_value (0.00s)
+=== RUN   TestStatsAndSpread
+=== RUN   TestStatsAndSpread/odd_count
+=== RUN   TestStatsAndSpread/even_count
+=== RUN   TestStatsAndSpread/equal_samples
+=== RUN   TestStatsAndSpread/no_samples
+--- PASS: TestStatsAndSpread (0.00s)
+    --- PASS: TestStatsAndSpread/odd_count (0.00s)
+    --- PASS: TestStatsAndSpread/even_count (0.00s)
+    --- PASS: TestStatsAndSpread/equal_samples (0.00s)
+    --- PASS: TestStatsAndSpread/no_samples (0.00s)
+=== RUN   TestParseGroupsSamples
+--- PASS: TestParseGroupsSamples (0.00s)
+PASS
+ok  	github.com/dissipative/ribosome/benchmark/cmd/benchsummary	1.089s

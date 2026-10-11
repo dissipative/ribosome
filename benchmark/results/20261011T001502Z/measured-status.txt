@@ -1,0 +1,18 @@
+ M benchmark/complement_test.go
+ M benchmark/gc_test.go
+ M benchmark/read.go
+ M benchmark/read_test.go
+ M benchmark/revcomp_test.go
+ M benchmark/sequences.go
+ M benchmark/translate_test.go
+?? benchmark/adapters.go
+?? benchmark/bench_test.go
+?? benchmark/cases.go
+?? benchmark/cmd/benchsummary/main.go
+?? benchmark/cmd/benchsummary/main_test.go
+?? benchmark/construct_test.go
+?? benchmark/fixtures_test.go
+?? benchmark/norace_test.go
+?? benchmark/race_test.go
+?? benchmark/reference.go
+?? benchmark/reproduce.sh

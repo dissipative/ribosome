@@ -1,0 +1,3 @@
+# Patch files keep the exact diff bytes of the measured source.
+# A context line for a blank source line is one space, so whitespace checks do not apply.
+*.patch -whitespace

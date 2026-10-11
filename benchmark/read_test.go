@@ -2,26 +2,18 @@ package benchmark
 
 import "testing"
 
-func BenchmarkReadBioIOSetA(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		readBioIO(smallSetA)
-	}
+// File open, read, parse, retention of every record, and close.
+func BenchmarkFASTAReadFile(b *testing.B) {
+	runCases(b, fixtureCases(fastaReadFileCases))
 }
 
-func BenchmarkReadFastxSetA(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		readFastx(smallSetA)
-	}
+// Parse and retention of every record from preloaded file bytes.
+func BenchmarkFASTAParseBytes(b *testing.B) {
+	runCases(b, fixtureCases(fastaParseBytesCases))
 }
 
-func BenchmarkReadBioIOSetB(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		readBioIO(smallSetB)
-	}
-}
-
-func BenchmarkReadFastxSetB(b *testing.B) {
-	for i := 0; i < b.N; i++ {
-		readFastx(smallSetB)
-	}
+// fastx file read without record retention. Ribosome has no equivalent reader,
+// so this case does not support a parser speed comparison.
+func BenchmarkFASTADiscardOnly(b *testing.B) {
+	runCases(b, fixtureCases(fastaDiscardOnlyCases))
 }

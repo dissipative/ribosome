@@ -1,0 +1,744 @@
+diff --git a/benchmark/complement_test.go b/benchmark/complement_test.go
+index 8b81e81..ff36e2a 100644
+--- a/benchmark/complement_test.go
++++ b/benchmark/complement_test.go
+@@ -2,89 +2,13 @@ package benchmark
+ 
+ import "testing"
+ 
+-// Ribosome complement benchmarks
+-
+-func BenchmarkComplementRibosome_Small(b *testing.B) {
+-	dna := newRibosomeDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.Complement()
+-	}
+-}
+-
+-func BenchmarkComplementRibosome_Medium(b *testing.B) {
+-	dna := newRibosomeDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.Complement()
+-	}
+-}
+-
+-func BenchmarkComplementRibosome_Large(b *testing.B) {
+-	dna := newRibosomeDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.Complement()
+-	}
+-}
+-
+-// shenwei356/bio complement benchmarks (new allocation)
+-
+-func BenchmarkComplementBio_Small(b *testing.B) {
+-	bioSeq := newBioDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.Complement()
+-	}
+-}
+-
+-func BenchmarkComplementBio_Medium(b *testing.B) {
+-	bioSeq := newBioDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.Complement()
+-	}
+-}
+-
+-func BenchmarkComplementBio_Large(b *testing.B) {
+-	bioSeq := newBioDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.Complement()
+-	}
+-}
+-
+-// shenwei356/bio complement in-place benchmarks
+-
+-func BenchmarkComplementBioInplace_Small(b *testing.B) {
+-	original := dnaSmall
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.ComplementInplace()
+-	}
+-}
+-
+-func BenchmarkComplementBioInplace_Medium(b *testing.B) {
+-	original := dnaMedium
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.ComplementInplace()
+-	}
++// Complement of a preconstructed operand into a new output.
++func BenchmarkComplement(b *testing.B) {
++	runCases(b, sequenceCases(complementCases))
+ }
+ 
+-func BenchmarkComplementBioInplace_Large(b *testing.B) {
+-	original := dnaLarge
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.ComplementInplace()
+-	}
++// In-place complement. Only bio has this API. The results are not comparable
++// with BenchmarkComplement, because no output allocation occurs.
++func BenchmarkComplementInPlace(b *testing.B) {
++	runCases(b, sequenceCases(complementInPlaceCases))
+ }
+diff --git a/benchmark/gc_test.go b/benchmark/gc_test.go
+index d95d689..55dac1a 100644
+--- a/benchmark/gc_test.go
++++ b/benchmark/gc_test.go
+@@ -1,59 +1,8 @@
+ package benchmark
+ 
+-import (
+-	"testing"
++import "testing"
+ 
+-	"github.com/dissipative/ribosome/pkg/sequence"
+-)
+-
+-// Ribosome GC content benchmarks
+-
+-func BenchmarkGCRibosome_Small(b *testing.B) {
+-	dna := newRibosomeDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = sequence.GCContent(dna)
+-	}
+-}
+-
+-func BenchmarkGCRibosome_Medium(b *testing.B) {
+-	dna := newRibosomeDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = sequence.GCContent(dna)
+-	}
+-}
+-
+-func BenchmarkGCRibosome_Large(b *testing.B) {
+-	dna := newRibosomeDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = sequence.GCContent(dna)
+-	}
+-}
+-
+-// shenwei356/bio GC content benchmarks
+-
+-func BenchmarkGCBio_Small(b *testing.B) {
+-	bioSeq := newBioDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.GC()
+-	}
+-}
+-
+-func BenchmarkGCBio_Medium(b *testing.B) {
+-	bioSeq := newBioDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.GC()
+-	}
+-}
+-
+-func BenchmarkGCBio_Large(b *testing.B) {
+-	bioSeq := newBioDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.GC()
+-	}
++// GC fraction of a preconstructed operand.
++func BenchmarkGCContent(b *testing.B) {
++	runCases(b, sequenceCases(gcCases))
+ }
+diff --git a/benchmark/read.go b/benchmark/read.go
+index db9bf61..9391e59 100644
+--- a/benchmark/read.go
++++ b/benchmark/read.go
+@@ -1,38 +1,166 @@
+ package benchmark
+ 
+ import (
++	"bytes"
++	"errors"
++	"fmt"
++	"io"
++	"os"
++
+ 	"github.com/dissipative/ribosome/pkg/bioio"
++	"github.com/dissipative/ribosome/pkg/bioio/record"
+ 	"github.com/shenwei356/bio/seqio/fastx"
+-	"io"
+-	"log"
+ )
+ 
+-// https://bioinf.shenwei.me/seqkit/benchmark/
+-// small sets for Go benchmarks are obtained by `head -n 10000 <set name>.fa > <set name>_small.fas`
+-const smallSetA = "datasets/dataset_A_small.fas"
+-const smallSetB = "datasets/dataset_B_small.fas"
++// fastaFixture is one FASTA file that both readers parse.
++type fastaFixture struct {
++	Name   string
++	Path   string
++	Source string
++}
++
++// fastaFixtures lists the FASTA fixtures. The paths are relative to this package.
++// Each file holds the first 10000 lines of a SeqKit benchmark dataset, as
++// described at https://bioinf.shenwei.me/seqkit/benchmark/.
++// The download URLs and checksums of the original datasets are not recorded.
++var fastaFixtures = []fastaFixture{
++	{Name: "datasetA-small", Path: "datasets/dataset_A_small.fas", Source: "head -n 10000 of SeqKit benchmark dataset_A.fa"},
++	{Name: "datasetB-small", Path: "datasets/dataset_B_small.fas", Source: "head -n 10000 of SeqKit benchmark dataset_B.fa"},
++}
++
++// loadedFixture holds the file bytes and the reference records of a fixture.
++type loadedFixture struct {
++	fastaFixture
++	Data    []byte
++	Records []fastaRecord
++	Bases   int
++}
++
++func loadFixture(f fastaFixture) (loadedFixture, error) {
++	data, err := os.ReadFile(f.Path)
++	if err != nil {
++		return loadedFixture{}, fmt.Errorf("fixture %s: %w", f.Name, err)
++	}
++	records, err := referenceParseFASTA(data)
++	if err != nil {
++		return loadedFixture{}, fmt.Errorf("fixture %s: %w", f.Name, err)
++	}
++	bases := 0
++	for _, r := range records {
++		bases += len(r.Seq)
++	}
++	return loadedFixture{fastaFixture: f, Data: data, Records: records, Bases: bases}, nil
++}
++
++// readRibosomeFile opens the file and retains every record through the Ribosome API.
++// Each record holds the sequence bytes, symbol position indexes, and a molecule type.
++func readRibosomeFile(path string) ([]record.Record, error) {
++	return bioio.ReadFile(path, bioio.Fasta)
++}
++
++// parseRibosomeBytes parses preloaded bytes and retains every record.
++func parseRibosomeBytes(data []byte) ([]record.Record, error) {
++	return bioio.ReadFASTAStream(bytes.NewReader(data))
++}
++
++// retainedRecord is the retained content of one fastx record.
++type retainedRecord struct {
++	ID  string
++	Seq []byte
++}
+ 
+-func readBioIO(filename string) {
+-	_, err := bioio.ReadFile(filename, bioio.Fasta)
++// readFastxFile opens the file and retains every record through fastx.
++// The fastx reader reuses one record value, so the adapter copies the full
++// header and the sequence. The sequence copy is uppercase, as in Ribosome.
++func readFastxFile(path string) ([]retainedRecord, error) {
++	reader, err := fastx.NewDefaultReader(path)
+ 	if err != nil {
+-		log.Fatal(err)
++		return nil, err
+ 	}
++	defer reader.Close()
++	return retainFastx(reader)
+ }
+ 
+-func readFastx(filename string) {
+-	reader, err := fastx.NewDefaultReader(filename)
++// parseFastxBytes parses preloaded bytes and retains every record.
++func parseFastxBytes(data []byte) ([]retainedRecord, error) {
++	if len(data) == 0 {
++		// fastx.NewReaderFromIO panics on empty input. Empty input has no records.
++		return nil, nil
++	}
++	reader, err := fastx.NewReaderFromIO(nil, bytes.NewReader(data), "")
+ 	if err != nil {
+-		log.Fatal(err)
++		return nil, err
+ 	}
+ 	defer reader.Close()
++	return retainFastx(reader)
++}
+ 
++func retainFastx(reader *fastx.Reader) ([]retainedRecord, error) {
++	var records []retainedRecord
+ 	for {
+-		_, err := reader.Read()
++		rec, err := reader.Read()
++		if errors.Is(err, io.EOF) {
++			return records, nil
++		}
++		if err != nil {
++			return nil, err
++		}
++		records = append(records, retainedRecord{ID: string(rec.Name), Seq: bytes.ToUpper(rec.Seq.Seq)})
++	}
++}
++
++// countFastxFile reads every record and keeps only the record and base counts.
++// It does not retain records. Ribosome has no equivalent reader.
++func countFastxFile(path string) (records, bases int, err error) {
++	reader, err := fastx.NewDefaultReader(path)
++	if err != nil {
++		return 0, 0, err
++	}
++	defer reader.Close()
++	for {
++		rec, err := reader.Read()
++		if errors.Is(err, io.EOF) {
++			return records, bases, nil
++		}
+ 		if err != nil {
+-			if err == io.EOF {
+-				break
+-			}
+-			log.Fatal(err)
++			return 0, 0, err
++		}
++		records++
++		bases += len(rec.Seq.Seq)
++	}
++}
++
++func ribosomeRecords(records []record.Record) ([]fastaRecord, error) {
++	out := make([]fastaRecord, len(records))
++	for i, r := range records {
++		if r.Sequence == nil {
++			return nil, fmt.Errorf("record %d (%q) has a nil sequence", i, r.ID)
++		}
++		out[i] = fastaRecord{ID: r.ID, Seq: r.Sequence.String()}
++	}
++	return out, nil
++}
++
++func fastxRecords(records []retainedRecord) []fastaRecord {
++	out := make([]fastaRecord, len(records))
++	for i, r := range records {
++		out[i] = fastaRecord{ID: r.ID, Seq: string(r.Seq)}
++	}
++	return out
++}
++
++// compareRecords checks the record count, the order, the full IDs, and the sequence bytes.
++func compareRecords(impl, fixture string, got, want []fastaRecord) error {
++	if len(got) != len(want) {
++		return fmt.Errorf("%s on %s: %d records, want %d", impl, fixture, len(got), len(want))
++	}
++	for i := range want {
++		if got[i].ID != want[i].ID {
++			return fmt.Errorf("%s on %s: record %d has ID %q, want %q", impl, fixture, i, got[i].ID, want[i].ID)
++		}
++		if err := compareOutput(impl, fmt.Sprintf("record %d sequence", i), fixture, got[i].Seq, want[i].Seq); err != nil {
++			return err
+ 		}
+ 	}
++	return nil
+ }
+diff --git a/benchmark/read_test.go b/benchmark/read_test.go
+index 5abc863..6a66f89 100644
+--- a/benchmark/read_test.go
++++ b/benchmark/read_test.go
+@@ -2,26 +2,18 @@ package benchmark
+ 
+ import "testing"
+ 
+-func BenchmarkReadBioIOSetA(b *testing.B) {
+-	for i := 0; i < b.N; i++ {
+-		readBioIO(smallSetA)
+-	}
++// File open, read, parse, retention of every record, and close.
++func BenchmarkFASTAReadFile(b *testing.B) {
++	runCases(b, fixtureCases(fastaReadFileCases))
+ }
+ 
+-func BenchmarkReadFastxSetA(b *testing.B) {
+-	for i := 0; i < b.N; i++ {
+-		readFastx(smallSetA)
+-	}
++// Parse and retention of every record from preloaded file bytes.
++func BenchmarkFASTAParseBytes(b *testing.B) {
++	runCases(b, fixtureCases(fastaParseBytesCases))
+ }
+ 
+-func BenchmarkReadBioIOSetB(b *testing.B) {
+-	for i := 0; i < b.N; i++ {
+-		readBioIO(smallSetB)
+-	}
+-}
+-
+-func BenchmarkReadFastxSetB(b *testing.B) {
+-	for i := 0; i < b.N; i++ {
+-		readFastx(smallSetB)
+-	}
++// fastx file read without record retention. Ribosome has no equivalent reader,
++// so this case does not support a parser speed comparison.
++func BenchmarkFASTADiscardOnly(b *testing.B) {
++	runCases(b, fixtureCases(fastaDiscardOnlyCases))
+ }
+diff --git a/benchmark/revcomp_test.go b/benchmark/revcomp_test.go
+index 9f6ad42..b71efe6 100644
+--- a/benchmark/revcomp_test.go
++++ b/benchmark/revcomp_test.go
+@@ -2,89 +2,13 @@ package benchmark
+ 
+ import "testing"
+ 
+-// Ribosome reverse complement benchmarks
+-
+-func BenchmarkRevCompRibosome_Small(b *testing.B) {
+-	dna := newRibosomeDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.ReverseComplement()
+-	}
+-}
+-
+-func BenchmarkRevCompRibosome_Medium(b *testing.B) {
+-	dna := newRibosomeDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.ReverseComplement()
+-	}
+-}
+-
+-func BenchmarkRevCompRibosome_Large(b *testing.B) {
+-	dna := newRibosomeDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = dna.ReverseComplement()
+-	}
+-}
+-
+-// shenwei356/bio reverse complement benchmarks (new allocation)
+-
+-func BenchmarkRevCompBio_Small(b *testing.B) {
+-	bioSeq := newBioDNA(dnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.RevCom()
+-	}
+-}
+-
+-func BenchmarkRevCompBio_Medium(b *testing.B) {
+-	bioSeq := newBioDNA(dnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.RevCom()
+-	}
+-}
+-
+-func BenchmarkRevCompBio_Large(b *testing.B) {
+-	bioSeq := newBioDNA(dnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_ = bioSeq.RevCom()
+-	}
+-}
+-
+-// shenwei356/bio reverse complement in-place benchmarks
+-
+-func BenchmarkRevCompBioInplace_Small(b *testing.B) {
+-	original := dnaSmall
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.RevComInplace()
+-	}
+-}
+-
+-func BenchmarkRevCompBioInplace_Medium(b *testing.B) {
+-	original := dnaMedium
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.RevComInplace()
+-	}
++// Reverse complement of a preconstructed operand into a new output.
++func BenchmarkReverseComplement(b *testing.B) {
++	runCases(b, sequenceCases(reverseComplementCases))
+ }
+ 
+-func BenchmarkRevCompBioInplace_Large(b *testing.B) {
+-	original := dnaLarge
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		b.StopTimer()
+-		bioSeq := newBioDNA(original)
+-		b.StartTimer()
+-		_ = bioSeq.RevComInplace()
+-	}
++// In-place reverse complement. Only bio has this API. The results are not
++// comparable with BenchmarkReverseComplement, because no output allocation occurs.
++func BenchmarkReverseComplementInPlace(b *testing.B) {
++	runCases(b, sequenceCases(reverseComplementInPlaceCases))
+ }
+diff --git a/benchmark/sequences.go b/benchmark/sequences.go
+index f454441..a7be8c9 100644
+--- a/benchmark/sequences.go
++++ b/benchmark/sequences.go
+@@ -1,85 +1,113 @@
+ package benchmark
+ 
+ import (
+-	"math/rand"
+-
+-	"github.com/dissipative/ribosome/pkg/sequence"
+-	"github.com/shenwei356/bio/seq"
++	"crypto/sha256"
++	"encoding/hex"
++	"fmt"
++	"strings"
+ )
+ 
+-// Test sequence sizes
+-const (
+-	SizeSmall  = 100
+-	SizeMedium = 10000
+-	SizeLarge  = 1000000
+-)
++// inputSeed is the fixed base seed for all generated sequence inputs.
++// Each input adds its own stream number to this seed.
++const inputSeed uint64 = 20261010
++
++// inputGenerator describes the generation rule for the manifest.
++const inputGenerator = "splitmix64(seed+stream); byte=alphabet[next%len(alphabet)]; rna=dna with T replaced by U"
+ 
+-// Sizes divisible by 3 for translation (complete codons)
+ const (
+-	SizeSmallRNA  = 99
+-	SizeMediumRNA = 9999
+-	SizeLargeRNA  = 999999
++	// unambiguousAlphabet contains the four DNA bases.
++	unambiguousAlphabet = "ACGT"
++	// ambiguousAlphabet contains the IUPAC symbols that both libraries process
++	// with equal results in every compared operation.
++	// S is absent because bio GC() counts S as G or C, and Ribosome does not.
++	// The gap is absent because bio translates "---" as "-", and Ribosome returns "X".
++	ambiguousAlphabet = "ACGTRYWKMBDHVN"
+ )
+ 
+-var dnaAlphabet = []byte{'A', 'T', 'G', 'C'}
+-var rnaAlphabet = []byte{'A', 'U', 'G', 'C'}
++// inputSpec defines one generated input.
++type inputSpec struct {
++	Name     string
++	Alphabet string
++	Length   int
++	Stream   uint64
++}
+ 
+-// generateDNASequence creates a random DNA sequence of the given length
+-func generateDNASequence(length int) string {
+-	seq := make([]byte, length)
+-	for i := 0; i < length; i++ {
+-		seq[i] = dnaAlphabet[rand.Intn(4)]
+-	}
+-	return string(seq)
++// inputSpecs defines every generated sequence input in one place.
++// Every length leaves one byte after the last complete codon.
++var inputSpecs = []inputSpec{
++	{Name: "unamb-small", Alphabet: unambiguousAlphabet, Length: 100, Stream: 1},
++	{Name: "unamb-medium", Alphabet: unambiguousAlphabet, Length: 10_000, Stream: 2},
++	{Name: "unamb-large", Alphabet: unambiguousAlphabet, Length: 1_000_000, Stream: 3},
++	{Name: "amb-small", Alphabet: ambiguousAlphabet, Length: 100, Stream: 4},
++	{Name: "amb-medium", Alphabet: ambiguousAlphabet, Length: 10_000, Stream: 5},
+ }
+ 
+-// generateRNASequence creates a random RNA sequence of the given length
+-func generateRNASequence(length int) string {
+-	seq := make([]byte, length)
+-	for i := 0; i < length; i++ {
+-		seq[i] = rnaAlphabet[rand.Intn(4)]
+-	}
+-	return string(seq)
++// seqInput is one generated coding DNA input and its RNA counterpart.
++type seqInput struct {
++	inputSpec
++	DNA string
++	RNA string
+ }
+ 
+-// Pre-generated sequences for consistent benchmarks
+-var (
+-	dnaSmall  = generateDNASequence(SizeSmall)
+-	dnaMedium = generateDNASequence(SizeMedium)
+-	dnaLarge  = generateDNASequence(SizeLarge)
++// seqInputs holds the generated inputs. Generation happens once at package
++// initialization and does not depend on test or benchmark selection.
++var seqInputs = generateInputs(inputSpecs)
+ 
+-	rnaSmall  = generateRNASequence(SizeSmallRNA)
+-	rnaMedium = generateRNASequence(SizeMediumRNA)
+-	rnaLarge  = generateRNASequence(SizeLargeRNA)
+-)
++func generateInputs(specs []inputSpec) []seqInput {
++	inputs := make([]seqInput, len(specs))
++	for i, spec := range specs {
++		dna := generateSequence(spec.Alphabet, spec.Length, inputSeed+spec.Stream)
++		inputs[i] = seqInput{inputSpec: spec, DNA: dna, RNA: strings.ReplaceAll(dna, "T", "U")}
++	}
++	return inputs
++}
+ 
+-// Helper functions to create ribosome types
+-func newRibosomeDNA(s string) sequence.DNASequence {
+-	dna, _ := sequence.NewDNASequence(s)
+-	return dna
++// Seed returns the generator seed of the input.
++func (in seqInput) Seed() uint64 {
++	return inputSeed + in.Stream
+ }
+ 
+-func newRibosomeRNA(s string) sequence.RNASequence {
+-	rna, _ := sequence.NewRNASequence(s)
+-	return rna
++// validate checks the input against its generation rules.
++func (in seqInput) validate() error {
++	if len(in.DNA) != in.Length {
++		return fmt.Errorf("input %s: DNA length %d, want %d", in.Name, len(in.DNA), in.Length)
++	}
++	for i := 0; i < len(in.DNA); i++ {
++		if strings.IndexByte(in.Alphabet, in.DNA[i]) < 0 {
++			return fmt.Errorf("input %s: byte %d (%q) is outside alphabet %s", in.Name, i, in.DNA[i], in.Alphabet)
++		}
++	}
++	if in.RNA != strings.ReplaceAll(in.DNA, "T", "U") {
++		return fmt.Errorf("input %s: RNA is not the T-to-U form of DNA", in.Name)
++	}
++	return nil
+ }
+ 
+-// Helper function to create bio seq.Seq for DNA
+-func newBioDNA(s string) *seq.Seq {
+-	bioSeq, _ := seq.NewSeq(seq.DNA, []byte(s))
+-	return bioSeq
++// splitMix64 is a local generator with a fixed, documented output sequence.
++// Its sequence does not depend on the Go version or on math/rand.
++type splitMix64 struct {
++	state uint64
+ }
+ 
+-// Helper function to create bio seq.Seq for RNA
+-func newBioRNA(s string) *seq.Seq {
+-	bioSeq, _ := seq.NewSeq(seq.RNA, []byte(s))
+-	return bioSeq
++func (s *splitMix64) next() uint64 {
++	s.state += 0x9E3779B97F4A7C15
++	z := s.state
++	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
++	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
++	return z ^ (z >> 31)
+ }
+ 
+-// Pre-initialized codon table (standard genetic code)
+-var ribosomeCodonTable *sequence.CodonTable
++// generateSequence picks each byte as alphabet[next%len(alphabet)].
++func generateSequence(alphabet string, length int, seed uint64) string {
++	rng := splitMix64{state: seed}
++	b := make([]byte, length)
++	for i := range b {
++		b[i] = alphabet[rng.next()%uint64(len(alphabet))]
++	}
++	return string(b)
++}
+ 
+-func init() {
+-	table, _ := sequence.GetCodonTable(1)
+-	ribosomeCodonTable = &table
++func sha256Hex(b []byte) string {
++	sum := sha256.Sum256(b)
++	return hex.EncodeToString(sum[:])
+ }
+diff --git a/benchmark/translate_test.go b/benchmark/translate_test.go
+index a69a938..0c7d564 100644
+--- a/benchmark/translate_test.go
++++ b/benchmark/translate_test.go
+@@ -2,60 +2,7 @@ package benchmark
+ 
+ import "testing"
+ 
+-// Ribosome translation benchmarks
+-
+-func BenchmarkTranslateRibosome_Small(b *testing.B) {
+-	rna := newRibosomeRNA(rnaSmall)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_, _ = rna.Translate(ribosomeCodonTable)
+-	}
+-}
+-
+-func BenchmarkTranslateRibosome_Medium(b *testing.B) {
+-	rna := newRibosomeRNA(rnaMedium)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_, _ = rna.Translate(ribosomeCodonTable)
+-	}
+-}
+-
+-func BenchmarkTranslateRibosome_Large(b *testing.B) {
+-	rna := newRibosomeRNA(rnaLarge)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_, _ = rna.Translate(ribosomeCodonTable)
+-	}
+-}
+-
+-// shenwei356/bio translation benchmarks
+-// Bio's Translate uses DNA sequences, translates from frame 1
+-
+-func BenchmarkTranslateBio_Small(b *testing.B) {
+-	// Bio translates DNA directly, we need DNA version of our RNA
+-	dna := generateDNASequence(SizeSmallRNA)
+-	bioSeq := newBioDNA(dna)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		// transl_table=1 (standard), frame=1, trim=false, clean=false, allowUnknownCodon=false, markInitCodonAsM=false
+-		_, _ = bioSeq.Translate(1, 1, false, false, false, false)
+-	}
+-}
+-
+-func BenchmarkTranslateBio_Medium(b *testing.B) {
+-	dna := generateDNASequence(SizeMediumRNA)
+-	bioSeq := newBioDNA(dna)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_, _ = bioSeq.Translate(1, 1, false, false, false, false)
+-	}
+-}
+-
+-func BenchmarkTranslateBio_Large(b *testing.B) {
+-	dna := generateDNASequence(SizeLargeRNA)
+-	bioSeq := newBioDNA(dna)
+-	b.ResetTimer()
+-	for i := 0; i < b.N; i++ {
+-		_, _ = bioSeq.Translate(1, 1, false, false, false, false)
+-	}
++// Translation of the same preconstructed RNA under table 1, frame 1.
++func BenchmarkTranslate(b *testing.B) {
++	runCases(b, sequenceCases(translateCases))
+ }

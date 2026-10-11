@@ -1,85 +1,113 @@
 package benchmark
 
 import (
-	"math/rand"
-
-	"github.com/dissipative/ribosome/pkg/sequence"
-	"github.com/shenwei356/bio/seq"
+	"crypto/sha256"
+	"encoding/hex"
+	"fmt"
+	"strings"
 )
 
-// Test sequence sizes
+// inputSeed is the fixed base seed for all generated sequence inputs.
+// Each input adds its own stream number to this seed.
+const inputSeed uint64 = 20261010
+
+// inputGenerator describes the generation rule for the manifest.
+const inputGenerator = "splitmix64(seed+stream); byte=alphabet[next%len(alphabet)]; rna=dna with T replaced by U"
+
 const (
-	SizeSmall  = 100
-	SizeMedium = 10000
-	SizeLarge  = 1000000
+	// unambiguousAlphabet contains the four DNA bases.
+	unambiguousAlphabet = "ACGT"
+	// ambiguousAlphabet contains the IUPAC symbols that both libraries process
+	// with equal results in every compared operation.
+	// S is absent because bio GC() counts S as G or C, and Ribosome does not.
+	// The gap is absent because bio translates "---" as "-", and Ribosome returns "X".
+	ambiguousAlphabet = "ACGTRYWKMBDHVN"
 )
 
-// Sizes divisible by 3 for translation (complete codons)
-const (
-	SizeSmallRNA  = 99
-	SizeMediumRNA = 9999
-	SizeLargeRNA  = 999999
-)
+// inputSpec defines one generated input.
+type inputSpec struct {
+	Name     string
+	Alphabet string
+	Length   int
+	Stream   uint64
+}
 
-var dnaAlphabet = []byte{'A', 'T', 'G', 'C'}
-var rnaAlphabet = []byte{'A', 'U', 'G', 'C'}
+// inputSpecs defines every generated sequence input in one place.
+// Every length leaves one byte after the last complete codon.
+var inputSpecs = []inputSpec{
+	{Name: "unamb-small", Alphabet: unambiguousAlphabet, Length: 100, Stream: 1},
+	{Name: "unamb-medium", Alphabet: unambiguousAlphabet, Length: 10_000, Stream: 2},
+	{Name: "unamb-large", Alphabet: unambiguousAlphabet, Length: 1_000_000, Stream: 3},
+	{Name: "amb-small", Alphabet: ambiguousAlphabet, Length: 100, Stream: 4},
+	{Name: "amb-medium", Alphabet: ambiguousAlphabet, Length: 10_000, Stream: 5},
+}
 
-// generateDNASequence creates a random DNA sequence of the given length
-func generateDNASequence(length int) string {
-	seq := make([]byte, length)
-	for i := 0; i < length; i++ {
-		seq[i] = dnaAlphabet[rand.Intn(4)]
+// seqInput is one generated coding DNA input and its RNA counterpart.
+type seqInput struct {
+	inputSpec
+	DNA string
+	RNA string
+}
+
+// seqInputs holds the generated inputs. Generation happens once at package
+// initialization and does not depend on test or benchmark selection.
+var seqInputs = generateInputs(inputSpecs)
+
+func generateInputs(specs []inputSpec) []seqInput {
+	inputs := make([]seqInput, len(specs))
+	for i, spec := range specs {
+		dna := generateSequence(spec.Alphabet, spec.Length, inputSeed+spec.Stream)
+		inputs[i] = seqInput{inputSpec: spec, DNA: dna, RNA: strings.ReplaceAll(dna, "T", "U")}
 	}
-	return string(seq)
+	return inputs
 }
 
-// generateRNASequence creates a random RNA sequence of the given length
-func generateRNASequence(length int) string {
-	seq := make([]byte, length)
-	for i := 0; i < length; i++ {
-		seq[i] = rnaAlphabet[rand.Intn(4)]
+// Seed returns the generator seed of the input.
+func (in seqInput) Seed() uint64 {
+	return inputSeed + in.Stream
+}
+
+// validate checks the input against its generation rules.
+func (in seqInput) validate() error {
+	if len(in.DNA) != in.Length {
+		return fmt.Errorf("input %s: DNA length %d, want %d", in.Name, len(in.DNA), in.Length)
 	}
-	return string(seq)
+	for i := 0; i < len(in.DNA); i++ {
+		if strings.IndexByte(in.Alphabet, in.DNA[i]) < 0 {
+			return fmt.Errorf("input %s: byte %d (%q) is outside alphabet %s", in.Name, i, in.DNA[i], in.Alphabet)
+		}
+	}
+	if in.RNA != strings.ReplaceAll(in.DNA, "T", "U") {
+		return fmt.Errorf("input %s: RNA is not the T-to-U form of DNA", in.Name)
+	}
+	return nil
 }
 
-// Pre-generated sequences for consistent benchmarks
-var (
-	dnaSmall  = generateDNASequence(SizeSmall)
-	dnaMedium = generateDNASequence(SizeMedium)
-	dnaLarge  = generateDNASequence(SizeLarge)
-
-	rnaSmall  = generateRNASequence(SizeSmallRNA)
-	rnaMedium = generateRNASequence(SizeMediumRNA)
-	rnaLarge  = generateRNASequence(SizeLargeRNA)
-)
-
-// Helper functions to create ribosome types
-func newRibosomeDNA(s string) sequence.DNASequence {
-	dna, _ := sequence.NewDNASequence(s)
-	return dna
+// splitMix64 is a local generator with a fixed, documented output sequence.
+// Its sequence does not depend on the Go version or on math/rand.
+type splitMix64 struct {
+	state uint64
 }
 
-func newRibosomeRNA(s string) sequence.RNASequence {
-	rna, _ := sequence.NewRNASequence(s)
-	return rna
+func (s *splitMix64) next() uint64 {
+	s.state += 0x9E3779B97F4A7C15
+	z := s.state
+	z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+	z = (z ^ (z >> 27)) * 0x94D049BB133111EB
+	return z ^ (z >> 31)
 }
 
-// Helper function to create bio seq.Seq for DNA
-func newBioDNA(s string) *seq.Seq {
-	bioSeq, _ := seq.NewSeq(seq.DNA, []byte(s))
-	return bioSeq
+// generateSequence picks each byte as alphabet[next%len(alphabet)].
+func generateSequence(alphabet string, length int, seed uint64) string {
+	rng := splitMix64{state: seed}
+	b := make([]byte, length)
+	for i := range b {
+		b[i] = alphabet[rng.next()%uint64(len(alphabet))]
+	}
+	return string(b)
 }
 
-// Helper function to create bio seq.Seq for RNA
-func newBioRNA(s string) *seq.Seq {
-	bioSeq, _ := seq.NewSeq(seq.RNA, []byte(s))
-	return bioSeq
-}
-
-// Pre-initialized codon table (standard genetic code)
-var ribosomeCodonTable *sequence.CodonTable
-
-func init() {
-	table, _ := sequence.GetCodonTable(1)
-	ribosomeCodonTable = &table
+func sha256Hex(b []byte) string {
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
 }
