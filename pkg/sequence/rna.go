@@ -42,22 +42,13 @@ func (r RNASequence) Translate(codonTable *CodonTable) (ProteinSequence, error) 
 	if codonTable == nil {
 		return "", ErrNilCodonTable
 	}
-	seqLength := len(r)
-
-	if seqLength < 3 {
+	if len(r) < 3 {
 		return "", ErrTooShortSequence
 	}
 
-	// Ignore any partial codon at the end of the sequence
-	codonsToTranslate := seqLength / 3
-	protein := make([]AminoAcid, codonsToTranslate)
-
-	for i := 0; i < codonsToTranslate*3; i += 3 {
-		codon := strings.ToUpper(string(r[i : i+3]))
-		protein[i/3] = codonTable.TranslateCodon(codon)
-	}
-
-	return ProteinSequence(protein), nil
+	var t Translator
+	t.compile(codonTable)
+	return t.translate(r), nil
 }
 
 type ORF struct {
@@ -73,6 +64,7 @@ func (r RNASequence) FindORFs(minCodons int, codonTable *CodonTable) ([]ORF, err
 		return nil, ErrNilCodonTable
 	}
 	var orfs []ORF
+	var translator *Translator // compiled for the first ORF
 	if minCodons < 1 {
 		minCodons = 1
 	}
@@ -88,9 +80,9 @@ func (r RNASequence) FindORFs(minCodons int, codonTable *CodonTable) ([]ORF, err
 					if isStopCodon {
 						length := (j + 3 - i) / 3
 						if length >= minCodons {
-							prot, err := r[i : j+3].Translate(codonTable)
-							if err != nil {
-								return nil, err
+							if translator == nil {
+								translator = new(Translator)
+								translator.compile(codonTable)
 							}
 
 							orf := ORF{
@@ -98,7 +90,7 @@ func (r RNASequence) FindORFs(minCodons int, codonTable *CodonTable) ([]ORF, err
 								End:        j + 3,
 								Codons:     length,
 								Frame:      frame + 1,
-								ProteinSeq: prot,
+								ProteinSeq: translator.translate(r[i : j+3]),
 							}
 							orfs = append(orfs, orf)
 						}

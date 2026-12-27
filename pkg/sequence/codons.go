@@ -111,8 +111,22 @@ func isValidAminoAcid(aa AminoAcid) bool {
 }
 
 func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
+	if c == nil {
+		return 'X'
+	}
+	expander := codonExpander{codons: c.Codons, ambiguity: AmbiguousNucleotidesMap}
+	return expander.translate(codon)
+}
+
+// codonExpander translates a codon through lookups of all its expansions.
+type codonExpander struct {
+	codons    map[string]AminoAcid
+	ambiguity map[Nucleotide][]Nucleotide
+}
+
+func (e *codonExpander) translate(codon string) AminoAcid {
 	codon = strings.ToUpper(codon)
-	if c == nil || len(codon) != 3 {
+	if len(codon) != 3 {
 		return 'X'
 	}
 	possibleBases := make([][]Nucleotide, len(codon))
@@ -123,7 +137,7 @@ func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 		b := codon[i]
 		base := Nucleotide(b)
 
-		variants, isAmbiguous := AmbiguousNucleotidesMap[base]
+		variants, isAmbiguous := e.ambiguity[base]
 		if isAmbiguous {
 			possibleBases[i] = variants
 			codonsCount = codonsCount * len(variants)
@@ -141,7 +155,7 @@ func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 	for _, codon := range possibleCodons {
 		var found bool
 
-		aa, found = c.Codons[codon]
+		aa, found = e.codons[codon]
 		if !found {
 			return 'X'
 		}

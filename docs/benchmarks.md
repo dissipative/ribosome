@@ -68,7 +68,7 @@ The ambiguity alphabet contains only symbols that give equal results in both lib
 
 Every run of `benchmark/reproduce.sh` writes manifest files with the SHA-256 checksums of each DNA and RNA input.
 The manifest columns for an input are `input`, name, alphabet, length, seed, generation rule, DNA SHA-256, RNA SHA-256, and a `used` flag.
-Both recorded runs produced these checksums:
+All recorded runs produced these checksums:
 
 | Input | DNA SHA-256 | RNA SHA-256 |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Provenance and its limits:
 
 Each manifest records the byte count, the SHA-256 checksum, the record count, and the total sequence length of each fixture.
 The manifest columns for a fixture are `fixture`, name, path, bytes, SHA-256, records, bases, source, and a `used` flag.
-Both recorded runs produced these values:
+All recorded runs produced these values:
 
 | Fixture | Bytes | SHA-256 | Records | Bases |
 | --- | --- | --- | --- | --- |
@@ -138,7 +138,7 @@ The timed loop contains only the operation, an error check where the API returns
 | `ReverseComplement` | Ribosome: `Reverse`, then `Complement`. Each step allocates a new output. `bio`: `Reverse` and `Complement`, each with a `Clone`. | Same as `Complement`. |
 | `ComplementInPlace`, `ReverseComplementInPlace` | `bio` only: one in-place operation on one private operand. | Operand copy and the final state check. |
 | `GCContent` | Ribosome: `GCContent` on a prepared interface value, with uppercase normalization and a rune loop. `bio`: `GC()`, which counts `g`, `c`, and `s` in both cases with `bytes.Count`. | Construction and the interface conversion. |
-| `Translate` | Ribosome: `Translate` with uppercase normalization and ambiguity expansion for each codon. `bio`: `Translate(1, 1, false, false, false, false)`, with the alphabet name check, the table lookup by ID, the frame check, an array lookup for each codon, and the result wrapper. | Construction, validation, and the Ribosome table retrieval. |
+| `Translate` | Ribosome: `Translate`, which compiles the codon table in each call, reads one array entry for each unambiguous codon, and expands each ambiguous codon. `bio`: `Translate(1, 1, false, false, false, false)`, with the alphabet name check, the table lookup by ID, the frame check, an array lookup for each codon, and the result wrapper. | Construction, validation, and the Ribosome table retrieval. |
 | `FASTAReadFile` | File open, read, parse, retention, and close in each iteration. | Reference parse of the fixture. |
 | `FASTAParseBytes` | Parse and retention from a `bytes.Reader` over preloaded file bytes. | File read and reference parse. |
 | `FASTADiscardOnly` | `fastx` only: file open, read, parse, and validation, with only counts kept. | Reference parse. |
@@ -227,14 +227,16 @@ The comparisons have these limits:
 8. The `fastx` allocation results exclude the pooled reader buffers. A program that reads one file pays this cost once.
 9. The in-place and discard-only cases have no Ribosome counterpart.
 10. The Ribosome translation API takes RNA. Both libraries receive the same derived RNA bytes.
-11. All samples of a case come from one process. The spread does not show differences between processes or between binaries.
+11. The `Translate` cases measure one complete call. Ribosome compiles its codon table in each call, and `bio` finds a prepared table by ID.
+    A Ribosome caller can compile a `Translator` once and reuse it. No case in this package measures that use.
+12. All samples of a case come from one process. The spread does not show differences between processes or between binaries.
 
-Two effects show limit 11 in the Ribosome cases:
+Two effects show limit 12 in the Ribosome cases:
 
 - The `Complement` time has separate levels in different processes. In 12 short processes, the best `amb-medium` time was about 79 µs in nine processes and 94 µs in three.
   Ribosome does one map lookup for each base, and Go selects a random hash seed for each map.
   In an isolated test in one process, 13 copies of an equivalent map took 88 µs and three copies took 102 to 104 µs.
-  The recorded run has a median of 95 µs for this case.
+  The median for this case is 95 µs in the 22:33 UTC run of 2026-12-27 and 80 µs in the current run. The `Complement` source is the same in both runs.
 - The `NewRNA` time for `amb-medium` was 85 to 87 µs in all 12 processes, and `NewDNA` took 37 to 40 µs.
   The arm64 byte search reads aligned 32-byte blocks. In the test binary, the RNA alphabet constant starts at offset 27 and crosses a block. The DNA constant starts at offset 11 and does not.
   In an isolated test, the same search took 30 µs at offset 11 and 79 µs at offset 27.
@@ -322,8 +324,18 @@ go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime
 
 For each recorded run, this list gives the result directory, the date, the commit, and the dirty state:
 
-- Current run, `benchmark/results/20261227T223304Z/`: 2026-12-27, commit `28f3b3e`, measured source dirty.
-  This run compares Ribosome with `bio` v0.18.3.
+- Current run, `benchmark/results/20261227T230352Z/`: 2026-12-27, 23:03 UTC, commit `0fbccd6`, measured source dirty.
+  This run compares Ribosome with `bio` v0.18.3. It is the first run with the compiled translation table.
+  The measured source is the commit plus `measured.patch` and three untracked files in `source.sha256`:
+  `translator.go`, `translator_test.go`, and `reference_test.go` in `pkg/sequence/`.
+  The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
+  It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with `GOFLAGS=-mod=readonly`.
+  All 80 cases have 6 samples. The measurement step took 361.500 seconds.
+  The ns/op spread is 10 percent or less in 67 cases. The highest spread is 38.7 percent, in `NewRNA/impl=ribosome/input=unamb-large`.
+  `summary.md` lists the 13 cases above 10 percent. Use the median and the range together, not the fastest sample.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of both historical runs.
+- Historical run, `benchmark/results/20261227T223304Z/`: 2026-12-27, 22:33 UTC, commit `28f3b3e`, measured source dirty.
+  This run compared Ribosome with `bio` v0.18.3 before the compiled translation table. Its Ribosome `Translate` results are not current.
   The measured source is the commit plus `measured.patch` and the untracked files `benchmark/go.mod` and `benchmark/go.sum` in `source.sha256`.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
   It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with `GOFLAGS=-mod=readonly`.
@@ -342,5 +354,6 @@ For each recorded run, this list gives the result directory, the date, the commi
   `summary.md` lists the 17 cases above 10 percent. Use the median and the range together, not the fastest sample.
   All four manifests of the run have equal identity columns. `identity-check.txt` records the comparisons.
 
-Do not attribute a difference between these two runs to `bio` alone.
+The two runs of 2026-12-27 have the same environment, inputs, case boundaries, and `bio` version. Only the Ribosome translation source changed.
+Do not attribute a difference between the 2026-10-11 run and a later run to `bio` alone.
 The Go version, the `bio` dependencies, and the benchmark module also changed.

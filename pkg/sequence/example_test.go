@@ -27,3 +27,20 @@ func ExampleDNASequence_Transcribe() {
 	// AUGUUUUAA
 	// MF*
 }
+
+func ExampleTranslator_AppendTranslate() {
+	table, _ := sequence.GetCodonTable(1)
+	translator, err := sequence.NewTranslator(&table)
+	if err != nil {
+		panic(err)
+	}
+
+	var protein []byte
+	for _, rna := range []string{"AUGUUUUAA", "AUGCUYAAM"} {
+		protein = translator.AppendTranslate(protein[:0], []byte(rna))
+		fmt.Println(string(protein))
+	}
+	// Output:
+	// MF*
+	// MLX
+}
