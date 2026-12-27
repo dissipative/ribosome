@@ -171,13 +171,7 @@ func (t *Translator) translate(rna RNASequence) ProteinSequence {
 }
 
 func appendCodons[S ~string | ~[]byte](t *Translator, dst []byte, rna S) []byte {
-	start, end := len(dst), len(dst)+len(rna)/3
-	if end <= cap(dst) {
-		dst = dst[:end]
-	} else {
-		dst = append(dst, make([]byte, end-start)...)
-	}
-	protein := dst[start:end]
+	dst, protein := extend(dst, len(rna)/3)
 	for i := range protein {
 		codon := rna[3*i : 3*i+3]
 		x, y, z := t.classes[codon[0]], t.classes[codon[1]], t.classes[codon[2]]
@@ -191,6 +185,18 @@ func appendCodons[S ~string | ~[]byte](t *Translator, dst []byte, rna S) []byte 
 		}
 	}
 	return dst
+}
+
+// extend adds n bytes to dst. It returns the extended slice and the new part.
+// It does not allocate if the capacity of dst is sufficient.
+func extend(dst []byte, n int) (extended, added []byte) {
+	start, end := len(dst), len(dst)+n
+	if end <= cap(dst) {
+		dst = dst[:end]
+	} else {
+		dst = append(dst, make([]byte, n)...)
+	}
+	return dst, dst[start:end]
 }
 
 // resolve returns the amino acid that all codons from three base sets share.

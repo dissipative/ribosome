@@ -2,7 +2,6 @@ package sequence
 
 import (
 	"errors"
-	"fmt"
 	"strings"
 )
 
@@ -15,18 +14,17 @@ var (
 	ErrRNAContainsT     = errors.New("string contains T base and is not valid RNA sequence")
 )
 
+// NewRNASequence validates input and returns it in uppercase.
+// It returns ErrRNAContainsT if input contains T. It rejects each other byte
+// outside the RNA alphabet, with the position of the byte.
 func NewRNASequence(input string) (RNASequence, error) {
-	upper := strings.ToUpper(input)
-	if strings.Contains(upper, "T") {
-		return "", ErrRNAContainsT
-	}
-
-	for i := 0; i < len(upper); i++ {
-		if !strings.ContainsRune("ACGURYSWKMBDHVN-", rune(upper[i])) {
-			return "", fmt.Errorf("invalid RNA symbol at byte %d: %q", i, upper[i])
+	upper, invalid := normalize(input, &rnaDefects)
+	if invalid >= 0 {
+		if strings.ContainsAny(input, "Tt") {
+			return "", ErrRNAContainsT
 		}
+		return "", invalidSymbolError("RNA", input, invalid)
 	}
-
 	return RNASequence(upper), nil
 }
 

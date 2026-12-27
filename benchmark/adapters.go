@@ -69,6 +69,40 @@ func bioTranslate(s *seq.Seq) (*seq.Seq, error) {
 	return s.Translate(translTable, translFrame, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM)
 }
 
+// sixFrames lists the frames in the output order of both six-frame adapters.
+var sixFrames = [6]int{1, 2, 3, -1, -2, -3}
+
+// ribosomeSixFrames returns a new protein for each frame of a DNA sequence.
+func ribosomeSixFrames(t *sequence.Translator, dna []byte) (proteins [6][]byte, err error) {
+	for i, frame := range sixFrames {
+		if proteins[i], err = t.AppendTranslateFrame(nil, dna, sequence.DNA, frame); err != nil {
+			return proteins, err
+		}
+	}
+	return proteins, nil
+}
+
+// bioSixFrames returns a new protein for each frame of a DNA sequence.
+// The bio reverse frames do not complement ambiguity symbols. For ambiguous
+// input, the adapter translates the forward frames of one reverse complement.
+func bioSixFrames(s *seq.Seq) (proteins [6]*seq.Seq, err error) {
+	reverse, reverseSign := s, 1
+	if s.Alphabet != seq.DNA {
+		reverse, reverseSign = s.RevCom(), -1
+	}
+	for i, frame := range sixFrames {
+		strand := s
+		if frame < 0 {
+			strand, frame = reverse, reverseSign*frame
+		}
+		proteins[i], err = strand.Translate(translTable, frame, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM)
+		if err != nil {
+			return proteins, err
+		}
+	}
+	return proteins, nil
+}
+
 func ribosomeTable() (*sequence.CodonTable, error) {
 	table, err := sequence.GetCodonTable(translTable)
 	if err != nil {

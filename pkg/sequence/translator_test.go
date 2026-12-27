@@ -9,8 +9,6 @@ import (
 	"testing"
 )
 
-const rnaSymbols = "ACGURYSWKMBDHVN-"
-
 func mustTranslator(t testing.TB, table *CodonTable) *Translator {
 	t.Helper()
 	translator, err := NewTranslator(table)
@@ -134,6 +132,7 @@ func TestTranslatorEditedMaps(t *testing.T) {
 				table.Codons[codon] = aa
 			}
 			checkTranslation(t, rna, &table)
+			checkFrames(t, rna, &table)
 		})
 	}
 
@@ -317,7 +316,7 @@ func TestTranslatorConcurrentUse(t *testing.T) {
 	table, _ := GetCodonTable(1)
 	table.Codons["---"] = '-' // selects the literal path too
 	rna := []byte("AUGCUYAAM---UUUURA???")
-	const want = "MLX-F*X"
+	const want, wantReverse = "MLX-F*X", "-XK-XXH"
 	translator := mustTranslator(t, &table)
 
 	var wg sync.WaitGroup
@@ -330,6 +329,11 @@ func TestTranslatorConcurrentUse(t *testing.T) {
 				buffer = translator.AppendTranslate(buffer[:0], rna)
 				if string(buffer) != want {
 					t.Errorf("got %q, want %q", buffer, want)
+					return
+				}
+				buffer, _ = translator.AppendTranslateFrame(buffer[:0], rna, RNA, -1)
+				if string(buffer) != wantReverse {
+					t.Errorf("frame -1: got %q, want %q", buffer, wantReverse)
 					return
 				}
 			}
@@ -364,7 +368,7 @@ func TestFindORFsMatchesReference(t *testing.T) {
 }
 
 func FuzzTranslator(f *testing.F) {
-	for _, s := range []string{"", "AU", "AUGUUUUAA", "augcuyaamura", "ATGAUt---NNN", "\xff\xff\xff\u00c9A\u017fA", "AUGCCCUAAAUGNNNUGA"} {
+	for _, s := range []string{"", "AU", "AUGUUUUAA", "augcuyaamura", "ATGAUt---NNN", "CTYNAcatguRTAA", "\xff\xff\xff\u00c9A\u017fA", "AUGCCCUAAAUGNNNUGA"} {
 		f.Add([]byte(s), uint8(0), "AUA", uint8('M'))
 		f.Add([]byte(s), uint8(1), "---", uint8('-'))
 	}
@@ -376,6 +380,7 @@ func FuzzTranslator(f *testing.F) {
 		table := tables[int(tableIndex)%len(tables)].Copy()
 		table.Codons[codon] = AminoAcid(aa)
 		checkTranslation(t, string(rna), &table)
+		checkFrames(t, string(rna), &table)
 
 		got, err := RNASequence(rna).FindORFs(1, &table)
 		want, wantErr := referenceORFs(RNASequence(rna), 1, &table)

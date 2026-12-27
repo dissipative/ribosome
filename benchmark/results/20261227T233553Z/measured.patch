@@ -1,0 +1,730 @@
+diff --git a/benchmark/adapters.go b/benchmark/adapters.go
+index 9305ad0..81fcf67 100644
+--- a/benchmark/adapters.go
++++ b/benchmark/adapters.go
+@@ -69,6 +69,40 @@ func bioTranslate(s *seq.Seq) (*seq.Seq, error) {
+ 	return s.Translate(translTable, translFrame, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM)
+ }
+ 
++// sixFrames lists the frames in the output order of both six-frame adapters.
++var sixFrames = [6]int{1, 2, 3, -1, -2, -3}
++
++// ribosomeSixFrames returns a new protein for each frame of a DNA sequence.
++func ribosomeSixFrames(t *sequence.Translator, dna []byte) (proteins [6][]byte, err error) {
++	for i, frame := range sixFrames {
++		if proteins[i], err = t.AppendTranslateFrame(nil, dna, sequence.DNA, frame); err != nil {
++			return proteins, err
++		}
++	}
++	return proteins, nil
++}
++
++// bioSixFrames returns a new protein for each frame of a DNA sequence.
++// The bio reverse frames do not complement ambiguity symbols. For ambiguous
++// input, the adapter translates the forward frames of one reverse complement.
++func bioSixFrames(s *seq.Seq) (proteins [6]*seq.Seq, err error) {
++	reverse, reverseSign := s, 1
++	if s.Alphabet != seq.DNA {
++		reverse, reverseSign = s.RevCom(), -1
++	}
++	for i, frame := range sixFrames {
++		strand := s
++		if frame < 0 {
++			strand, frame = reverse, reverseSign*frame
++		}
++		proteins[i], err = strand.Translate(translTable, frame, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM)
++		if err != nil {
++			return proteins, err
++		}
++	}
++	return proteins, nil
++}
++
+ func ribosomeTable() (*sequence.CodonTable, error) {
+ 	table, err := sequence.GetCodonTable(translTable)
+ 	if err != nil {
+diff --git a/benchmark/cases.go b/benchmark/cases.go
+index 856bc65..6117b69 100644
+--- a/benchmark/cases.go
++++ b/benchmark/cases.go
+@@ -18,6 +18,8 @@ var (
+ 	sinkRecords  []record.Record
+ 	sinkRetained []retainedRecord
+ 	sinkCount    int
++	sinkFrames   [6][]byte
++	sinkBioSix   [6]*seq.Seq
+ )
+ 
+ // Ownership modes in case names.
+@@ -89,7 +91,7 @@ func allCases() []opCase {
+ 		newDNACases, newRNACases,
+ 		complementCases, complementInPlaceCases,
+ 		reverseComplementCases, reverseComplementInPlaceCases,
+-		gcCases, translateCases,
++		gcCases, translateCases, sixFrameCases,
+ 	} {
+ 		cases = append(cases, sequenceCases(build)...)
+ 	}
+@@ -556,6 +558,103 @@ func translateCases(in seqInput) []opCase {
+ 	}
+ }
+ 
++// Six-frame translation uses the DNA input for both libraries, table 1, and one
++// new protein for each frame. The codon tables of both libraries are ready
++// before the timer starts.
++
++func compareSixFrames(impl, input string, protein func(i int) string, want [6]string) error {
++	for i, frame := range sixFrames {
++		if err := compareOutput(impl, fmt.Sprintf("frame %d", frame), input, protein(i), want[i]); err != nil {
++			return err
++		}
++	}
++	return nil
++}
++
++func sixFrameCases(in seqInput) []opCase {
++	return []opCase{
++		{Op: "TranslateSixFrames", Impl: "ribosome", Input: in.Name, Mode: modeNew, prepare: func() (measuredOp, error) {
++			if err := in.validate(); err != nil {
++				return measuredOp{}, err
++			}
++			want, err := referenceSixFrames(in.DNA)
++			if err != nil {
++				return measuredOp{}, fmt.Errorf("input %s: %w", in.Name, err)
++			}
++			table, err := ribosomeTable()
++			if err != nil {
++				return measuredOp{}, err
++			}
++			translator, err := sequence.NewTranslator(table)
++			if err != nil {
++				return measuredOp{}, err
++			}
++			dna := []byte(in.DNA)
++			return measuredOp{
++				bytes: int64(len(dna)),
++				check: func() error {
++					proteins, err := ribosomeSixFrames(translator, dna)
++					if err != nil {
++						return fmt.Errorf("ribosome six frames on %s: %w", in.Name, err)
++					}
++					if err := compareSixFrames("ribosome", in.Name, func(i int) string { return string(proteins[i]) }, want); err != nil {
++						return err
++					}
++					return compareOutput("ribosome", "six frames operand", in.Name, string(dna), in.DNA)
++				},
++				run: func(n int) error {
++					var proteins [6][]byte
++					var err error
++					for i := 0; i < n; i++ {
++						if proteins, err = ribosomeSixFrames(translator, dna); err != nil {
++							return err
++						}
++					}
++					sinkFrames = proteins
++					return nil
++				},
++			}, nil
++		}},
++		{Op: "TranslateSixFrames", Impl: "bio", Input: in.Name, Mode: modeNew, prepare: func() (measuredOp, error) {
++			if err := in.validate(); err != nil {
++				return measuredOp{}, err
++			}
++			want, err := referenceSixFrames(in.DNA)
++			if err != nil {
++				return measuredOp{}, fmt.Errorf("input %s: %w", in.Name, err)
++			}
++			s, err := newBioDNAOperand(in.DNA)
++			if err != nil {
++				return measuredOp{}, fmt.Errorf("bio operand on %s: %w", in.Name, err)
++			}
++			return measuredOp{
++				bytes: int64(len(s.Seq)),
++				check: func() error {
++					proteins, err := bioSixFrames(s)
++					if err != nil {
++						return fmt.Errorf("bio six frames on %s: %w", in.Name, err)
++					}
++					if err := compareSixFrames("bio", in.Name, func(i int) string { return string(proteins[i].Seq) }, want); err != nil {
++						return err
++					}
++					return compareOutput("bio", "six frames operand", in.Name, string(s.Seq), in.DNA)
++				},
++				run: func(n int) error {
++					var proteins [6]*seq.Seq
++					var err error
++					for i := 0; i < n; i++ {
++						if proteins, err = bioSixFrames(s); err != nil {
++							return err
++						}
++					}
++					sinkBioSix = proteins
++					return nil
++				},
++			}, nil
++		}},
++	}
++}
++
+ // FASTA cases. The file cases open, read, and close the file in every iteration.
+ // The bytes cases parse preloaded file bytes. All retain cases keep every
+ // record's full ID and uppercase sequence.
+diff --git a/benchmark/fixtures_test.go b/benchmark/fixtures_test.go
+index 32eedf2..a2460df 100644
+--- a/benchmark/fixtures_test.go
++++ b/benchmark/fixtures_test.go
+@@ -196,6 +196,53 @@ func TestTranslateFixtures(t *testing.T) {
+ 	}
+ }
+ 
++func TestSixFrameFixtures(t *testing.T) {
++	table, err := ribosomeTable()
++	if err != nil {
++		t.Fatal(err)
++	}
++	translator, err := sequence.NewTranslator(table)
++	if err != nil {
++		t.Fatal(err)
++	}
++	for _, tc := range []struct {
++		name, dna string
++		want      [6]string // frames 1, 2, 3, -1, -2, -3
++	}{
++		{"ordinary", "ATGTTTTAA", [6]string{"MF*", "CF", "VL", "LKH", "*N", "KT"}},
++		{"one byte after the last codon", "ATGCATG", [6]string{"MH", "CM", "A", "HA", "MH", "C"}},
++		{"shortest input with six proteins", "ATGCA", [6]string{"M", "C", "A", "C", "A", "H"}},
++		{"ambiguity", "TCNYTA", [6]string{"SL", "X", "X", "*X", "X", "X"}},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			if got, err := referenceSixFrames(tc.dna); err != nil || got != tc.want {
++				t.Fatalf("reference: %q, %v", got, err)
++			}
++			proteins, err := ribosomeSixFrames(translator, []byte(tc.dna))
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err := compareSixFrames("ribosome", tc.name, func(i int) string { return string(proteins[i]) }, tc.want); err != nil {
++				t.Error(err)
++			}
++			s, err := newBioDNAOperand(tc.dna)
++			if err != nil {
++				t.Fatal(err)
++			}
++			bioProteins, err := bioSixFrames(s)
++			if err != nil {
++				t.Fatal(err)
++			}
++			if err := compareSixFrames("bio", tc.name, func(i int) string { return string(bioProteins[i].Seq) }, tc.want); err != nil {
++				t.Error(err)
++			}
++		})
++	}
++	if _, err := referenceSixFrames("ATGC"); err == nil {
++		t.Error("reference: no error for a frame without a complete codon")
++	}
++}
++
+ func TestConstructorFixtures(t *testing.T) {
+ 	for _, tc := range []struct {
+ 		name, input string
+@@ -263,6 +310,37 @@ func TestDocumentedDifferences(t *testing.T) {
+ 			t.Errorf("bio: %v", err)
+ 		}
+ 	})
++	t.Run("bio reverse frames do not complement R or U", func(t *testing.T) {
++		table, err := ribosomeTable()
++		if err != nil {
++			t.Fatal(err)
++		}
++		translator, err := sequence.NewTranslator(table)
++		if err != nil {
++			t.Fatal(err)
++		}
++		// The reverse complements are TTY (F) and AAA (K). bio reads TTR and UUU.
++		for _, tc := range []struct {
++			src       string
++			molecule  sequence.Molecule
++			alphabet  *seq.Alphabet
++			want, bio string
++		}{
++			{"RAA", sequence.DNA, seq.DNAredundant, "F", "L"},
++			{"UUU", sequence.RNA, seq.RNA, "K", "F"},
++		} {
++			if p, err := translator.AppendTranslateFrame(nil, []byte(tc.src), tc.molecule, -1); err != nil || string(p) != tc.want {
++				t.Errorf("ribosome frame -1 of %s: %q, %v", tc.src, p, err)
++			}
++			s, err := seq.NewSeq(tc.alphabet, []byte(tc.src))
++			if err != nil {
++				t.Fatal(err)
++			}
++			if p, err := s.Translate(translTable, -1, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM); err != nil || string(p.Seq) != tc.bio {
++				t.Errorf("bio frame -1 of %s: %v", tc.src, err)
++			}
++		}
++	})
+ 	t.Run("bio keeps lowercase in a complement", func(t *testing.T) {
+ 		if got := sequence.DNASequence("acgt").Complement(); got != "TGCA" {
+ 			t.Errorf("ribosome: %q", got)
+@@ -422,7 +500,7 @@ func TestPrepareRejectsInvalidInputs(t *testing.T) {
+ 	} {
+ 		for _, build := range []func(seqInput) []opCase{
+ 			newDNACases, newRNACases, complementCases, complementInPlaceCases,
+-			reverseComplementCases, reverseComplementInPlaceCases, gcCases, translateCases,
++			reverseComplementCases, reverseComplementInPlaceCases, gcCases, translateCases, sixFrameCases,
+ 		} {
+ 			for _, c := range build(in) {
+ 				if _, err := c.prepare(); err == nil {
+diff --git a/benchmark/reference.go b/benchmark/reference.go
+index d43199b..c10a91c 100644
+--- a/benchmark/reference.go
++++ b/benchmark/reference.go
+@@ -80,6 +80,22 @@ func referenceTranslate(rna string) (string, error) {
+ 	return string(out), nil
+ }
+ 
++// referenceSixFrames translates frames 1, 2, 3, -1, -2, and -3 of a DNA sequence.
++// Frame -k is frame k of the complete reverse complement.
++func referenceSixFrames(dna string) (proteins [6]string, err error) {
++	reverse, err := referenceReverseComplement(dna)
++	if err != nil {
++		return proteins, err
++	}
++	for i, strand := range []string{dna, dna, dna, reverse, reverse, reverse} {
++		rna := strings.ReplaceAll(strand[i%3:], "T", "U")
++		if proteins[i], err = referenceTranslate(rna); err != nil {
++			return proteins, err
++		}
++	}
++	return proteins, nil
++}
++
+ func referenceCodon(codon string) byte {
+ 	first, second, third := referenceExpansions[codon[0]], referenceExpansions[codon[1]], referenceExpansions[codon[2]]
+ 	if first == "" || second == "" || third == "" {
+diff --git a/pkg/sequence/contract_test.go b/pkg/sequence/contract_test.go
+index 1777b5a..60900ff 100644
+--- a/pkg/sequence/contract_test.go
++++ b/pkg/sequence/contract_test.go
+@@ -220,31 +220,13 @@ func FuzzSequenceTransforms(f *testing.F) {
+ }
+ 
+ func FuzzConstructors(f *testing.F) {
+-	for _, s := range []string{"", "atgc", "AU", "N-", "é", "\x00"} {
++	for _, s := range []string{"", "atgc", "AU", "N-", "é", "\x00", "\u017f", "a\u017fg", "ACGU\u017f", "T\u017f", "\xff"} {
+ 		f.Add(s)
+ 	}
+ 	f.Fuzz(func(t *testing.T, input string) {
+ 		if len(input) > 4096 {
+ 			t.Skip()
+ 		}
+-		upper := strings.ToUpper(input)
+-		for _, tc := range []struct {
+-			alphabet string
+-			make     func(string) (string, error)
+-		}{
+-			{"ACGTRYSWKMBDHVN-", func(s string) (string, error) { v, e := NewDNASequence(s); return string(v), e }},
+-			{"ACGURYSWKMBDHVN-", func(s string) (string, error) { v, e := NewRNASequence(s); return string(v), e }},
+-		} {
+-			valid := true
+-			for _, b := range []byte(upper) {
+-				if !strings.ContainsRune(tc.alphabet, rune(b)) {
+-					valid = false
+-				}
+-			}
+-			got, err := tc.make(input)
+-			if (err == nil) != valid || (valid && got != upper) || (!valid && got != "") {
+-				t.Fatalf("constructor: %q, %v", got, err)
+-			}
+-		}
++		checkConstructors(t, input)
+ 	})
+ }
+diff --git a/pkg/sequence/dna.go b/pkg/sequence/dna.go
+index 213bae2..dc51715 100644
+--- a/pkg/sequence/dna.go
++++ b/pkg/sequence/dna.go
+@@ -1,39 +1,16 @@
+ package sequence
+ 
+-import (
+-	"fmt"
+-	"strings"
+-)
++import "strings"
+ 
+ type DNASequence string
+ 
+-var complementMapForDNA = map[Nucleotide]Nucleotide{
+-	'A': 'T', 'a': 'T',
+-	'T': 'A', 't': 'A',
+-	'C': 'G', 'c': 'G',
+-	'G': 'C', 'g': 'C',
+-	'R': 'Y', 'r': 'Y',
+-	'Y': 'R', 'y': 'R',
+-	'S': 'S', 's': 'S',
+-	'W': 'W', 'w': 'W',
+-	'K': 'M', 'k': 'M',
+-	'M': 'K', 'm': 'K',
+-	'B': 'V', 'b': 'V',
+-	'D': 'H', 'd': 'H',
+-	'H': 'D', 'h': 'D',
+-	'V': 'B', 'v': 'B',
+-	'N': 'N', 'n': 'N',
+-	'-': '-',
+-}
+-
++// NewDNASequence validates input and returns it in uppercase.
++// It rejects each byte outside the DNA alphabet, with the position of the byte.
+ func NewDNASequence(input string) (DNASequence, error) {
+-	upper := strings.ToUpper(input)
+-	for i := 0; i < len(upper); i++ {
+-		if !strings.ContainsRune("ACGTRYSWKMBDHVN-", rune(upper[i])) {
+-			return "", fmt.Errorf("invalid DNA symbol at byte %d: %q", i, upper[i])
+-		}
++	upper, invalid := normalize(input, &dnaDefects)
++	if invalid >= 0 {
++		return "", invalidSymbolError("DNA", input, invalid)
+ 	}
+-
+ 	return DNASequence(upper), nil
+ }
+ 
+@@ -56,23 +33,16 @@ func (d DNASequence) Reverse() DNASequence {
+ 	return DNASequence(reversed)
+ }
+ 
++// Complement returns the paired symbol of each base in the same order.
++// It returns uppercase symbols and replaces each unknown byte with a gap.
+ func (d DNASequence) Complement() DNASequence {
+-	complement := make([]Nucleotide, len(d))
+-
+-	for i, base := range []Nucleotide(d) {
+-		complementaryBase, ok := complementMapForDNA[base]
+-		if !ok {
+-			complement[i] = '-'
+-		} else {
+-			complement[i] = complementaryBase
+-		}
+-	}
+-
+-	return DNASequence(complement)
++	return DNASequence(mapBytes(string(d), &complementTable))
+ }
+ 
++// ReverseComplement returns the opposite strand in the 5-prime to 3-prime
++// direction. It applies the symbol rules of Complement.
+ func (d DNASequence) ReverseComplement() DNASequence {
+-	return d.Reverse().Complement()
++	return DNASequence(mapBytesReversed(string(d), &complementTable))
+ }
+ 
+ func (d DNASequence) Transcribe() RNASequence {
+diff --git a/pkg/sequence/example_test.go b/pkg/sequence/example_test.go
+index f33a909..9c41523 100644
+--- a/pkg/sequence/example_test.go
++++ b/pkg/sequence/example_test.go
+@@ -44,3 +44,28 @@ func ExampleTranslator_AppendTranslate() {
+ 	// MF*
+ 	// MLX
+ }
++
++func ExampleTranslator_AppendTranslateFrame() {
++	table, _ := sequence.GetCodonTable(1)
++	translator, err := sequence.NewTranslator(&table)
++	if err != nil {
++		panic(err)
++	}
++
++	dna := []byte("ATGTTTTAA")
++	var protein []byte
++	for _, frame := range []int{1, 2, 3, -1, -2, -3} {
++		protein, err = translator.AppendTranslateFrame(protein[:0], dna, sequence.DNA, frame)
++		if err != nil {
++			panic(err)
++		}
++		fmt.Printf("%2d %s\n", frame, protein)
++	}
++	// Output:
++	//  1 MF*
++	//  2 CF
++	//  3 VL
++	// -1 LKH
++	// -2 *N
++	// -3 KT
++}
+diff --git a/pkg/sequence/reference_test.go b/pkg/sequence/reference_test.go
+index 3b99981..dfe5804 100644
+--- a/pkg/sequence/reference_test.go
++++ b/pkg/sequence/reference_test.go
+@@ -96,3 +96,97 @@ func referenceORFs(r RNASequence, minCodons int, c *CodonTable) ([]ORF, error) {
+ 	}
+ 	return orfs, nil
+ }
++
++// The functions below keep the strand, GC, and constructor algorithms that
++// preceded the byte tables. Do not call the tables or the frame code here.
++
++var referenceComplementMap = map[byte]byte{
++	'A': 'T', 'a': 'T',
++	'T': 'A', 't': 'A',
++	'C': 'G', 'c': 'G',
++	'G': 'C', 'g': 'C',
++	'R': 'Y', 'r': 'Y',
++	'Y': 'R', 'y': 'R',
++	'S': 'S', 's': 'S',
++	'W': 'W', 'w': 'W',
++	'K': 'M', 'k': 'M',
++	'M': 'K', 'm': 'K',
++	'B': 'V', 'b': 'V',
++	'D': 'H', 'd': 'H',
++	'H': 'D', 'h': 'D',
++	'V': 'B', 'v': 'B',
++	'N': 'N', 'n': 'N',
++	'-': '-',
++}
++
++func referenceComplement(dna string) string {
++	out := make([]byte, len(dna))
++	for i := range out {
++		if pair, ok := referenceComplementMap[dna[i]]; ok {
++			out[i] = pair
++		} else {
++			out[i] = '-'
++		}
++	}
++	return string(out)
++}
++
++func referenceReverseComplement(dna string) string {
++	complement := referenceComplement(dna)
++	out := make([]byte, len(complement))
++	for i := range out {
++		out[i] = complement[len(out)-1-i]
++	}
++	return string(out)
++}
++
++func referenceGC(s string) int {
++	count := 0
++	for _, nucleotide := range strings.ToUpper(s) {
++		if nucleotide == 'G' || nucleotide == 'C' {
++			count++
++		}
++	}
++	return count
++}
++
++// referenceNormalize returns the uppercase input and -1, or the position of the
++// first byte outside the alphabet. It does not convert non-ASCII bytes.
++func referenceNormalize(input, alphabet string) (string, int) {
++	out := make([]byte, len(input))
++	for i := range out {
++		out[i] = input[i]
++		if out[i] >= 'a' && out[i] <= 'z' {
++			out[i] -= 'a' - 'A'
++		}
++		if strings.IndexByte(alphabet, out[i]) < 0 {
++			return "", i
++		}
++	}
++	return string(out), -1
++}
++
++// referenceFrame translates one frame through a complete reverse complement, a
++// slice, and referenceTranslate.
++func referenceFrame(src string, molecule Molecule, frame int, c *CodonTable) string {
++	toRNA := func(s string) string { return strings.ReplaceAll(s, "T", "U") }
++	offset := frame - 1
++	switch {
++	case frame < 0 && molecule == RNA:
++		dna := strings.NewReplacer("T", "?", "t", "?", "U", "T", "u", "t").Replace(src)
++		src, offset = toRNA(referenceReverseComplement(dna)), -frame-1
++	case frame < 0:
++		src, offset = toRNA(referenceReverseComplement(src)), -frame-1
++	case molecule == DNA:
++		// Two complements restore each known symbol and turn other bytes into gaps.
++		src = toRNA(referenceComplement(referenceComplement(src)))
++	}
++	if len(src) < offset {
++		return ""
++	}
++	protein, err := referenceTranslate(RNASequence(src[offset:]), c)
++	if err != nil {
++		return "" // no complete codon
++	}
++	return string(protein)
++}
+diff --git a/pkg/sequence/rna.go b/pkg/sequence/rna.go
+index 6b913db..3b74402 100644
+--- a/pkg/sequence/rna.go
++++ b/pkg/sequence/rna.go
+@@ -2,7 +2,6 @@ package sequence
+ 
+ import (
+ 	"errors"
+-	"fmt"
+ 	"strings"
+ )
+ 
+@@ -15,18 +14,17 @@ var (
+ 	ErrRNAContainsT     = errors.New("string contains T base and is not valid RNA sequence")
+ )
+ 
++// NewRNASequence validates input and returns it in uppercase.
++// It returns ErrRNAContainsT if input contains T. It rejects each other byte
++// outside the RNA alphabet, with the position of the byte.
+ func NewRNASequence(input string) (RNASequence, error) {
+-	upper := strings.ToUpper(input)
+-	if strings.Contains(upper, "T") {
+-		return "", ErrRNAContainsT
+-	}
+-
+-	for i := 0; i < len(upper); i++ {
+-		if !strings.ContainsRune("ACGURYSWKMBDHVN-", rune(upper[i])) {
+-			return "", fmt.Errorf("invalid RNA symbol at byte %d: %q", i, upper[i])
++	upper, invalid := normalize(input, &rnaDefects)
++	if invalid >= 0 {
++		if strings.ContainsAny(input, "Tt") {
++			return "", ErrRNAContainsT
+ 		}
++		return "", invalidSymbolError("RNA", input, invalid)
+ 	}
+-
+ 	return RNASequence(upper), nil
+ }
+ 
+diff --git a/pkg/sequence/sequence.go b/pkg/sequence/sequence.go
+index 65d36db..8690bd7 100644
+--- a/pkg/sequence/sequence.go
++++ b/pkg/sequence/sequence.go
+@@ -7,17 +7,27 @@ type NucleotideSequence interface {
+ 	Length() int
+ }
+ 
++// GCContent returns the fraction of G and C, in both cases, in all positions.
++// The length of seq is the denominator. An empty sequence returns zero.
+ func GCContent(seq NucleotideSequence) float64 {
+ 	if seq.Length() == 0 {
+ 		return 0.0
+ 	}
+ 
+-	gcCount := 0
+-	for _, nucleotide := range strings.ToUpper(seq.String()) {
+-		if nucleotide == 'G' || nucleotide == 'C' {
+-			gcCount++
++	return float64(countGC(seq.String())) / float64(seq.Length())
++}
++
++// countGC returns the number of G and C bytes in both cases.
++func countGC(s string) int {
++	if len(s) >= 128 {
++		// Four counts with vector instructions take less time than one loop.
++		return strings.Count(s, "G") + strings.Count(s, "C") + strings.Count(s, "g") + strings.Count(s, "c")
++	}
++	count := 0
++	for i := 0; i < len(s); i++ {
++		if s[i]&^0x24 == 'C' { // C, G, c, and g differ only in these two bits
++			count++
+ 		}
+ 	}
+-
+-	return float64(gcCount) / float64(seq.Length())
++	return count
+ }
+diff --git a/pkg/sequence/translator.go b/pkg/sequence/translator.go
+index 8fa8488..cd88935 100644
+--- a/pkg/sequence/translator.go
++++ b/pkg/sequence/translator.go
+@@ -171,13 +171,7 @@ func (t *Translator) translate(rna RNASequence) ProteinSequence {
+ }
+ 
+ func appendCodons[S ~string | ~[]byte](t *Translator, dst []byte, rna S) []byte {
+-	start, end := len(dst), len(dst)+len(rna)/3
+-	if end <= cap(dst) {
+-		dst = dst[:end]
+-	} else {
+-		dst = append(dst, make([]byte, end-start)...)
+-	}
+-	protein := dst[start:end]
++	dst, protein := extend(dst, len(rna)/3)
+ 	for i := range protein {
+ 		codon := rna[3*i : 3*i+3]
+ 		x, y, z := t.classes[codon[0]], t.classes[codon[1]], t.classes[codon[2]]
+@@ -193,6 +187,18 @@ func appendCodons[S ~string | ~[]byte](t *Translator, dst []byte, rna S) []byte
+ 	return dst
+ }
+ 
++// extend adds n bytes to dst. It returns the extended slice and the new part.
++// It does not allocate if the capacity of dst is sufficient.
++func extend(dst []byte, n int) (extended, added []byte) {
++	start, end := len(dst), len(dst)+n
++	if end <= cap(dst) {
++		dst = dst[:end]
++	} else {
++		dst = append(dst, make([]byte, n)...)
++	}
++	return dst, dst[start:end]
++}
++
+ // resolve returns the amino acid that all codons from three base sets share.
+ // It returns 'X' for an empty set, a missing codon, or multiple amino acids.
+ func (t *Translator) resolve(first, second, third uint8) AminoAcid {
+diff --git a/pkg/sequence/translator_test.go b/pkg/sequence/translator_test.go
+index 5f69e83..b30af5d 100644
+--- a/pkg/sequence/translator_test.go
++++ b/pkg/sequence/translator_test.go
+@@ -9,8 +9,6 @@ import (
+ 	"testing"
+ )
+ 
+-const rnaSymbols = "ACGURYSWKMBDHVN-"
+-
+ func mustTranslator(t testing.TB, table *CodonTable) *Translator {
+ 	t.Helper()
+ 	translator, err := NewTranslator(table)
+@@ -134,6 +132,7 @@ func TestTranslatorEditedMaps(t *testing.T) {
+ 				table.Codons[codon] = aa
+ 			}
+ 			checkTranslation(t, rna, &table)
++			checkFrames(t, rna, &table)
+ 		})
+ 	}
+ 
+@@ -317,7 +316,7 @@ func TestTranslatorConcurrentUse(t *testing.T) {
+ 	table, _ := GetCodonTable(1)
+ 	table.Codons["---"] = '-' // selects the literal path too
+ 	rna := []byte("AUGCUYAAM---UUUURA???")
+-	const want = "MLX-F*X"
++	const want, wantReverse = "MLX-F*X", "-XK-XXH"
+ 	translator := mustTranslator(t, &table)
+ 
+ 	var wg sync.WaitGroup
+@@ -332,6 +331,11 @@ func TestTranslatorConcurrentUse(t *testing.T) {
+ 					t.Errorf("got %q, want %q", buffer, want)
+ 					return
+ 				}
++				buffer, _ = translator.AppendTranslateFrame(buffer[:0], rna, RNA, -1)
++				if string(buffer) != wantReverse {
++					t.Errorf("frame -1: got %q, want %q", buffer, wantReverse)
++					return
++				}
+ 			}
+ 		}()
+ 	}
+@@ -364,7 +368,7 @@ func TestFindORFsMatchesReference(t *testing.T) {
+ }
+ 
+ func FuzzTranslator(f *testing.F) {
+-	for _, s := range []string{"", "AU", "AUGUUUUAA", "augcuyaamura", "ATGAUt---NNN", "\xff\xff\xff\u00c9A\u017fA", "AUGCCCUAAAUGNNNUGA"} {
++	for _, s := range []string{"", "AU", "AUGUUUUAA", "augcuyaamura", "ATGAUt---NNN", "CTYNAcatguRTAA", "\xff\xff\xff\u00c9A\u017fA", "AUGCCCUAAAUGNNNUGA"} {
+ 		f.Add([]byte(s), uint8(0), "AUA", uint8('M'))
+ 		f.Add([]byte(s), uint8(1), "---", uint8('-'))
+ 	}
+@@ -376,6 +380,7 @@ func FuzzTranslator(f *testing.F) {
+ 		table := tables[int(tableIndex)%len(tables)].Copy()
+ 		table.Codons[codon] = AminoAcid(aa)
+ 		checkTranslation(t, string(rna), &table)
++		checkFrames(t, string(rna), &table)
+ 
+ 		got, err := RNASequence(rna).FindORFs(1, &table)
+ 		want, wantErr := referenceORFs(RNASequence(rna), 1, &table)

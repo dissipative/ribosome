@@ -196,6 +196,53 @@ func TestTranslateFixtures(t *testing.T) {
 	}
 }
 
+func TestSixFrameFixtures(t *testing.T) {
+	table, err := ribosomeTable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	translator, err := sequence.NewTranslator(table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, dna string
+		want      [6]string // frames 1, 2, 3, -1, -2, -3
+	}{
+		{"ordinary", "ATGTTTTAA", [6]string{"MF*", "CF", "VL", "LKH", "*N", "KT"}},
+		{"one byte after the last codon", "ATGCATG", [6]string{"MH", "CM", "A", "HA", "MH", "C"}},
+		{"shortest input with six proteins", "ATGCA", [6]string{"M", "C", "A", "C", "A", "H"}},
+		{"ambiguity", "TCNYTA", [6]string{"SL", "X", "X", "*X", "X", "X"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got, err := referenceSixFrames(tc.dna); err != nil || got != tc.want {
+				t.Fatalf("reference: %q, %v", got, err)
+			}
+			proteins, err := ribosomeSixFrames(translator, []byte(tc.dna))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := compareSixFrames("ribosome", tc.name, func(i int) string { return string(proteins[i]) }, tc.want); err != nil {
+				t.Error(err)
+			}
+			s, err := newBioDNAOperand(tc.dna)
+			if err != nil {
+				t.Fatal(err)
+			}
+			bioProteins, err := bioSixFrames(s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := compareSixFrames("bio", tc.name, func(i int) string { return string(bioProteins[i].Seq) }, tc.want); err != nil {
+				t.Error(err)
+			}
+		})
+	}
+	if _, err := referenceSixFrames("ATGC"); err == nil {
+		t.Error("reference: no error for a frame without a complete codon")
+	}
+}
+
 func TestConstructorFixtures(t *testing.T) {
 	for _, tc := range []struct {
 		name, input string
@@ -261,6 +308,37 @@ func TestDocumentedDifferences(t *testing.T) {
 		}
 		if p, err := bioTranslate(s); err != nil || string(p.Seq) != "-" {
 			t.Errorf("bio: %v", err)
+		}
+	})
+	t.Run("bio reverse frames do not complement R or U", func(t *testing.T) {
+		table, err := ribosomeTable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		translator, err := sequence.NewTranslator(table)
+		if err != nil {
+			t.Fatal(err)
+		}
+		// The reverse complements are TTY (F) and AAA (K). bio reads TTR and UUU.
+		for _, tc := range []struct {
+			src       string
+			molecule  sequence.Molecule
+			alphabet  *seq.Alphabet
+			want, bio string
+		}{
+			{"RAA", sequence.DNA, seq.DNAredundant, "F", "L"},
+			{"UUU", sequence.RNA, seq.RNA, "K", "F"},
+		} {
+			if p, err := translator.AppendTranslateFrame(nil, []byte(tc.src), tc.molecule, -1); err != nil || string(p) != tc.want {
+				t.Errorf("ribosome frame -1 of %s: %q, %v", tc.src, p, err)
+			}
+			s, err := seq.NewSeq(tc.alphabet, []byte(tc.src))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if p, err := s.Translate(translTable, -1, translTrim, translClean, translAllowUnknownCodon, translMarkInitCodonAsM); err != nil || string(p.Seq) != tc.bio {
+				t.Errorf("bio frame -1 of %s: %v", tc.src, err)
+			}
 		}
 	})
 	t.Run("bio keeps lowercase in a complement", func(t *testing.T) {
@@ -422,7 +500,7 @@ func TestPrepareRejectsInvalidInputs(t *testing.T) {
 	} {
 		for _, build := range []func(seqInput) []opCase{
 			newDNACases, newRNACases, complementCases, complementInPlaceCases,
-			reverseComplementCases, reverseComplementInPlaceCases, gcCases, translateCases,
+			reverseComplementCases, reverseComplementInPlaceCases, gcCases, translateCases, sixFrameCases,
 		} {
 			for _, c := range build(in) {
 				if _, err := c.prepare(); err == nil {

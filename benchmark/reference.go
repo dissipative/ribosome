@@ -80,6 +80,22 @@ func referenceTranslate(rna string) (string, error) {
 	return string(out), nil
 }
 
+// referenceSixFrames translates frames 1, 2, 3, -1, -2, and -3 of a DNA sequence.
+// Frame -k is frame k of the complete reverse complement.
+func referenceSixFrames(dna string) (proteins [6]string, err error) {
+	reverse, err := referenceReverseComplement(dna)
+	if err != nil {
+		return proteins, err
+	}
+	for i, strand := range []string{dna, dna, dna, reverse, reverse, reverse} {
+		rna := strings.ReplaceAll(strand[i%3:], "T", "U")
+		if proteins[i], err = referenceTranslate(rna); err != nil {
+			return proteins, err
+		}
+	}
+	return proteins, nil
+}
+
 func referenceCodon(codon string) byte {
 	first, second, third := referenceExpansions[codon[0]], referenceExpansions[codon[1]], referenceExpansions[codon[2]]
 	if first == "" || second == "" || third == "" {

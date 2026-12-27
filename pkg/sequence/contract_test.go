@@ -220,31 +220,13 @@ func FuzzSequenceTransforms(f *testing.F) {
 }
 
 func FuzzConstructors(f *testing.F) {
-	for _, s := range []string{"", "atgc", "AU", "N-", "é", "\x00"} {
+	for _, s := range []string{"", "atgc", "AU", "N-", "é", "\x00", "\u017f", "a\u017fg", "ACGU\u017f", "T\u017f", "\xff"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, input string) {
 		if len(input) > 4096 {
 			t.Skip()
 		}
-		upper := strings.ToUpper(input)
-		for _, tc := range []struct {
-			alphabet string
-			make     func(string) (string, error)
-		}{
-			{"ACGTRYSWKMBDHVN-", func(s string) (string, error) { v, e := NewDNASequence(s); return string(v), e }},
-			{"ACGURYSWKMBDHVN-", func(s string) (string, error) { v, e := NewRNASequence(s); return string(v), e }},
-		} {
-			valid := true
-			for _, b := range []byte(upper) {
-				if !strings.ContainsRune(tc.alphabet, rune(b)) {
-					valid = false
-				}
-			}
-			got, err := tc.make(input)
-			if (err == nil) != valid || (valid && got != upper) || (!valid && got != "") {
-				t.Fatalf("constructor: %q, %v", got, err)
-			}
-		}
+		checkConstructors(t, input)
 	})
 }

@@ -1,39 +1,16 @@
 package sequence
 
-import (
-	"fmt"
-	"strings"
-)
+import "strings"
 
 type DNASequence string
 
-var complementMapForDNA = map[Nucleotide]Nucleotide{
-	'A': 'T', 'a': 'T',
-	'T': 'A', 't': 'A',
-	'C': 'G', 'c': 'G',
-	'G': 'C', 'g': 'C',
-	'R': 'Y', 'r': 'Y',
-	'Y': 'R', 'y': 'R',
-	'S': 'S', 's': 'S',
-	'W': 'W', 'w': 'W',
-	'K': 'M', 'k': 'M',
-	'M': 'K', 'm': 'K',
-	'B': 'V', 'b': 'V',
-	'D': 'H', 'd': 'H',
-	'H': 'D', 'h': 'D',
-	'V': 'B', 'v': 'B',
-	'N': 'N', 'n': 'N',
-	'-': '-',
-}
-
+// NewDNASequence validates input and returns it in uppercase.
+// It rejects each byte outside the DNA alphabet, with the position of the byte.
 func NewDNASequence(input string) (DNASequence, error) {
-	upper := strings.ToUpper(input)
-	for i := 0; i < len(upper); i++ {
-		if !strings.ContainsRune("ACGTRYSWKMBDHVN-", rune(upper[i])) {
-			return "", fmt.Errorf("invalid DNA symbol at byte %d: %q", i, upper[i])
-		}
+	upper, invalid := normalize(input, &dnaDefects)
+	if invalid >= 0 {
+		return "", invalidSymbolError("DNA", input, invalid)
 	}
-
 	return DNASequence(upper), nil
 }
 
@@ -56,23 +33,16 @@ func (d DNASequence) Reverse() DNASequence {
 	return DNASequence(reversed)
 }
 
+// Complement returns the paired symbol of each base in the same order.
+// It returns uppercase symbols and replaces each unknown byte with a gap.
 func (d DNASequence) Complement() DNASequence {
-	complement := make([]Nucleotide, len(d))
-
-	for i, base := range []Nucleotide(d) {
-		complementaryBase, ok := complementMapForDNA[base]
-		if !ok {
-			complement[i] = '-'
-		} else {
-			complement[i] = complementaryBase
-		}
-	}
-
-	return DNASequence(complement)
+	return DNASequence(mapBytes(string(d), &complementTable))
 }
 
+// ReverseComplement returns the opposite strand in the 5-prime to 3-prime
+// direction. It applies the symbol rules of Complement.
 func (d DNASequence) ReverseComplement() DNASequence {
-	return d.Reverse().Complement()
+	return DNASequence(mapBytesReversed(string(d), &complementTable))
 }
 
 func (d DNASequence) Transcribe() RNASequence {

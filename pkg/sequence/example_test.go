@@ -44,3 +44,28 @@ func ExampleTranslator_AppendTranslate() {
 	// MF*
 	// MLX
 }
+
+func ExampleTranslator_AppendTranslateFrame() {
+	table, _ := sequence.GetCodonTable(1)
+	translator, err := sequence.NewTranslator(&table)
+	if err != nil {
+		panic(err)
+	}
+
+	dna := []byte("ATGTTTTAA")
+	var protein []byte
+	for _, frame := range []int{1, 2, 3, -1, -2, -3} {
+		protein, err = translator.AppendTranslateFrame(protein[:0], dna, sequence.DNA, frame)
+		if err != nil {
+			panic(err)
+		}
+		fmt.Printf("%2d %s\n", frame, protein)
+	}
+	// Output:
+	//  1 MF*
+	//  2 CF
+	//  3 VL
+	// -1 LKH
+	// -2 *N
+	// -3 KT
+}
