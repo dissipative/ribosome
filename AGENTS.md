@@ -25,13 +25,20 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 - `cmd/ribosome/` contains the CLI and its `translate` subcommand.
 - `cmd/example_app/` contains the example application.
 - `cmd/codon_tables_gen/` contains the generator for NCBI genetic code tables.
-- `benchmark/` contains performance comparisons and datasets.
+- `benchmark/` contains performance comparisons and datasets in a nested Go module.
 
 `DNASequence` and `RNASequence` are defined string types, not type aliases.
 `Record.Sequence` is a `*record.Sequence`, not a string.
 `record.Sequence` stores sequence bytes, molecule type, and symbol positions.
 `Set` stores records and supports batch ORF lookup.
 The `ORFs` result container uses a mutex.
+
+The repository has two Go modules:
+
+- The root module contains the library and the commands. It declares Go 1.20 and does not require `github.com/shenwei356/bio`.
+- `benchmark/go.mod` declares the Go version that `bio` requires. It uses the root module through a `replace` directive.
+
+Do not add a benchmark dependency to the root `go.mod`.
 
 ## API behavior and limits
 
@@ -63,6 +70,16 @@ rtk go vet ./...
 rtk git diff --check
 ```
 
+A root command with `./...` does not include the nested `benchmark` module.
+Run these commands for the benchmark module.
+
+```bash
+rtk go -C benchmark test -count=1 ./...
+rtk go -C benchmark test -race -count=1 ./...
+rtk go -C benchmark vet ./...
+rtk go -C benchmark test . -run '^$' -bench . -benchtime=1x -benchmem
+```
+
 Use focused tests for a specific package or test.
 
 ```bash
@@ -85,6 +102,7 @@ Report unavailable dependencies separately from test failures.
 
 ```bash
 rtk proxy env GOCACHE=/private/tmp/ribosome-gocache GOMODCACHE=/private/tmp/ribosome-modcache GOFLAGS=-mod=readonly go test -count=1 ./...
+rtk proxy env GOCACHE=/private/tmp/ribosome-gocache GOMODCACHE=/private/tmp/ribosome-modcache GOFLAGS=-mod=readonly go -C benchmark test -count=1 ./...
 ```
 
 ## Local task documents and worktree

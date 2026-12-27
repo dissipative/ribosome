@@ -70,8 +70,9 @@ type retainedRecord struct {
 }
 
 // readFastxFile opens the file and retains every record through fastx.
-// The fastx reader reuses one record value, so the adapter copies the full
-// header and the sequence. The sequence copy is uppercase, as in Ribosome.
+// The fastx reader reuses one record value, and Close returns its buffers to a
+// pool. The adapter therefore copies the full header and the sequence before
+// the next Read. The sequence copy is uppercase, as in Ribosome.
 func readFastxFile(path string) ([]retainedRecord, error) {
 	reader, err := fastx.NewDefaultReader(path)
 	if err != nil {
@@ -83,10 +84,6 @@ func readFastxFile(path string) ([]retainedRecord, error) {
 
 // parseFastxBytes parses preloaded bytes and retains every record.
 func parseFastxBytes(data []byte) ([]retainedRecord, error) {
-	if len(data) == 0 {
-		// fastx.NewReaderFromIO panics on empty input. Empty input has no records.
-		return nil, nil
-	}
 	reader, err := fastx.NewReaderFromIO(nil, bytes.NewReader(data), "")
 	if err != nil {
 		return nil, err

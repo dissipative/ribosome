@@ -51,13 +51,11 @@ type measuredOp struct {
 // opCase is one benchmark case. The case name states the operation,
 // the library, the input, and the ownership mode.
 type opCase struct {
-	Op    string
-	Impl  string
-	Input string
-	Mode  string
-	// raceHeavy marks cases where bio validation starts one goroutine per sequence byte.
-	raceHeavy bool
-	prepare   func() (measuredOp, error)
+	Op      string
+	Impl    string
+	Input   string
+	Mode    string
+	prepare func() (measuredOp, error)
 }
 
 func (c opCase) Sub() string {
@@ -66,13 +64,6 @@ func (c opCase) Sub() string {
 
 func (c opCase) Name() string {
 	return c.Op + "/" + c.Sub()
-}
-
-// bioValidationHeavy reports whether bio v0.9.0 validates n bytes with one goroutine per byte.
-// For input of seq.ValidSeqLengthThreshold bytes or more, Alphabet.IsValid sets
-// ValidSeqThreads to the input length because ValidateWholeSeq is true by default.
-func bioValidationHeavy(n int) bool {
-	return n >= seq.ValidSeqLengthThreshold
 }
 
 func sequenceCases(build func(seqInput) []opCase) []opCase {
@@ -155,7 +146,7 @@ func newDNACases(in seqInput) []opCase {
 				},
 			}, nil
 		}},
-		{Op: "NewDNA", Impl: "bio", Input: in.Name, Mode: modeConstruct, raceHeavy: bioValidationHeavy(in.Length), prepare: func() (measuredOp, error) {
+		{Op: "NewDNA", Impl: "bio", Input: in.Name, Mode: modeConstruct, prepare: func() (measuredOp, error) {
 			if err := in.validate(); err != nil {
 				return measuredOp{}, err
 			}
@@ -215,7 +206,7 @@ func newRNACases(in seqInput) []opCase {
 				},
 			}, nil
 		}},
-		{Op: "NewRNA", Impl: "bio", Input: in.Name, Mode: modeConstruct, raceHeavy: bioValidationHeavy(in.Length), prepare: func() (measuredOp, error) {
+		{Op: "NewRNA", Impl: "bio", Input: in.Name, Mode: modeConstruct, prepare: func() (measuredOp, error) {
 			if err := in.validate(); err != nil {
 				return measuredOp{}, err
 			}
@@ -614,7 +605,7 @@ func fastaReadFileCases(f fastaFixture) []opCase {
 				},
 			}, nil
 		}},
-		{Op: "FASTAReadFile", Impl: "fastx", Input: f.Name, Mode: modeRetain, raceHeavy: true, prepare: func() (measuredOp, error) {
+		{Op: "FASTAReadFile", Impl: "fastx", Input: f.Name, Mode: modeRetain, prepare: func() (measuredOp, error) {
 			fixture, err := loadFixture(f)
 			if err != nil {
 				return measuredOp{}, err
@@ -669,7 +660,7 @@ func fastaParseBytesCases(f fastaFixture) []opCase {
 				},
 			}, nil
 		}},
-		{Op: "FASTAParseBytes", Impl: "fastx", Input: f.Name, Mode: modeRetain, raceHeavy: true, prepare: func() (measuredOp, error) {
+		{Op: "FASTAParseBytes", Impl: "fastx", Input: f.Name, Mode: modeRetain, prepare: func() (measuredOp, error) {
 			fixture, err := loadFixture(f)
 			if err != nil {
 				return measuredOp{}, err
@@ -702,7 +693,7 @@ func fastaParseBytesCases(f fastaFixture) []opCase {
 // and it does not support a parser speed comparison.
 func fastaDiscardOnlyCases(f fastaFixture) []opCase {
 	return []opCase{
-		{Op: "FASTADiscardOnly", Impl: "fastx", Input: f.Name, Mode: modeDiscard, raceHeavy: true, prepare: func() (measuredOp, error) {
+		{Op: "FASTADiscardOnly", Impl: "fastx", Input: f.Name, Mode: modeDiscard, prepare: func() (measuredOp, error) {
 			fixture, err := loadFixture(f)
 			if err != nil {
 				return measuredOp{}, err

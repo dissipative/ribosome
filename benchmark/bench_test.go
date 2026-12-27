@@ -107,15 +107,11 @@ func runCases(b *testing.B, cases []opCase) {
 }
 
 // TestCasePreflight runs the preflight of every benchmark case and a short
-// unmeasured run. The race build skips cases where bio validation starts one
-// goroutine per byte. The inline adapter tests cover those adapters under race.
+// unmeasured run. The race build runs the same cases.
 func TestCasePreflight(t *testing.T) {
 	for _, c := range allCases() {
 		c := c
 		t.Run(c.Name(), func(t *testing.T) {
-			if raceEnabled && c.raceHeavy {
-				t.Skip("bio validation starts one goroutine per sequence byte")
-			}
 			markUsed(c.Input)
 			m, err := c.prepare()
 			if err != nil {

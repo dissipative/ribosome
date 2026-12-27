@@ -3,6 +3,11 @@
 #
 # Usage: sh benchmark/reproduce.sh [output-directory]
 #
+# The benchmark package is a nested module in benchmark/. The script runs each
+# Go command there with "go -C benchmark". That module uses the library source of
+# this checkout through a replace directive.
+# A relative output directory is relative to the repository root.
+#
 # Environment variables:
 #   BENCHTIME  measurement interval for each sample (default 500ms)
 #   COUNT      samples for each case, at least 5 (default 6)
@@ -30,8 +35,9 @@ mkdir -p "$OUT"
 OUT_ABS=$(cd "$OUT" && pwd)
 
 # measured runs git with the pathspec of the measured source.
+# It includes the module files of the library and of the benchmark module.
 measured() {
-	git "$@" -- go.mod go.sum '*.go' benchmark/datasets benchmark/reproduce.sh
+	git "$@" -- go.mod go.sum benchmark/go.mod benchmark/go.sum '*.go' benchmark/datasets benchmark/reproduce.sh
 }
 
 sha256_file() {
@@ -63,9 +69,9 @@ fi
 	echo "commit: $(git rev-parse HEAD)"
 	echo "branch: $(git rev-parse --abbrev-ref HEAD)"
 	echo "measured_source_dirty: $DIRTY"
-	echo "go_version: $(go version)"
-	echo "goos: $(go env GOOS)"
-	echo "goarch: $(go env GOARCH)"
+	echo "go_version: $(go -C benchmark version)"
+	echo "goos: $(go -C benchmark env GOOS)"
+	echo "goarch: $(go -C benchmark env GOARCH)"
 	echo "cpu_model: $(cpu_model)"
 	echo "online_logical_cpus: $(getconf _NPROCESSORS_ONLN)"
 	echo "benchtime: $BENCHTIME"
@@ -73,9 +79,11 @@ fi
 	echo "cpu_setting: $CPU"
 	echo "bench_regexp: $BENCH"
 	echo "gomaxprocs_env: ${GOMAXPROCS:-unset}"
-	echo "goflags: $(go env GOFLAGS)"
+	echo "goflags: $(go -C benchmark env GOFLAGS)"
+	echo "module_go_versions:"
+	go -C benchmark list -m -f '  {{.Path}} {{.GoVersion}}' github.com/dissipative/ribosome github.com/dissipative/ribosome/benchmark
 	echo "benchmark_module_dependencies:"
-	go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{end}}{{end}}' ./benchmark | sort -u | sed '/^$/d; s/^/  /'
+	go -C benchmark list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}{{with .Replace}} => {{.Path}}{{end}}{{end}}{{end}}' . | sort -u | sed '/^$/d; s/^/  /'
 } > "$OUT/environment.txt"
 measured status --porcelain > "$OUT/measured-status.txt"
 measured diff --binary HEAD > "$OUT/measured.patch"
@@ -86,14 +94,14 @@ measured ls-files -co --exclude-standard | LC_ALL=C sort | while IFS= read -r f;
 done > "$OUT/source.sha256"
 
 echo "== correctness tests"
-go test -count=1 -v ./benchmark/... > "$OUT/correctness.txt" 2>&1
+go -C benchmark test -count=1 -v ./... > "$OUT/correctness.txt" 2>&1
 
 echo "== input identity in fresh processes and filtered selections"
-go test -count=1 -run '^TestInputsFollowGenerationRules$' ./benchmark \
+go -C benchmark test -count=1 -run '^TestInputsFollowGenerationRules$' . \
 	-args -manifest="$OUT_ABS/manifest-tests.tsv" > /dev/null
-go test -count=1 -run '^$' -bench '^BenchmarkTranslate$' -benchtime=1x ./benchmark \
+go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkTranslate$' -benchtime=1x . \
 	-args -manifest="$OUT_ABS/manifest-translate.tsv" > /dev/null
-go test -count=1 -run '^$' -bench '^Benchmark(GCContent|ComplementInPlace|NewDNA)$' -benchtime=1x -shuffle=on ./benchmark \
+go -C benchmark test -count=1 -run '^$' -bench '^Benchmark(GCContent|ComplementInPlace|NewDNA)$' -benchtime=1x -shuffle=on . \
 	-args -manifest="$OUT_ABS/manifest-shuffled.tsv" > /dev/null
 cut -f1-8 "$OUT/manifest-tests.tsv" > "$OUT/input-identity.tsv"
 : > "$OUT/identity-check.txt"
@@ -107,7 +115,7 @@ for m in manifest-translate.tsv manifest-shuffled.tsv; do
 done
 
 echo "== smoke run: one iteration for each case"
-go test -count=1 -run '^$' -bench "$BENCH" -benchtime=1x -benchmem ./benchmark \
+go -C benchmark test -count=1 -run '^$' -bench "$BENCH" -benchtime=1x -benchmem . \
 	-args -manifest="$OUT_ABS/manifest-smoke.tsv" > "$OUT/smoke.txt" 2>&1
 if cut -f1-8 "$OUT/manifest-smoke.tsv" | cmp -s - "$OUT/input-identity.tsv"; then
 	echo "manifest-smoke.tsv: identity columns equal to manifest-tests.tsv" >> "$OUT/identity-check.txt"
@@ -117,7 +125,7 @@ else
 fi
 
 echo "== repeated measurements: count=$COUNT benchtime=$BENCHTIME cpu=$CPU"
-go test -count="$COUNT" -run '^$' -bench "$BENCH" -benchtime="$BENCHTIME" -cpu="$CPU" -benchmem -timeout=0 ./benchmark \
+go -C benchmark test -count="$COUNT" -run '^$' -bench "$BENCH" -benchtime="$BENCHTIME" -cpu="$CPU" -benchmem -timeout=0 . \
 	-args -manifest="$OUT_ABS/manifest-measure.tsv" > "$OUT/raw.txt" 2>&1
 if cut -f1-8 "$OUT/manifest-measure.tsv" | cmp -s - "$OUT/input-identity.tsv"; then
 	echo "manifest-measure.tsv: identity columns equal to manifest-tests.tsv" >> "$OUT/identity-check.txt"
@@ -127,5 +135,5 @@ else
 fi
 
 echo "== summary"
-go run ./benchmark/cmd/benchsummary "$OUT/raw.txt" > "$OUT/summary.md"
+go -C benchmark run ./cmd/benchsummary "$OUT_ABS/raw.txt" > "$OUT/summary.md"
 echo "done: $OUT"

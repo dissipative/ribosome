@@ -292,7 +292,6 @@ const inlineFASTA = ">seq1 first record\nATGC\natgn\n>seq2\nGGCC\n"
 var inlineRecords = []fastaRecord{{ID: "seq1 first record", Seq: "ATGCATGN"}, {ID: "seq2", Seq: "GGCC"}}
 
 // TestFASTAAdapters checks every FASTA adapter with a small independent fixture.
-// The records are short, so this test also runs under the race detector.
 func TestFASTAAdapters(t *testing.T) {
 	data := []byte(inlineFASTA)
 	path := filepath.Join(t.TempDir(), "inline.fas")
@@ -336,18 +335,37 @@ func TestFASTAAdapterErrors(t *testing.T) {
 	if _, _, err := countFastxFile(missing); err == nil {
 		t.Error("fastx count: no error for a missing file")
 	}
-	if records, err := parseFastxBytes(nil); err != nil || len(records) != 0 {
-		t.Errorf("fastx empty input: %d records, %v", len(records), err)
-	}
-	if records, err := parseRibosomeBytes(nil); err != nil || len(records) != 0 {
-		t.Errorf("ribosome empty input: %d records, %v", len(records), err)
-	}
 	for _, f := range []fastaFixture{{Name: "missing", Path: missing}} {
 		for _, c := range append(append(fastaReadFileCases(f), fastaParseBytesCases(f)...), fastaDiscardOnlyCases(f)...) {
 			if _, err := c.prepare(); err == nil {
 				t.Errorf("%s: prepare passed for a missing fixture", c.Name())
 			}
 		}
+	}
+}
+
+// TestFASTAAdaptersOnEmptyInput checks that every adapter returns no records
+// and no error for input without bytes.
+func TestFASTAAdaptersOnEmptyInput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "empty.fas")
+	if err := os.WriteFile(path, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name string
+		read func() (int, error)
+	}{
+		{"ribosome file", func() (int, error) { r, err := readRibosomeFile(path); return len(r), err }},
+		{"ribosome bytes", func() (int, error) { r, err := parseRibosomeBytes(nil); return len(r), err }},
+		{"fastx file", func() (int, error) { r, err := readFastxFile(path); return len(r), err }},
+		{"fastx bytes", func() (int, error) { r, err := parseFastxBytes(nil); return len(r), err }},
+		{"fastx count", func() (int, error) { n, _, err := countFastxFile(path); return n, err }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if n, err := tc.read(); err != nil || n != 0 {
+				t.Errorf("%d records, %v", n, err)
+			}
+		})
 	}
 }
 

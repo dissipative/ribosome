@@ -4,7 +4,7 @@
 //
 // Usage:
 //
-//	go run ./benchmark/cmd/benchsummary raw.txt > summary.md
+//	go -C benchmark run ./cmd/benchsummary /path/to/raw.txt > summary.md
 package main
 
 import (

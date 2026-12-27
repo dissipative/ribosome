@@ -6,7 +6,7 @@ A result applies only to the stated case, input, source revision, and environmen
 
 ## Scope
 
-The `benchmark` package compares Ribosome with `github.com/shenwei356/bio` v0.9.0, as pinned in `go.mod`.
+The `benchmark` package compares Ribosome with `github.com/shenwei356/bio` v0.18.3, as pinned in `benchmark/go.mod`.
 The package measures seven operation groups:
 
 1. DNA and RNA constructors.
@@ -22,6 +22,17 @@ These groups have no Ribosome counterpart and do not support a comparison.
 
 Complete FASTA-to-protein transformations, FASTA output, CLI runs, and peak memory are outside this package.
 The file transformation task in the roadmap owns those measurements.
+
+## Modules
+
+The `benchmark/` directory is a nested Go module, `github.com/dissipative/ribosome/benchmark`:
+
+- `benchmark/go.mod` declares Go 1.25.5, because `bio` v0.18.3 requires this version.
+- A `replace` directive points to the repository root. The benchmarks therefore measure the library source in the same checkout.
+- The root module declares Go 1.20 and does not require `bio`. A library user does not receive the benchmark dependencies.
+
+A `go test ./...` command in the repository root does not include the nested module.
+Use `go -C benchmark` for each benchmark command.
 
 ## Generated sequence inputs
 
@@ -57,7 +68,7 @@ The ambiguity alphabet contains only symbols that give equal results in both lib
 
 Every run of `benchmark/reproduce.sh` writes manifest files with the SHA-256 checksums of each DNA and RNA input.
 The manifest columns for an input are `input`, name, alphabet, length, seed, generation rule, DNA SHA-256, RNA SHA-256, and a `used` flag.
-The recorded run produced these checksums:
+Both recorded runs produced these checksums:
 
 | Input | DNA SHA-256 | RNA SHA-256 |
 | --- | --- | --- |
@@ -90,7 +101,7 @@ Provenance and its limits:
 
 Each manifest records the byte count, the SHA-256 checksum, the record count, and the total sequence length of each fixture.
 The manifest columns for a fixture are `fixture`, name, path, bytes, SHA-256, records, bases, source, and a `used` flag.
-The recorded run produced these values:
+Both recorded runs produced these values:
 
 | Fixture | Bytes | SHA-256 | Records | Bases |
 | --- | --- | --- | --- | --- |
@@ -153,9 +164,12 @@ The two internal record representations are different, and their allocation cost
   Ribosome trims line whitespace and does not validate sequence letters.
 - `fastx` reuses one record value for each `Read` call. The adapter copies the full header with `string(rec.Name)`.
   It copies the sequence with `bytes.ToUpper`, which also matches Ribosome case normalization.
-- `fastx.NewDefaultReader` allocates three 10 MiB buffers and a 64 KiB read buffer for each file.
-  `fastx.NewReaderFromIO` allocates three 1 MiB buffers and a 64 KiB read buffer.
-- `fastx` guesses the alphabet from the first record. For both fixtures, it selects `DNAredundant` and validates every record.
+- `fastx.NewDefaultReader` and `fastx.NewReaderFromIO` take a reader from a `sync.Pool`. A new pooled reader allocates three 10 MiB buffers.
+  `Close` returns the reader to the pool. Each call also allocates a 64 KiB read buffer.
+- The preflight opens the first reader before the timer starts. The timed loop reuses the pooled buffers, so `B/op` does not include them.
+  In a separate process, the first open allocated 31.5 MB, and each later open allocated 69 KB.
+- `fastx` guesses the alphabet from the first 10,000 bases of the first record. For both fixtures, it selects `DNAredundant` and validates every record.
+  Validation is parallel for a record of 65,536 bases or more. One record in `datasetA-small` and the only record in `datasetB-small` have this size.
 
 The benchmarks do not copy Ribosome records in the measured path.
 
@@ -186,18 +200,17 @@ A preparation error, a constructor error, an operation error, or a mismatch stop
 The loop does not compare outputs or compute checksums.
 Package-level variables with the result types keep the last result of each loop.
 
-`go test ./benchmark` runs these tests:
+`go -C benchmark test .` runs these tests:
 
 - `TestCasePreflight` runs the preflight and a short unmeasured run for every case.
 - `TestComplementFixtures`, `TestGCFixtures`, `TestTranslateFixtures`, and `TestConstructorFixtures` check small fixtures with literal expected results.
   The fixtures cover ordinary input, ambiguity symbols, stop codons, partial codons, GC units, and GC denominators.
 - `TestDocumentedDifferences` establishes each behavior difference in the comparison limits.
 - `TestFASTAAdapters` and `TestFASTAAdapterErrors` check the FASTA adapters with an inline fixture and with failure cases.
+- `TestFASTAAdaptersOnEmptyInput` checks that every FASTA adapter returns no records and no error for empty input.
 - `TestCompareRecordsDetectsDifferences`, `TestOutputChecksDetectDifferences`, `TestPrepareRejectsInvalidInputs`, and `TestRunCaseFailsBenchmark` establish that the checks fail on wrong output, wrong input, and phase errors.
 
-Under the race detector, `TestCasePreflight` skips 12 of the 80 cases: six `bio` constructor cases of 10000 bytes or more and six `fastx` dataset cases.
-In `bio` v0.9.0, `Alphabet.IsValid` starts one goroutine for each byte of such input.
-`TestFASTAAdapters` and the fixture tests check the same adapters under the race detector with short input.
+Under the race detector, `TestCasePreflight` runs the same 80 cases with no skip.
 
 ## Comparison limits
 
@@ -208,10 +221,24 @@ The comparisons have these limits:
 3. `bio` keeps lowercase letters in complement output, and Ribosome returns uppercase letters. The generated inputs are uppercase.
 4. `fastx` validates FASTA sequence letters, and Ribosome does not. Both fixtures contain only valid letters.
 5. Ribosome FASTA records hold symbol position indexes and a molecule type. `fastx` records do not. The `retain` cases include this difference.
-6. `bio` `NewSeq` validates input of 10000 bytes or more with one goroutine for each byte. The `NewDNA` and `NewRNA` medium and large cases and all `fastx` dataset cases include this cost.
-7. `bio` complement operations split input of 1000 bytes or more across `runtime.NumCPU()` goroutines. The `-cpu` setting changes GOMAXPROCS, but not this goroutine count.
-8. The in-place and discard-only cases have no Ribosome counterpart.
-9. The Ribosome translation API takes RNA. Both libraries receive the same derived RNA bytes.
+6. `bio` validates input of 65,536 bytes or more with at most `runtime.NumCPU()` goroutines. The `NewDNA` and `NewRNA` large cases and all `fastx` dataset cases use parallel validation.
+7. `bio` complement operations split input of 1,000,000 bytes or more across `runtime.NumCPU()` goroutines. Only the large complement cases reach this size.
+   The `-cpu` setting changes GOMAXPROCS, but not the goroutine count of limits 6 and 7.
+8. The `fastx` allocation results exclude the pooled reader buffers. A program that reads one file pays this cost once.
+9. The in-place and discard-only cases have no Ribosome counterpart.
+10. The Ribosome translation API takes RNA. Both libraries receive the same derived RNA bytes.
+11. All samples of a case come from one process. The spread does not show differences between processes or between binaries.
+
+Two effects show limit 11 in the Ribosome cases:
+
+- The `Complement` time has separate levels in different processes. In 12 short processes, the best `amb-medium` time was about 79 µs in nine processes and 94 µs in three.
+  Ribosome does one map lookup for each base, and Go selects a random hash seed for each map.
+  In an isolated test in one process, 13 copies of an equivalent map took 88 µs and three copies took 102 to 104 µs.
+  The recorded run has a median of 95 µs for this case.
+- The `NewRNA` time for `amb-medium` was 85 to 87 µs in all 12 processes, and `NewDNA` took 37 to 40 µs.
+  The arm64 byte search reads aligned 32-byte blocks. In the test binary, the RNA alphabet constant starts at offset 27 and crosses a block. The DNA constant starts at offset 11 and does not.
+  In an isolated test, the same search took 30 µs at offset 11 and 79 µs at offset 27.
+  A change to the binary can move these constants. The 2026-10-11 run showed the same step in `NewDNA` and not in `NewRNA`.
 
 The earlier benchmark drafts used different inputs for the two libraries and different FASTA work.
 Do not compare results of this package with results of those drafts.
@@ -219,16 +246,24 @@ Do not claim a speed change between two runs unless both runs use the same input
 
 ## Reproduction
 
-The commands need the module dependencies in the module cache.
+The commands need the module dependencies of both modules in the module cache.
 If the default caches are not writable, set `GOCACHE`, `GOMODCACHE`, and `GOFLAGS=-mod=readonly` for each command.
 
-Run the checks:
+Run the checks of the root module in the repository root:
 
 ```sh
 go test -count=1 ./...
-go test -race -count=1 ./benchmark ./pkg/...
+go test -race -count=1 ./pkg/...
 go vet ./...
-go test ./benchmark -run '^$' -bench . -benchtime=1x -benchmem
+```
+
+Run the checks of the benchmark module in the repository root:
+
+```sh
+go -C benchmark test -count=1 ./...
+go -C benchmark test -race -count=1 ./...
+go -C benchmark vet ./...
+go -C benchmark test . -run '^$' -bench . -benchtime=1x -benchmem
 ```
 
 Run the complete baseline procedure:
@@ -249,11 +284,11 @@ The script stops at the first failed step. It writes these files to `benchmark/r
 
 | File | Content |
 | --- | --- |
-| `environment.txt` | Date, commit, branch, dirty state, Go version, OS, architecture, CPU model, CPU count, interval, sample count, CPU setting, and module versions. |
+| `environment.txt` | Date, commit, branch, dirty state, Go version, OS, architecture, CPU model, CPU count, interval, sample count, CPU setting, the Go version of each module, and dependency versions. |
 | `measured-status.txt` | Git status of the measured source paths. |
 | `measured.patch` | Tracked changes in the measured source paths relative to `HEAD`. |
 | `source.sha256` | SHA-256 checksums of all tracked and untracked files in the measured source paths. |
-| `correctness.txt` | Verbose output of `go test ./benchmark/...`. |
+| `correctness.txt` | Verbose output of `go -C benchmark test ./...`. |
 | `manifest-*.tsv` | Input and fixture manifests from separate processes and selections. |
 | `input-identity.tsv` | The identity columns of the manifests. |
 | `identity-check.txt` | The result of the manifest comparisons. |
@@ -261,7 +296,12 @@ The script stops at the first failed step. It writes these files to `benchmark/r
 | `raw.txt` | The repeated measurements. |
 | `summary.md` | The sample count, median, minimum, maximum, and spread for each case. |
 
-The measured source paths are `go.mod`, `go.sum`, all `.go` files, `benchmark/datasets`, and `benchmark/reproduce.sh`.
+The measured source paths are:
+
+- `go.mod` and `go.sum` of the root module and of the benchmark module.
+- All `.go` files.
+- `benchmark/datasets` and `benchmark/reproduce.sh`.
+
 Other local files do not enter the evidence.
 
 The script checks input identity in four separate processes:
@@ -275,14 +315,24 @@ The first eight manifest columns must be equal in every process. The `used` colu
 A manual check uses the same flag:
 
 ```sh
-go test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime=1x ./benchmark -args -manifest=/tmp/manifest-gc.tsv
+go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime=1x . -args -manifest=/tmp/manifest-gc.tsv
 ```
 
 ## Recorded runs
 
 For each recorded run, this list gives the result directory, the date, the commit, and the dirty state:
 
-- `benchmark/results/20261011T001502Z/`: 2026-10-11, commit `08e245d`, measured source dirty.
+- Current run, `benchmark/results/20261227T223304Z/`: 2026-12-27, commit `28f3b3e`, measured source dirty.
+  This run compares Ribosome with `bio` v0.18.3.
+  The measured source is the commit plus `measured.patch` and the untracked files `benchmark/go.mod` and `benchmark/go.sum` in `source.sha256`.
+  The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
+  It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with `GOFLAGS=-mod=readonly`.
+  All 80 cases have 6 samples. The measurement step took 364.790 seconds.
+  The ns/op spread is 10 percent or less in 63 cases. The highest spread is 53.0 percent, in `NewRNA/impl=bio/input=amb-small`.
+  `summary.md` lists the 17 cases above 10 percent. Use the median and the range together, not the fastest sample.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of the 2026-10-11 run.
+- Historical run, `benchmark/results/20261011T001502Z/`: 2026-10-11, commit `08e245d`, measured source dirty.
+  This run compared Ribosome with `bio` v0.9.0. Its results do not describe `bio` v0.18.3.
   The measured source is the commit plus `measured.patch` and the untracked files in `source.sha256`.
   The run used `go1.26.6 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
   It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with `GOFLAGS=-mod=readonly`.
@@ -291,3 +341,6 @@ For each recorded run, this list gives the result directory, the date, the commi
   The ns/op spread is 10 percent or less in 63 cases. The highest spread is 114.7 percent, in `Translate/impl=bio/input=amb-small`.
   `summary.md` lists the 17 cases above 10 percent. Use the median and the range together, not the fastest sample.
   All four manifests of the run have equal identity columns. `identity-check.txt` records the comparisons.
+
+Do not attribute a difference between these two runs to `bio` alone.
+The Go version, the `bio` dependencies, and the benchmark module also changed.
