@@ -21,7 +21,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 - `pkg/bioio/` reads and writes FASTA and GenBank files.
 - `pkg/bioio/record/` contains record metadata and sequence storage.
 - `pkg/sets/` contains record collections and concurrent ORF lookup.
-- `internal/parser/` contains GenBank parser helpers.
+- `internal/parser/` contains the parser for the NCBI genetic code file `gc.prt`.
 - `cmd/ribosome/` contains the CLI and its `translate` subcommand.
 - `cmd/example_app/` contains the example application.
 - `cmd/codon_tables_gen/` contains the generator for NCBI genetic code tables.
@@ -31,7 +31,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 `Record.Sequence` is a `*record.Sequence`, not a string.
 `record.Sequence` is immutable and stores the sequence text and a molecule type.
 `Set` stores records and supports batch ORF lookup.
-The `ORFs` result container uses a mutex.
+`Set.FindORFs` returns one `RecordORFs` for each record, in record order.
 
 The repository has two Go modules:
 
