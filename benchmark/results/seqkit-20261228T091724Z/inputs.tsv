@@ -1,0 +1,8 @@
+input	alphabet	records	bases	longest_record	bytes	seed	generation_rule	sha256
+short-small	ACGT	20000	6009874	450	6988762	20261229	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	a962d9c94a2bcad202a3d5eaf4a8dcb8891232c1d40245d3dfc6996604f9d027
+short-large	ACGT	100000	30015656	450	34953934	20261230	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	d4dcbef7576094cb20be6759859bf4116898073ce264896165bde0b620c9081c
+long-small	ACGT	2	6000000	3000000	6100086	20261231	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	a94fd70666f36c7019e1b3912734a6b04b015d91f40fad4f0848cd2eee88de00
+long-large	ACGT	10	30000000	3000000	30500431	20261232	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	252d64ee420adfe76dc7d4385a8b68d78d27e01aefa7903a141a9b48cbe70ab9
+one-record-large	ACGT	1	30000000	30000000	30500050	20261233	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	c62c4557077f4eecbd22a247ec2622cb36bdef1548661475551ede692e9b3eaa
+very-short	ACGT	300000	5850236	30	18925716	20261234	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	679bc7b095879d35c1d82e861bc59f124bd11203a357568bf453c59f2dcfb413
+only-n	N	2	6000000	3000000	6100078	20261235	splitmix64(seed); record length=shortest+next%(longest-shortest+1); byte=alphabet[next%len(alphabet)]; 60 bases in each line	ba3ce0c9614a5948919e06cf54079a9e4b254b81fadeea7538814a7e5ba7fec1

@@ -1,0 +1,7 @@
+ M cmd/ribosome/main.go
+ D cmd/ribosome/translate/main.go
+?? benchmark/cmd/seqkitcompare/
+?? benchmark/compare-seqkit.sh
+?? cmd/ribosome/main_test.go
+?? cmd/ribosome/translate/translate.go
+?? cmd/ribosome/translate/translate_test.go

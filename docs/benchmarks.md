@@ -22,8 +22,8 @@ The package measures nine operation groups:
 Two more groups measure `bio` only: in-place complement and in-place reverse complement.
 These groups have no Ribosome counterpart and do not support a comparison.
 
-Complete FASTA-to-protein transformations, FASTA output, CLI runs, and peak memory are outside this package.
-The file transformation task in the roadmap owns those measurements.
+FASTA output, complete commands, and peak memory are outside this package.
+A separate script compares the complete command `ribosome translate` with SeqKit. See [Command comparison with SeqKit](#command-comparison-with-seqkit).
 
 ## Modules
 
@@ -362,9 +362,89 @@ A manual check uses the same flag:
 go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime=1x . -args -manifest=/tmp/manifest-gc.tsv
 ```
 
+## Command comparison with SeqKit
+
+`benchmark/compare-seqkit.sh` compares `ribosome translate` with `seqkit translate` as complete processes.
+The script needs the path of a SeqKit binary. It does not download one:
+
+```sh
+sh benchmark/compare-seqkit.sh /path/to/seqkit
+```
+
+The recorded run used this binary:
+
+| Property | Value |
+| --- | --- |
+| Source | `https://github.com/shenwei356/seqkit/releases/download/v2.14.0/seqkit_darwin_arm64.tar.gz` |
+| Archive | 8,414,596 bytes, SHA-256 `7b3a6a7c9be07a06c5b308d1aad769c09762b36b387690eed8b91b00d01503b7` |
+| Binary | SHA-256 `4939e4d15cca77bdfff5d1904447b7721ce93d2026462e7d302de95e6f664537`, built with Go 1.27.0 and `bio` v0.15.2 |
+
+The script builds the Ribosome command from the checkout. The program `benchmark/cmd/seqkitcompare` then does these steps:
+
+1. It generates seven FASTA files in a temporary directory with SplitMix64. The base seed is `20261228`, and each file adds its stream number.
+   `inputs.tsv` records the alphabet, the record count, the seed, the generation rule, and the checksum of each file.
+2. It runs both commands for each file, with one frame and with six frames, and compares the complete output files. A difference stops the script.
+3. It measures five samples for each case. Ribosome runs first in odd samples, and SeqKit runs first in even samples.
+   It compares the checksum of each timed output with the checksum of step 2, outside the timer.
+
+| Setting | Ribosome | SeqKit |
+| --- | --- | --- |
+| Table | `--transl-table=1` | `--transl-table=1` |
+| Frames | `--frame=1` or `--frame=6` | `--frame=1` or `--frame=6` |
+| Frame suffix | `--append-frame` | `--append-frame` |
+| Line width | `--line-width=60` | `--line-width=60` |
+| Unknown codon | Always `X` | `--allow-unknown-codon` |
+| Output | `--out-file`, a new file | `--out-file`, a new file |
+| One thread | `GOMAXPROCS=1` | `GOMAXPROCS=1` and `--threads=1` |
+| SeqKit default threads | No option for threads | `--threads=4` |
+
+The wall time starts before the process start and stops after the process end. The peak memory is the maximum resident set size that the operating system reports for the process.
+For one file, `/usr/bin/time -l` reported the same level of peak memory: 12.1 MB for Ribosome and 57.2 MB for SeqKit.
+The input files are in the file cache. The script does not measure disk speed.
+
+The commands do different work in one point. Ribosome validates each base of each record. SeqKit selects the alphabet from the first 10,000 bases of the first record.
+With `--allow-unknown-codon`, it then gives `X` for a codon with an invalid symbol and returns no error.
+
+### Different output of the commands
+
+The timed inputs give equal output. The commands differ for the input in this table. The run records each example in `differences.txt`.
+
+| Input | Ribosome | SeqKit v2.14.0 | Reason |
+| --- | --- | --- | --- |
+| Ambiguity symbols in frames -1, -2, and -3: `RAA`, frame -1 | `F` | `L` | `bio` does not complement ambiguity symbols. The reverse complement is `TTY`, which is `F`. |
+| RNA in frames -1, -2, and -3: `UUU`, frame -1 | `K` | `F` | `bio` does not complement `U`. The reverse complement is `AAA`. |
+| The codon `---` | `X` | `-` | Different rules. |
+| A record with less than three bases | An empty protein | An error | Different rules. SeqKit writes an empty protein only for a frame without a complete codon in a longer record. |
+| `T` and `U` in one record after the first record | An error | Equal bases | Different rules. |
+| Symbols outside the alphabet after the first record | An error | `X` | Different validation. |
+| Numbered sequence lines after the first record | The numbers are removed. | The numbers stay and give `X`. | Different rules. |
+| `--append-frame` for a header without a description | `>a_frame=1` | `>a_frame=1` and a space | Different header text. |
+
+A check outside the script used 500 random records of 3 to 900 bases and each of the 24 genetic code tables that both commands support.
+The output was equal for six frames of `ACGT` and for frames 1, 2, and 3 with ambiguity symbols.
+Frames -1, -2, and -3 with ambiguity symbols were different for the reason in the table.
+For these frames, the output of `seqkit seq --reverse --complement` and then frames 1, 2, and 3 was equal to the Ribosome output, with table 5.
+Ribosome also supports the tables 15, 32, and 33, and SeqKit v2.14.0 rejects them.
+
+### Recorded command run
+
+`benchmark/results/seqkit-20261228T091724Z/`: 2026-12-28, 09:17 UTC, commit `1680e18`, measured source dirty.
+The measured source is the commit plus `measured.patch` and the untracked files in `source.sha256`: the new command and its tests, `benchmark/cmd/seqkitcompare`, and the script.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.78 before the run and 2.49 after it.
+All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 34 of the 36 sample sets.
+The highest spread is 26 percent, in the Ribosome samples of `long-small` with one frame, which are between 15 and 19 ms.
+
+| File | Content |
+| --- | --- |
+| `environment.txt` | Date, commit, dirty state, CPU, load, and the version, Go version, and checksum of both binaries. |
+| `inputs.tsv`, `outputs.tsv` | Checksums of the inputs, and of the outputs of both commands. |
+| `differences.txt` | Both outputs for each input of the table above. |
+| `raw.tsv`, `summary.md` | All samples, and the medians with minimum and maximum. |
+| `measured-status.txt`, `measured.patch`, `source.sha256` | The identity of the measured source. |
+
 ## Recorded runs
 
-For each recorded run, this list gives the result directory, the date, the commit, and the dirty state:
+For each recorded run of the library benchmarks, this list gives the result directory, the date, the commit, and the dirty state:
 
 - Current run, `benchmark/results/20261228T003634Z/`: 2026-12-28, 00:36 UTC, commit `5017e14`, measured source dirty.
   This run compares Ribosome with `bio` v0.18.3. It is the first run with the rule for whitespace and digits inside sequence lines.

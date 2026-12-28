@@ -1,0 +1,143 @@
+diff --git a/cmd/ribosome/main.go b/cmd/ribosome/main.go
+index 784ed4f..de4bfcb 100644
+--- a/cmd/ribosome/main.go
++++ b/cmd/ribosome/main.go
+@@ -1,37 +1,40 @@
++// Command ribosome transforms nucleotide sequence files.
+ package main
+ 
+ import (
+ 	"fmt"
+-	"github.com/dissipative/ribosome/cmd/ribosome/translate"
++	"io"
+ 	"os"
+-	"runtime"
+-	"strconv"
++
++	"github.com/dissipative/ribosome/cmd/ribosome/translate"
+ )
+ 
++const usage = `Usage: ribosome <command> [options] [arguments]
++
++Commands:
++  translate  Translate DNA or RNA FASTA to protein FASTA
++
++Use "ribosome translate --help" for the options of the command.
++`
++
+ func main() {
+-	cpus()
++	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
++}
+ 
+-	if len(os.Args) < 2 {
+-		fmt.Println("Expected a subcommand")
+-		os.Exit(1)
++// run executes one command and returns the exit code.
++func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
++	if len(args) == 0 {
++		fmt.Fprintf(stderr, "ribosome: a command is necessary\n\n%s", usage)
++		return translate.ExitUsage
+ 	}
+-
+-	switch os.Args[1] {
++	switch args[0] {
+ 	case "translate":
+-		translate.Run(os.Args[len(os.Args)-1])
++		return translate.Run(args[1:], stdin, stdout, stderr)
++	case "-h", "--help":
++		fmt.Fprint(stderr, usage)
++		return translate.ExitOK
+ 	default:
+-		fmt.Printf("Unknown subcommand: %s\n", os.Args[1])
+-		os.Exit(1)
+-	}
+-}
+-
+-func cpus() {
+-	gomaxprocsStr := os.Getenv("GOMAXPROCS")
+-	gomaxprocs, err := strconv.Atoi(gomaxprocsStr)
+-
+-	if err != nil {
+-		gomaxprocs = runtime.NumCPU()
++		fmt.Fprintf(stderr, "ribosome: unknown command %q\n\n%s", args[0], usage)
++		return translate.ExitUsage
+ 	}
+-
+-	fmt.Printf("Number of logical processors used by current process: %d\n", gomaxprocs)
+ }
+diff --git a/cmd/ribosome/translate/main.go b/cmd/ribosome/translate/main.go
+deleted file mode 100644
+index 36ca7b3..0000000
+--- a/cmd/ribosome/translate/main.go
++++ /dev/null
+@@ -1,69 +0,0 @@
+-package translate
+-
+-import (
+-	"bufio"
+-	"fmt"
+-	"github.com/dissipative/ribosome/pkg/bioio"
+-	"github.com/jessevdk/go-flags"
+-	"os"
+-)
+-
+-/**
+-Flags:
+-  -x, --allow-unknown-codon                     translate unknown code to 'X'. And you may not use flag
+-                                                --trim which removes 'X'
+-  -F, --append-frame                            append frame information to sequence ID
+-      --clean                                   change all STOP codon positions from the '*' character
+-                                                to 'X' (an unknown residue)
+-  -f, --frame strings                           frame(s) to translate, available value: 1, 2, 3, -1, -2,
+-                                                -3, and 6 for all six frames (default [1])
+-  -h, --help                                    help for translate
+-  -M, --init-codon-as-M                         translate initial codon at beginning to 'M'
+-  -l, --list-transl-table int                   show details of translate table N, 0 for all (default -1)
+-  -L, --list-transl-table-with-amb-codons int   show details of translate table N (including ambigugous
+-                                                codons), 0 for all.  (default -1)
+-  -T, --transl-table int                        translate table/genetic code, type 'seqkit translate
+-                                                --help' for more details (default 1)
+-      --trim                                    remove all 'X' and '*' characters from the right end of
+-                                                the translation
+-*/
+-
+-type Options struct {
+-	AllowUnknownCodon            bool  `short:"x" long:"allow-unknown-codon" description:"translate unknown code to 'X'. And you may not use flag --trim which removes 'X'"`
+-	AppendFrame                  bool  `short:"F" long:"append-frame" description:"append frame information to sequence ID"`
+-	Clean                        bool  `long:"clean" description:"change all STOP codon positions from the '*' character to 'X' (an unknown residue)"`
+-	Frame                        []int `short:"f" long:"frame" description:"frame(s) to translate, available value: 1, 2, 3, -1, -2, -3, and 6 for all six frames" default:"1"`
+-	InitCodonAsM                 bool  `short:"M" long:"init-codon-as-M" description:"translate initial codon at beginning to 'M'"`
+-	ListTranslTable              int   `short:"l" long:"list-transl-table" description:"show details of translate table N, 0 for all" default:"-1"`
+-	ListTranslTableWithAmbCodons int   `short:"L" long:"list-transl-table-with-amb-codons" description:"show details of translate table N (including ambigugous codons), 0 for all." default:"-1"`
+-	TranslTable                  int   `short:"T" long:"transl-table" description:"translate table/genetic code, type 'seqkit translate --help' for more details" default:"1"`
+-	Trim                         bool  `long:"trim" description:"remove all 'X' and '*' characters from the right end of the translation"`
+-}
+-
+-func Run(filename string) {
+-	var opts Options
+-
+-	parser := flags.NewParser(&opts, flags.Default)
+-	parser.Name = "ribosome translate"
+-	parser.Usage = "[OPTIONS]"
+-
+-	_, err := parser.ParseArgs(os.Args[2:])
+-	if err != nil {
+-		if flagsErr, ok := err.(*flags.Error); ok && flagsErr.Type == flags.ErrHelp {
+-			os.Exit(0)
+-		} else {
+-			fmt.Println("Error occurred: ", err)
+-			parser.WriteHelp(bufio.NewWriter(os.Stdout))
+-			os.Exit(1)
+-		}
+-	}
+-
+-	records, err := bioio.ReadFile(filename, bioio.Fasta)
+-	if err != nil {
+-		parser.WriteHelp(bufio.NewWriter(os.Stdout))
+-		os.Exit(0)
+-	}
+-
+-	// TODO: implement translation logic
+-	_ = records
+-}

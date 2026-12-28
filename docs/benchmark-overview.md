@@ -11,6 +11,10 @@ Ribosome makes fewer allocations in 40 of 41 pairs. One FASTA pair has an equal 
 It allocates fewer bytes in 35 of 41 pairs. The six exceptions are the FASTA pairs.
 The tables cover all 92 cases: 41 paired comparisons and 10 cases without a Ribosome counterpart.
 
+A separate run compares the complete command `ribosome translate` with `seqkit translate` v2.14.0.
+The outputs are equal, and Ribosome has the lower time and the lower peak memory in all measured cases.
+See [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqkit).
+
 The run used Go 1.27.3 on an Apple M1 Pro, darwin/arm64, with eight logical CPUs and `GOMAXPROCS=8`.
 Each case has six samples from 2026-12-28, 00:36 UTC. The benchmark interval was 500 ms.
 The measured source is commit `5017e14` plus the [changes in tracked files](../benchmark/results/20261228T003634Z/measured.patch).
@@ -226,6 +230,87 @@ The one record of `datasetB-small` has 599,940 bases. `fastx` validates it in pa
 `fastx` reuses its pooled buffers of about 31 MB in each operation. Ribosome allocates its buffers again, 2.0 MB for `datasetB-small`.
 A program that reads many records with one `FASTAReader` allocates these buffers one time.
 
+## FASTA to protein FASTA against SeqKit
+
+This section compares two complete processes, not library calls. Each process reads a FASTA file, translates it, and writes protein FASTA to a new file.
+The time includes the process start. Both commands write byte-identical files in all 14 cases, and each timed output has the same checksum.
+
+The run used SeqKit v2.14.0 with `bio` v0.15.2, the same Apple M1 Pro, and five samples in alternating order on 2026-12-28, 09:17 UTC.
+Both commands used table 1, 60 amino acids in each line, the frame suffix, and `X` for unknown codons.
+The measured Ribosome source is commit `1680e18` plus the [changes in tracked files](../benchmark/results/seqkit-20261228T091724Z/measured.patch) and the untracked files in the [source evidence](../benchmark/results/seqkit-20261228T091724Z/source.sha256).
+The [complete summary](../benchmark/results/seqkit-20261228T091724Z/summary.md) gives the minimum, the maximum, and the CPU time. The [raw results](../benchmark/results/seqkit-20261228T091724Z/raw.tsv) contain all samples.
+
+| Input | Content |
+| --- | --- |
+| `short-small`, `short-large` | 20,000 and 100,000 records of 150 to 450 random `ACGT` bases, 6.0 and 30.0 million bases. |
+| `long-small`, `long-large` | 2 and 10 records of 3,000,000 random `ACGT` bases, 6.0 and 30.0 million bases. |
+| `one-record-large` | One record of 30,000,000 random `ACGT` bases. |
+| `very-short` | 300,000 records of 9 to 30 random `ACGT` bases, 5.9 million bases. |
+| `only-n` | 2 records of 3,000,000 `N`. |
+
+### One thread
+
+Both processes used `GOMAXPROCS=1`, and SeqKit used `--threads 1`. The values are medians.
+
+| Input | Frames | Ribosome ms | SeqKit ms | SeqKit / Ribosome | Ribosome peak MB | SeqKit peak MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 1 | 17 | 74 | 4.24× | 4.4 | 24.8 |
+| `short-small` | 6 | 54 | 392 | 7.23× | 4.4 | 48.6 |
+| `short-large` | 1 | 70 | 308 | 4.41× | 4.4 | 42.7 |
+| `short-large` | 6 | 251 | 1,888 | 7.51× | 4.4 | 63.1 |
+| `long-small` | 1 | 15 | 67 | 4.50× | 11.9 | 26.6 |
+| `long-small` | 6 | 42 | 357 | 8.59× | 12.0 | 41.1 |
+| `long-large` | 1 | 52 | 280 | 5.35× | 12.0 | 36.7 |
+| `long-large` | 6 | 185 | 1,718 | 9.30× | 12.0 | 50.0 |
+| `one-record-large` | 1 | 61 | 288 | 4.73× | 66.8 | 102.8 |
+| `one-record-large` | 6 | 195 | 1,731 | 8.86× | 66.7 | 143.3 |
+| `very-short` | 1 | 66 | 147 | 2.23× | 4.4 | 67.7 |
+| `very-short` | 6 | 224 | 738 | 3.29× | 4.3 | 62.4 |
+| `only-n` | 1 | 21 | 33 | 1.59× | 11.9 | 26.9 |
+| `only-n` | 6 | 77 | 145 | 1.89× | 12.0 | 40.8 |
+
+- Random DNA with records of 150 bases or more: Ribosome is 4.2 to 5.4 times faster for one frame and 7.2 to 9.3 times faster for six frames.
+- `very-short`: the ratio is 2.2 to 3.3, because the cost of each record and header is a larger part of the time.
+- `only-n`: the ratio is 1.6 to 1.9. This is the smallest difference in the run.
+- The library ratio for one-frame translation of 1,000,000 bases is 18.6. The file read and the file write take most of the Ribosome time, so the ratio of the commands is smaller.
+
+### SeqKit default threads
+
+SeqKit used its default, `--threads 4`, and Ribosome had no limit for `GOMAXPROCS`. Ribosome still translates in one goroutine.
+
+| Input | Frames | Ribosome ms | SeqKit ms | SeqKit / Ribosome | Ribosome peak MB | SeqKit peak MB |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `short-large` | 1 | 70 | 312 | 4.45× | 4.7 | 60.4 |
+| `short-large` | 6 | 251 | 1,888 | 7.53× | 4.8 | 61.8 |
+| `long-large` | 1 | 54 | 282 | 5.24× | 13.4 | 51.3 |
+| `long-large` | 6 | 187 | 1,738 | 9.30× | 12.7 | 64.8 |
+
+The setting does not change the times of either command by more than 2 percent, except `long-large` with one frame.
+There, the Ribosome median rises from 52 to 54 ms, and the sample ranges overlap. The CPU time of SeqKit equals its wall time, so its translation does not run in parallel.
+
+### Peak memory and file size
+
+The peak memory of Ribosome depends on the longest record and not on the file size:
+
+- `short-small` and `short-large` differ by a factor of 5 in size. The peak is 4.4 MB for both.
+- `long-small` and `long-large` differ by a factor of 5 in size. The peak is 12.0 MB for both.
+- `long-large` and `one-record-large` have the same number of bases. The peak rises from 12 to 67 MB, because the longest record is ten times longer.
+
+The peak memory of SeqKit is 1.5 to 15.5 times higher in the one-thread cases. The smallest difference is one long record with one frame.
+
+### Cases where SeqKit is better
+
+No measured case shows a lower time or a lower peak memory for SeqKit.
+A short check outside the recorded run used nine other inputs: one line for a complete record, 10 bases in each line, lowercase, gaps, ambiguity symbols, CRLF, output without line breaks, stdin, and a file with one short record. It also found no such case.
+
+SeqKit is the better choice for these requirements, because `ribosome translate` does not support them:
+
+- Compressed input or output, FASTQ input, and more than one input file.
+- Options that trim the protein, replace stops with `X`, translate the first codon as `M`, set a minimum length, or split the protein at stops.
+- Output for a file with symbols outside the nucleotide alphabet. With `--allow-unknown-codon`, SeqKit writes `X` for them if they come after the first 10,000 bases of the first record. Ribosome stops with an error.
+
+The commands give different output for some input that the timed cases do not contain. See [Different output of the commands](benchmarks.md#different-output-of-the-commands).
+
 ## Change of the FASTA cases from the previous run
 
 The [previous run](../benchmark/results/20261228T000133Z/summary.md) measured the record reader before the rule for numbered lines, with the same inputs, case boundaries, and environment.
@@ -312,7 +397,9 @@ For a FASTA read of one record at a time with validation, Ribosome is faster for
 For `datasetB-small`, `fastx` is 2 to 3 percent faster.
 Construction at 1,000,000 bases shows no difference: one Ribosome goroutine against eight `bio` goroutines.
 The FASTA results with retention include different validation and record work in the two libraries.
-The results do not establish behavior for other versions, hardware, alphabets, record layouts, or complete CLI transformations.
-The measurements do not include FASTA output or peak memory.
+The library results do not establish behavior for other versions, hardware, alphabets, record layouts, or complete commands. They do not include FASTA output or peak memory.
+
+For complete files, `ribosome translate` has a lower time and a lower peak memory than `seqkit translate` v2.14.0 in all measured cases.
+This result applies to uncompressed FASTA, table 1, and one machine. SeqKit has more functions.
 
 See [benchmark methods and reproduction](benchmarks.md) for exact boundaries, correctness checks, provenance limits, and reproduction commands.
