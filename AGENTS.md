@@ -29,7 +29,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 
 `DNASequence` and `RNASequence` are defined string types, not type aliases.
 `Record.Sequence` is a `*record.Sequence`, not a string.
-`record.Sequence` stores sequence bytes, molecule type, and symbol positions.
+`record.Sequence` is immutable and stores the sequence text and a molecule type.
 `Set` stores records and supports batch ORF lookup.
 The `ORFs` result container uses a mutex.
 
@@ -48,7 +48,7 @@ DNA and RNA sequences represent the 5-prime to 3-prime direction.
 `GetCodonTable`, `Copy`, and `CodonTables` return independent table maps.
 Named errors include `ErrTooShortSequence`, `ErrRNAContainsT`, and `ErrNilCodonTable`.
 
-`ReadFASTAStream` accepts an `io.Reader` but retains all records before return.
+`FASTAReader` returns one record for each `Read` call. `ReadFASTAStream` retains all records before return.
 The CLI `translate` subcommand remains incomplete.
 A successful CLI build does not establish a complete file transformation.
 The public API contract is in `docs/v0.1-contract.md`.
