@@ -12,7 +12,7 @@ Use table-driven tests when a behavior has more than two cases.
 ## Project
 
 Ribosome is a Go library for DNA and RNA operations and protein translation.
-The module is `github.com/dissipative/ribosome` and declares Go 1.20.
+The module is `github.com/dissipative/ribosome` and declares Go 1.27.0.
 Core operations include transcription, translation, ORF lookup, reverse complement, and GC content.
 
 ## Architecture
@@ -35,7 +35,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 
 The repository has two Go modules:
 
-- The root module contains the library and the commands. It declares Go 1.20 and does not require `github.com/shenwei356/bio`.
+- The root module contains the library and the commands. It declares Go 1.27.0 and does not require `github.com/shenwei356/bio`.
 - `benchmark/go.mod` declares the Go version that `bio` requires. It uses the root module through a `replace` directive.
 
 Do not add a benchmark dependency to the root `go.mod`.
