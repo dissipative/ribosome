@@ -49,8 +49,7 @@ DNA and RNA sequences represent the 5-prime to 3-prime direction.
 Named errors include `ErrTooShortSequence`, `ErrRNAContainsT`, and `ErrNilCodonTable`.
 
 `FASTAReader` returns one record for each `Read` call. `ReadFASTAStream` retains all records before return.
-The CLI `translate` subcommand remains incomplete.
-A successful CLI build does not establish a complete file transformation.
+The CLI `translate` subcommand reads one FASTA file or stdin and writes protein FASTA.
 The public API contract is in `docs/v0.1-contract.md`.
 
 Read the relevant operation contract before an API change.
