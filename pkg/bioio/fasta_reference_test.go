@@ -28,10 +28,21 @@ func referenceFASTA(data []byte) (records []FASTARecord, line int, cause error) 
 			return nil, i + 1, ErrMissingHeader
 		default:
 			last := &records[len(records)-1]
-			last.Sequence = append(last.Sequence, text...)
+			last.Sequence = append(last.Sequence, withoutNumbering(text)...)
 		}
 	}
 	return records, 0, nil
+}
+
+// withoutNumbering removes ASCII whitespace and digits from text.
+func withoutNumbering(text string) string {
+	var kept strings.Builder
+	for i := 0; i < len(text); i++ {
+		if strings.IndexByte(" \t\n\v\f\r0123456789", text[i]) < 0 {
+			kept.WriteByte(text[i])
+		}
+	}
+	return kept.String()
 }
 
 // legacyRecord is a record of legacyReadFASTA.

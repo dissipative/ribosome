@@ -23,7 +23,8 @@ func TestFASTAWriter(t *testing.T) {
 		{"width of one", 1, "AcN", ">a x\nA\nc\nN\n"},
 		{"empty sequence", 0, "", ">a x\n\n"},
 		{"empty sequence with a width", 60, "", ">a x\n\n"},
-		{"symbols without validation", 0, "M*?- 1", ">a x\nM*?- 1\n"},
+		{"symbols without validation", 0, "M*?-", ">a x\nM*?-\n"},
+		{"non-ASCII whitespace inside a line", 0, "A\u00a0C", ">a x\nA\u00a0C\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var output bytes.Buffer
@@ -54,8 +55,12 @@ func TestFASTAWriterRejectsRecords(t *testing.T) {
 		{"header symbol at the start", 0, "a", ">AC"},
 		{"whitespace at the start", 0, "a", " AC"},
 		{"whitespace at the end", 0, "a", "AC\r"},
+		{"whitespace in the sequence", 0, "a", "ACGTACGTAC GT"},
+		{"digit in the sequence", 0, "a", "ACGTACGTAC1GT"},
+		{"digit with a line width", 60, "a", "AC9"},
 		{"header symbol at a line start", 2, "a", "AC>GT"},
-		{"whitespace at a line end", 3, "a", "AC GT"},
+		{"non-ASCII whitespace at the end", 0, "a", "AC\u00a0"},
+		{"non-ASCII whitespace at a line start", 2, "a", "AC\u00a0GT"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var output bytes.Buffer
@@ -140,11 +145,12 @@ func FuzzFASTAWriter(f *testing.F) {
 			if !errors.Is(err, ErrUnwritableRecord) {
 				t.Fatal(err)
 			}
-			if text := string(r.Sequence); width <= 0 && strings.TrimSpace(text) == text {
+			text := string(r.Sequence)
+			if width <= 0 && text[0] != '>' && strings.TrimSpace(text) == text {
 				t.Fatalf("the writer rejects %q in one line: %v", text, err)
 			}
-			if !strings.ContainsAny(string(r.Sequence), "> \t\r\v\f\u0085\u00a0") && isASCII(r.Sequence) {
-				t.Fatalf("the writer rejects %q with width %d: %v", r.Sequence, width, err)
+			if !strings.Contains(text, ">") && isASCII(r.Sequence) {
+				t.Fatalf("the writer rejects %q with width %d: %v", text, width, err)
 			}
 		}
 		if err := writer.Flush(); err != nil {

@@ -3,20 +3,20 @@
 Ribosome has the lower median time in 36 of 41 paired comparisons with `github.com/shenwei356/bio` v0.18.3 in the current recorded run.
 `bio` has the lower median time in the other five pairs:
 
-- DNA and RNA construction at 1,000,000 bases. The medians differ by 0.7 percent or less.
+- DNA and RNA construction at 1,000,000 bases. The medians differ by 0.3 percent or less, and the sample ranges overlap.
 - Translation of one frame at 100 bases, in two pairs.
-- FASTA read of one record at a time for `datasetB-small`. The medians differ by 0.7 percent.
+- FASTA read of one record at a time for `datasetB-small`. The medians differ by 3 percent.
 
 Ribosome makes fewer allocations in 40 of 41 pairs. One FASTA pair has an equal count.
 It allocates fewer bytes in 35 of 41 pairs. The six exceptions are the FASTA pairs.
 The tables cover all 92 cases: 41 paired comparisons and 10 cases without a Ribosome counterpart.
 
 The run used Go 1.27.3 on an Apple M1 Pro, darwin/arm64, with eight logical CPUs and `GOMAXPROCS=8`.
-Each case has six samples from 2026-12-28, 00:01 UTC. The benchmark interval was 500 ms.
-The measured source is commit `4f54b65` plus the [changes in tracked files](../benchmark/results/20261228T000133Z/measured.patch) and eight new files in `pkg/bioio/`, such as `fasta_reader.go`.
-The [source evidence](../benchmark/results/20261228T000133Z/source.sha256) identifies the exact measured files.
+Each case has six samples from 2026-12-28, 00:36 UTC. The benchmark interval was 500 ms.
+The measured source is commit `5017e14` plus the [changes in tracked files](../benchmark/results/20261228T003634Z/measured.patch).
+The [source evidence](../benchmark/results/20261228T003634Z/source.sha256) identifies the exact measured files.
 
-Four older runs are historical. See [Historical runs](#historical-runs).
+Five older runs are historical. See [Historical runs](#historical-runs).
 
 ## Parameters and result columns
 
@@ -47,8 +47,8 @@ Four older runs are historical. See [Historical runs](#historical-runs).
 Each paired table gives Ribosome first and the competitor second in the allocation columns.
 The time ratio divides the slower median by the faster median. It describes this run, not a universal package ranking.
 An asterisk marks a pair with time spread above 10 percent in either package.
-The [complete summary](../benchmark/results/20261228T000133Z/summary.md) gives throughput, minima, maxima, and spread for every case.
-The [raw results](../benchmark/results/20261228T000133Z/raw.txt) contain all samples.
+The [complete summary](../benchmark/results/20261228T003634Z/summary.md) gives throughput, minima, maxima, and spread for every case.
+The [raw results](../benchmark/results/20261228T003634Z/raw.txt) contain all samples.
 No statistical significance test was run.
 
 All six samples of a case come from one process. The spread does not show differences between processes or between binaries.
@@ -60,13 +60,13 @@ The case validates uppercase DNA and returns a sequence value. The string-to-byt
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.026 | 0.083 | Ribosome | 3.19× | 0 / 80 | 0 / 1 |
-| `unamb-medium` | 2.374 | 6.250 | Ribosome | 2.63× | 0 / 80 | 0 / 1 |
-| `unamb-large` | 241.589 | 239.911 | bio | 1.01× | 0 / 872 | 0 / 19 |
-| `amb-small` | 0.026 | 0.083 | Ribosome | 3.15× | 0 / 80 | 0 / 1 |
-| `amb-medium` | 2.392 | 6.247 | Ribosome | 2.61× | 0 / 80 | 0 / 1 |
+| `unamb-small` | 0.026 | 0.082 | Ribosome | 3.16× | 0 / 80 | 0 / 1 |
+| `unamb-medium` | 2.370 | 6.242 | Ribosome | 2.63× | 0 / 80 | 0 / 1 |
+| `unamb-large` | 241.206 | 240.624 | bio | 1.00× | 0 / 872 | 0 / 19 |
+| `amb-small` | 0.026 | 0.082 | Ribosome | 3.11× | 0 / 80 | 0 / 1 |
+| `amb-medium` | 2.369 | 6.244 | Ribosome | 2.64× | 0 / 80 | 0 / 1 |
 
-Ribosome has lower median time at 100 and 10,000 bases. At 1,000,000 bases, the medians are equal within 0.7 percent.
+Ribosome has lower median time at 100 and 10,000 bases. At 1,000,000 bases, the medians are equal within 0.3 percent.
 Ribosome uses one goroutine for each size. At 1,000,000 bases, `bio` uses eight validation goroutines.
 Ribosome allocates zero bytes on these uppercase inputs. `bio` allocates one 80-byte wrapper, and more for its goroutines at 1,000,000 bases.
 
@@ -79,13 +79,13 @@ The case validates uppercase RNA and returns a sequence value. RNA inputs replac
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.026 | 0.083 | Ribosome | 3.19× | 0 / 80 | 0 / 1 |
-| `unamb-medium` | 2.455 | 6.264 | Ribosome | 2.55× | 0 / 80 | 0 / 1 |
-| `unamb-large` | 241.185 | 240.217 | bio | 1.00× | 0 / 872 | 0 / 19 |
-| `amb-small` | 0.026 | 0.083 | Ribosome | 3.18× | 0 / 80 | 0 / 1 |
-| `amb-medium` | 2.406 | 6.407 | Ribosome | 2.66× | 0 / 80 | 0 / 1 |
+| `unamb-small` | 0.026 | 0.082 | Ribosome | 3.15× | 0 / 80 | 0 / 1 |
+| `unamb-medium` | 2.371 | 6.246 | Ribosome | 2.63× | 0 / 80 | 0 / 1 |
+| `unamb-large` | 241.162 | 240.736 | bio | 1.00× | 0 / 872 | 0 / 19 |
+| `amb-small` | 0.026 | 0.082 | Ribosome | 3.16× | 0 / 80 | 0 / 1 |
+| `amb-medium` | 2.369 | 6.242 | Ribosome | 2.63× | 0 / 80 | 0 / 1 |
 
-The result matches DNA construction. The medians at 1,000,000 bases differ by 0.4 percent.
+The result matches DNA construction. The medians at 1,000,000 bases differ by 0.2 percent.
 The limit for the `bio` time at 10,000 bases also applies here.
 
 ## Complement with new output
@@ -94,11 +94,11 @@ The case replaces each DNA symbol with its complement and returns a new output. 
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.071 | 0.442 | Ribosome | 6.22× | 112 / 672 | 1 / 10 |
-| `unamb-medium` | 4.824 | 22.015 | Ribosome | 4.56× | 10,240 / 10,800 | 1 / 10 |
-| `unamb-large` | 435.686 | 617.760 | Ribosome | 1.42× | 1,007,617 / 1,009,009 | 1 / 28 |
-| `amb-small` | 0.074 | 0.476 | Ribosome | 6.47× | 112 / 800 | 1 / 11 |
-| `amb-medium` | 4.918 | 22.143 | Ribosome | 4.50× | 10,240 / 10,928 | 1 / 11 |
+| `unamb-small` | 0.071 | 0.445 | Ribosome | 6.27× | 112 / 672 | 1 / 10 |
+| `unamb-medium` | 4.821 | 22.005 | Ribosome | 4.56× | 10,240 / 10,800 | 1 / 10 |
+| `unamb-large` | 434.734 | 624.266 | Ribosome | 1.44× | 1,007,617 / 1,009,010 | 1 / 28 |
+| `amb-small` | 0.070 | 0.469 | Ribosome | 6.72× | 112 / 800 | 1 / 11 |
+| `amb-medium` | 4.812 | 22.170 | Ribosome | 4.61× | 10,240 / 10,928 | 1 / 11 |
 
 Ribosome has lower median time for all five inputs, and the sample ranges do not overlap. It makes one allocation, the result.
 At 1,000,000 bases, Ribosome uses one goroutine, and `bio` splits the work across eight goroutines. The ratio is smallest at this size.
@@ -109,11 +109,11 @@ The case reverses the sequence and replaces each DNA symbol with its complement.
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.077 | 0.672 | Ribosome | 8.74× | 112 / 1,344 | 1 / 20 |
-| `unamb-medium` | 5.601 | 25.146 | Ribosome | 4.49× | 10,240 / 21,600 | 1 / 20 |
-| `unamb-large` | 522.678 | 862.146 | Ribosome | 1.65× | 1,007,619 / 2,017,189 | 1 / 38 |
-| `amb-small` | 0.075 | 0.710 | Ribosome | 9.42× | 112 / 1,600 | 1 / 22 |
-| `amb-medium` | 5.612 | 25.241 | Ribosome | 4.50× | 10,240 / 21,856 | 1 / 22 |
+| `unamb-small` | 0.077 | 0.675 | Ribosome | 8.71× | 112 / 1,344 | 1 / 20 |
+| `unamb-medium` | 5.606 | 25.097 | Ribosome | 4.48× | 10,240 / 21,600 | 1 / 20 |
+| `unamb-large` | 525.863 | 850.016 | Ribosome | 1.62× | 1,007,619 / 2,017,187 | 1 / 38 |
+| `amb-small` | 0.076 | 0.720 | Ribosome | 9.51× | 112 / 1,600 | 1 / 22 |
+| `amb-medium` | 5.625 | 25.265 | Ribosome | 4.49× | 10,240 / 21,856 | 1 / 22 |
 
 Ribosome has lower median time for all five inputs, and the sample ranges do not overlap. It makes one allocation, the result.
 `bio` copies the sequence twice. The goroutines of limit 7 apply to `bio` at 1,000,000 bases.
@@ -124,11 +124,11 @@ The case returns the fraction of literal `G` and `C` positions. Input preparatio
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.046 | 0.191 | Ribosome | 4.20× | 0 / 48 | 0 / 6 |
-| `unamb-medium` | 0.779 | 1.250 | Ribosome | 1.60× | 0 / 48 | 0 / 6 |
-| `unamb-large` | 78.000 | 118.185 | Ribosome | 1.52× | 0 / 48 | 0 / 6 |
-| `amb-small` * | 0.046 | 0.192 | Ribosome | 4.20× | 0 / 48 | 0 / 6 |
-| `amb-medium` | 0.779 | 1.250 | Ribosome | 1.60× | 0 / 48 | 0 / 6 |
+| `unamb-small` * | 0.045 | 0.190 | Ribosome | 4.19× | 0 / 48 | 0 / 6 |
+| `unamb-medium` | 0.779 | 1.248 | Ribosome | 1.60× | 0 / 48 | 0 / 6 |
+| `unamb-large` | 77.677 | 116.661 | Ribosome | 1.50× | 0 / 48 | 0 / 6 |
+| `amb-small` * | 0.046 | 0.191 | Ribosome | 4.17× | 0 / 48 | 0 / 6 |
+| `amb-medium` | 0.779 | 1.248 | Ribosome | 1.60× | 0 / 48 | 0 / 6 |
 
 Ribosome has lower median time for all five inputs, and the sample ranges do not overlap.
 Both libraries use the byte count of the Go standard library. Ribosome uses it from 128 bases and makes four counts, and `bio` makes six, because it also counts `S`.
@@ -140,11 +140,11 @@ The case translates RNA with NCBI table 1, frame 1, and all optional flags false
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.747 | 0.361 | bio | 2.07× | 48 / 128 | 1 / 2 |
-| `unamb-medium` | 5.324 | 83.395 | Ribosome | 15.66× | 3,456 / 3,536 | 1 / 2 |
-| `unamb-large` | 449.135 | 8,368.525 | Ribosome | 18.63× | 335,872 / 335,952 | 1 / 2 |
-| `amb-small` | 0.917 | 0.380 | bio | 2.42× | 48 / 128 | 1 / 2 |
-| `amb-medium` | 33.630 | 95.504 | Ribosome | 2.84× | 3,456 / 3,536 | 1 / 2 |
+| `unamb-small` | 0.754 | 0.362 | bio | 2.08× | 48 / 128 | 1 / 2 |
+| `unamb-medium` | 5.355 | 83.625 | Ribosome | 15.62× | 3,456 / 3,536 | 1 / 2 |
+| `unamb-large` | 450.779 | 8,385.196 | Ribosome | 18.60× | 335,872 / 335,953 | 1 / 2 |
+| `amb-small` | 0.909 | 0.380 | bio | 2.39× | 48 / 128 | 1 / 2 |
+| `amb-medium` | 34.120 | 96.422 | Ribosome | 2.83× | 3,456 / 3,536 | 1 / 2 |
 
 Ribosome has lower median time at 10,000 and 1,000,000 bases, and the sample ranges do not overlap. `bio` has lower median time at 100 bases.
 Ribosome makes one allocation, the protein, for every input. It allocates fewer bytes than `bio` for all five inputs.
@@ -153,7 +153,7 @@ Each Ribosome call compiles the codon table before it translates. This step take
 A caller can compile a `Translator` once and reuse it for many sequences. The six-frame cases measure that use.
 Random input with 14 equally frequent symbols is an extreme case. About 98 percent of its codons have an ambiguity symbol.
 
-The `amb-medium` time of Ribosome depends on the position of the code in the binary. It was between 27.7 and 34.6 µs in three runs with the same translation loop.
+The `amb-medium` time of Ribosome depends on the position of the code in the binary. It was between 27.7 and 34.6 µs in four runs with the same translation loop.
 The [comparison limits](benchmarks.md#comparison-limits) describe this effect.
 
 ## Six-frame translation
@@ -163,11 +163,11 @@ The codon tables of both libraries are ready before the timer starts.
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `unamb-small` | 0.467 | 2.948 | Ribosome | 6.31× | 256 / 768 | 6 / 12 |
-| `unamb-medium` | 33.484 | 557.183 | Ribosome | 16.64× | 20,736 / 21,216 | 6 / 12 |
-| `unamb-large` | 3,214.287 | 55,758.056 | Ribosome | 17.35× | 2,015,234 / 2,015,712 | 6 / 12 |
-| `amb-small` | 1.301 | 3.001 | Ribosome | 2.31× | 256 / 2,368 | 6 / 34 |
-| `amb-medium` | 306.132 | 612.362 | Ribosome | 2.00× | 20,736 / 43,072 | 6 / 34 |
+| `unamb-small` | 0.468 | 2.946 | Ribosome | 6.29× | 256 / 768 | 6 / 12 |
+| `unamb-medium` | 33.526 | 558.768 | Ribosome | 16.67× | 20,736 / 21,216 | 6 / 12 |
+| `unamb-large` | 3,220.533 | 55,824.375 | Ribosome | 17.33× | 2,015,234 / 2,015,712 | 6 / 12 |
+| `amb-small` | 1.302 | 3.002 | Ribosome | 2.31× | 256 / 2,368 | 6 / 34 |
+| `amb-medium` | 306.036 | 613.694 | Ribosome | 2.01× | 20,736 / 43,072 | 6 / 34 |
 
 Ribosome has lower median time for all five inputs, and the sample ranges do not overlap. It makes one allocation for each protein.
 A caller that reuses one buffer makes no allocation. A caller that compiles a new `Translator` for each sequence adds about 0.7 µs, which is more than the 100-base time.
@@ -181,8 +181,8 @@ Each operation opens, reads, parses, and closes the file. It retains all records
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `datasetA-small` | 427.743 | 1,277.763 | Ribosome | 2.99× | 985,371 / 781,351 | 126 / 128 |
-| `datasetB-small` | 851.346 | 1,137.652 | Ribosome | 1.34× | 3,252,168 / 675,918 | 24 / 57 |
+| `datasetA-small` | 488.868 | 1,244.673 | Ribosome | 2.55× | 985,371 / 713,152 | 126 / 128 |
+| `datasetB-small` | 876.241 | 1,123.802 | Ribosome | 1.28× | 3,252,175 / 675,918 | 24 / 57 |
 
 Ribosome has lower median time for both fixtures, and the sample ranges do not overlap. It also makes fewer allocations.
 `fastx` allocates fewer bytes. Its byte count excludes about 31 MB of reader buffers. The preflight allocates these buffers, and the timed loop reuses them from a pool.
@@ -190,10 +190,10 @@ Ribosome has no buffer pool. Its byte count includes a 64 KiB input buffer and a
 For `datasetB-small`, one record holds all bases, so this buffer is the largest part of the 3.3 MB.
 
 The adapters do different work. `fastx` validates each base, and Ribosome does not validate in this case.
-Ribosome detects a molecule type for each record, and `fastx` parses an ID. The cases with validation in both libraries are in the section about records without retention.
+Ribosome searches each line for whitespace and digits and detects a molecule type for each record. `fastx` parses an ID. The cases with validation in both libraries are in the section about records without retention.
 Do not read these ratios as the speed of two equal parsers.
-A separate check with six alternating processes added the validation of each base to the Ribosome adapter. The times were 592.8 µs and 1,002.0 µs.
-With this validation, Ribosome is still 2.14× and 1.13× faster than `fastx`.
+A separate check with six alternating processes added the validation of each base to the Ribosome adapter. The times were 600.2 µs and 1,011.1 µs.
+With this validation, Ribosome is still 2.10× and 1.12× faster than `fastx`.
 These results describe the complete adapters. They do not isolate parser speed or disk speed. The OS file cache is uncontrolled.
 
 ## FASTA parse from preloaded bytes
@@ -202,12 +202,12 @@ The case parses the same preloaded bytes and retains all records. File input occ
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `datasetA-small` | 376.574 | 1,221.409 | Ribosome | 3.24× | 985,282 / 712,824 | 124 / 124 |
-| `datasetB-small` | 764.246 | 1,084.177 | Ribosome | 1.42× | 3,252,078 / 675,589 | 22 / 53 |
+| `datasetA-small` | 446.523 | 1,211.206 | Ribosome | 2.71× | 985,282 / 712,825 | 124 / 124 |
+| `datasetB-small` | 831.881 | 1,080.561 | Ribosome | 1.30× | 3,252,078 / 675,589 | 22 / 53 |
 
 Ribosome has lower median time for both fixtures, and the sample ranges do not overlap.
 The validation, record representation, and buffer pool differences from the file-read cases still apply.
-With validation in both adapters, the separate check gave ratios of 2.19× and 1.16×.
+With validation in both adapters, the separate check gave ratios of 2.17× and 1.14×.
 
 ## FASTA read without retained records
 
@@ -216,30 +216,37 @@ Ribosome uses a `FASTAReader` with the DNA alphabet.
 
 | Input | Ribosome µs/op | Competitor µs/op | Lower median time | Time ratio | B/op R / competitor | allocs/op R / competitor |
 | --- | ---: | ---: | --- | ---: | ---: | ---: |
-| `datasetA-small` | 389.079 | 638.646 | Ribosome | 1.64× | 319,593 / 69,577 | 18 / 54 |
-| `datasetB-small` | 474.496 | 471.342 | fastx | 1.01× | 2,039,725 / 69,577 | 20 / 54 |
+| `datasetA-small` | 394.392 | 638.692 | Ribosome | 1.62× | 319,592 / 69,577 | 18 / 54 |
+| `datasetB-small` | 485.688 | 470.051 | fastx | 1.03× | 2,039,727 / 69,577 | 20 / 54 |
 
 Ribosome has lower median time for `datasetA-small`, which holds 34 records.
-For `datasetB-small`, the medians differ by 0.7 percent. In ten alternating processes, they were 473.3 µs for Ribosome and 473.7 µs for `fastx`. The two libraries therefore need the same time for this file.
+For `datasetB-small`, `fastx` has lower median time by 3 percent, and the sample ranges do not overlap.
+In ten alternating processes, the medians were 480.7 µs for Ribosome and 472.1 µs for `fastx`, a difference of 2 percent.
 The one record of `datasetB-small` has 599,940 bases. `fastx` validates it in parallel, and Ribosome uses one goroutine.
 `fastx` reuses its pooled buffers of about 31 MB in each operation. Ribosome allocates its buffers again, 2.0 MB for `datasetB-small`.
 A program that reads many records with one `FASTAReader` allocates these buffers one time.
 
 ## Change of the FASTA cases from the previous run
 
-The [previous run](../benchmark/results/20261227T233553Z/summary.md) measured `ReadFile` and `ReadFASTAStream` before the record reader, with the same inputs, case boundaries, and environment.
-The old records held the position of each symbol. The new records hold only the text and the molecule type.
+The [previous run](../benchmark/results/20261228T000133Z/summary.md) measured the record reader before the rule for numbered lines, with the same inputs, case boundaries, and environment.
+The current reader removes ASCII whitespace and digits inside sequence lines. It therefore searches each line for such bytes. The fixtures contain none.
 
-| Operation | Input | Previous µs/op | Current µs/op | Time ratio | B/op previous / current | allocs/op previous / current |
+| Operation | Input | Previous µs/op | Current µs/op | Current / previous | B/op previous / current | allocs/op previous / current |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `FASTAReadFile` | `datasetA-small` | 12,389.522 | 427.743 | 28.96× | 23,543,807 / 985,371 | 12,531 / 126 |
-| `FASTAReadFile` | `datasetB-small` | 12,852.935 | 851.346 | 15.10× | 30,349,975 / 3,252,168 | 10,182 / 24 |
-| `FASTAParseBytes` | `datasetA-small` | 12,047.541 | 376.574 | 31.99× | 23,543,706 / 985,282 | 12,529 / 124 |
-| `FASTAParseBytes` | `datasetB-small` | 12,450.659 | 764.246 | 16.29× | 30,349,887 / 3,252,078 | 10,180 / 22 |
+| `FASTAReadFile` | `datasetA-small` | 427.743 | 488.868 | 1.14× | 985,371 / 985,371 | 126 / 126 |
+| `FASTAReadFile` | `datasetB-small` | 851.346 | 876.241 | 1.03× | 3,252,168 / 3,252,175 | 24 / 24 |
+| `FASTAParseBytes` | `datasetA-small` | 376.574 | 446.523 | 1.19× | 985,282 / 985,282 | 124 / 124 |
+| `FASTAParseBytes` | `datasetB-small` | 764.246 | 831.881 | 1.09× | 3,252,078 / 3,252,078 | 22 / 22 |
+| `FASTADiscardOnly` | `datasetA-small` | 389.079 | 394.392 | 1.01× | 319,593 / 319,592 | 18 / 18 |
+| `FASTADiscardOnly` | `datasetB-small` | 474.496 | 485.688 | 1.02× | 2,039,725 / 2,039,727 | 20 / 20 |
 
-A ratio above one means that the current library takes less time. The record content that the preflight checks is equal in both runs.
-Ten alternating processes of the old and the new binary gave ratios of 29.56, 15.64, 31.63, and 16.49 in the order of the table.
-The source of the other Ribosome operations did not change. Their medians differ from the previous run by factors from 0.95 to 1.03.
+A ratio above one means that the current reader takes more time. The allocations did not change.
+Ten alternating processes of both binaries gave ratios of 1.14, 1.07, 1.16, 1.08, 1.02, and 1.02 in the order of the table.
+The cost is about 60 µs for 0.6 MB without an alphabet. With an alphabet, the validation finds such bytes. Only a line with a byte outside the alphabet then needs the search.
+
+Other line types have a higher cost. In six alternating processes with 1,000,000 bases, lines with gaps took 541 µs instead of 280 µs.
+Lines with numbers and blocks of ten bases took 1,484 µs. The previous reader took 312 µs and kept the numbers in the sequence.
+The source of the other Ribosome operations did not change. Their medians differ from the previous run by factors from 0.95 to 1.01.
 
 ## In-place complement
 
@@ -248,11 +255,11 @@ Ribosome has no matched case. No package winner applies.
 
 | Input | Implementation | µs/op | MB/s | B/op | allocs/op | Time spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `unamb-small` | bio | 0.216 | 462.37 | 0 | 0 | 2.5% |
-| `unamb-medium` | bio | 20.665 | 483.91 | 0 | 0 | 0.1% |
-| `unamb-large` | bio | 533.460 | 1,874.55 | 832 | 18 | 3.8% |
-| `amb-small` | bio | 0.213 | 469.50 | 0 | 0 | 1.0% |
-| `amb-medium` | bio | 20.439 | 489.25 | 0 | 0 | 1.0% |
+| `unamb-small` | bio | 0.216 | 463.63 | 0 | 0 | 0.6% |
+| `unamb-medium` | bio | 20.640 | 484.49 | 0 | 0 | 0.1% |
+| `unamb-large` | bio | 530.016 | 1,886.78 | 834 | 18 | 1.5% |
+| `amb-small` | bio | 0.213 | 468.69 | 0 | 0 | 0.3% |
+| `amb-medium` | bio | 20.422 | 489.66 | 0 | 0 | 0.1% |
 
 ## In-place reverse complement
 
@@ -261,16 +268,21 @@ Ribosome has no matched case. No package winner applies.
 
 | Input | Implementation | µs/op | MB/s | B/op | allocs/op | Time spread |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `unamb-small` | bio | 0.234 | 427.92 | 0 | 0 | 0.8% |
-| `unamb-medium` | bio | 22.253 | 449.38 | 0 | 0 | 0.5% |
-| `unamb-large` | bio | 762.774 | 1,311.01 | 832 | 18 | 1.5% |
-| `amb-small` | bio | 0.235 | 425.98 | 0 | 0 | 1.0% |
-| `amb-medium` | bio | 22.230 | 449.86 | 0 | 0 | 0.6% |
+| `unamb-small` | bio | 0.233 | 429.31 | 0 | 0 | 1.4% |
+| `unamb-medium` | bio | 22.162 | 451.24 | 0 | 0 | 0.2% |
+| `unamb-large` | bio | 767.226 | 1,303.39 | 832 | 18 | 1.0% |
+| `amb-small` | bio | 0.237 | 421.48 | 0 | 0 | 1.3% |
+| `amb-medium` | bio | 22.385 | 446.73 | 0 | 0 | 0.1% |
 
 ## Historical runs
 
+The [run from 2026-12-28, 00:01 UTC](../benchmark/results/20261228T000133Z/summary.md) was the first run with the record reader. Its reader kept whitespace and digits inside sequence lines.
+Its Ribosome FASTA results are not current.
+
 The [run from 2026-12-27, 23:35 UTC](../benchmark/results/20261227T233553Z/summary.md) compared `bio` v0.18.3 with Ribosome before the record reader.
 Its Ribosome FASTA results do not describe the current library. It has no Ribosome case for a read of one record at a time.
+Between this run and the next run, the record reader reduced the time of the retain cases by factors from 15.10 to 31.99.
+It reduced the allocated bytes by factors from 9.3 to 23.9.
 
 The [run from 2026-12-27, 23:03 UTC](../benchmark/results/20261227T230352Z/summary.md) came before the byte tables.
 Its Ribosome results for constructors, complement, reverse complement, and GC content are not current.
@@ -297,7 +309,7 @@ It also has the lower median time for one-frame translation from 10,000 bases an
 The same is true for FASTA input with retention of all records.
 `bio` has the lower median time for one-frame translation at 100 bases.
 For a FASTA read of one record at a time with validation, Ribosome is faster for `datasetA-small`.
-Both libraries need the same time for `datasetB-small`.
+For `datasetB-small`, `fastx` is 2 to 3 percent faster.
 Construction at 1,000,000 bases shows no difference: one Ribosome goroutine against eight `bio` goroutines.
 The FASTA results with retention include different validation and record work in the two libraries.
 The results do not establish behavior for other versions, hardware, alphabets, record layouts, or complete CLI transformations.

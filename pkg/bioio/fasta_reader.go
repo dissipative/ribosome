@@ -3,6 +3,7 @@ package bioio
 import (
 	"bufio"
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -41,10 +42,10 @@ func (e *FASTAError) Unwrap() error {
 	return e.Err
 }
 
-// FASTARecord is one FASTA record with the symbols and the case of its source.
+// FASTARecord is one FASTA record. A reader keeps the case of the source.
 type FASTARecord struct {
 	Header   []byte // Complete header text after '>'.
-	Sequence []byte // All sequence lines without line breaks. It can be empty.
+	Sequence []byte // Symbols of all sequence lines. It can be empty.
 	Line     int    // Line number of the header in the input. A writer ignores it.
 }
 
@@ -66,6 +67,8 @@ func (r FASTARecord) Copy() FASTARecord {
 }
 
 // FASTAReader reads FASTA input one record at a time.
+// It removes ASCII whitespace and the digits 0 to 9 from sequence lines, so a
+// numbered line such as "1 ACGT ACGT 60" gives ACGTACGT.
 // Its memory depends on the longest record, not on the size of the input.
 // One goroutine at a time can use a FASTAReader.
 type FASTAReader struct {
@@ -92,7 +95,8 @@ func newFASTAReaderSize(r io.Reader, size int) *FASTAReader {
 
 // SetAlphabet starts the validation of sequence symbols. Read then returns
 // ErrInvalidSymbol for each byte that symbols does not contain. The validation
-// ignores the case of ASCII letters. An empty string stops the validation.
+// ignores the case of ASCII letters. Whitespace and digits in symbols have no
+// effect, because no sequence holds them. An empty string stops the validation.
 // The default is no validation. Call SetAlphabet before the first Read call.
 func (r *FASTAReader) SetAlphabet(symbols string) {
 	if symbols == "" {
@@ -101,7 +105,7 @@ func (r *FASTAReader) SetAlphabet(symbols string) {
 	}
 	r.alphabet = new([256]bool)
 	for i := 0; i < len(symbols); i++ {
-		r.alphabet[symbols[i]] = true
+		r.alphabet[symbols[i]] = !isNumbering(symbols[i])
 		if lower := symbols[i] | 0x20; 'a' <= lower && lower <= 'z' {
 			r.alphabet[lower] = true
 			r.alphabet[lower-('a'-'A')] = true
@@ -159,11 +163,10 @@ func (r *FASTAReader) scan() (complete bool) {
 			r.err = &FASTAError{Line: r.line, Err: ErrMissingHeader}
 			return false
 		default:
-			if i := r.invalidSymbol(line); i >= 0 {
-				r.err = r.symbolError(line, i)
+			if i := r.appendSymbols(line); i >= 0 {
+				r.err = r.symbolError(i)
 				return false
 			}
-			r.sequence = appendText(r.sequence, line)
 		}
 
 		if err == io.EOF {
@@ -214,13 +217,61 @@ func appendText(dst, text []byte) []byte {
 	return append(dst, text...)
 }
 
-// invalidSymbol returns the index of the first byte of line outside the
+// appendSymbols appends a sequence line to r.sequence without the ASCII
+// whitespace and the digits inside it. It returns the index of the first byte
+// of r.sequence outside the alphabet, or -1. The line can be a part of the
+// spare capacity of r.sequence.
+func (r *FASTAReader) appendSymbols(line []byte) int {
+	// An alphabet holds no whitespace and no digit, so one check is
+	// sufficient for a valid line.
+	if r.alphabet != nil && r.invalidSymbol(line) < 0 {
+		r.sequence = appendText(r.sequence, line)
+		return -1
+	}
+
+	start := len(r.sequence)
+	for i := indexNumbering(line); i >= 0; i = indexNumbering(line) {
+		r.sequence = appendText(r.sequence, line[:i])
+		line = line[i+1:]
+	}
+	r.sequence = appendText(r.sequence, line)
+	if i := r.invalidSymbol(r.sequence[start:]); i >= 0 {
+		return start + i
+	}
+	return -1
+}
+
+// indexNumbering returns the index of the first ASCII whitespace byte or digit
+// of text, or -1. Such bytes are the line numbers and the block separators of
+// numbered sequence lines.
+func indexNumbering(text []byte) int {
+	// Each ASCII letter has this bit, and no such byte has it. The first loop
+	// therefore passes eight letters of a normal line in one step.
+	const letter = 0x40
+	const letters = 0x4040404040404040
+	i := 0
+	for i+8 <= len(text) && binary.LittleEndian.Uint64(text[i:])&letters == letters {
+		i += 8
+	}
+	for ; i < len(text); i++ {
+		if b := text[i]; b&letter == 0 && isNumbering(b) {
+			return i
+		}
+	}
+	return -1
+}
+
+func isNumbering(b byte) bool {
+	return '0' <= b && b <= '9' || '\t' <= b && b <= '\r' || b == ' '
+}
+
+// invalidSymbol returns the index of the first byte of symbols outside the
 // alphabet, or -1.
-func (r *FASTAReader) invalidSymbol(line []byte) int {
+func (r *FASTAReader) invalidSymbol(symbols []byte) int {
 	if r.alphabet == nil {
 		return -1
 	}
-	for i, b := range line {
+	for i, b := range symbols {
 		if !r.alphabet[b] {
 			return i
 		}
@@ -228,11 +279,12 @@ func (r *FASTAReader) invalidSymbol(line []byte) int {
 	return -1
 }
 
-func (r *FASTAReader) symbolError(line []byte, i int) error {
-	symbol, _ := utf8.DecodeRune(line[i:])
+// symbolError describes the byte at index i of the current sequence.
+func (r *FASTAReader) symbolError(i int) error {
+	symbol, _ := utf8.DecodeRune(r.sequence[i:])
 	return &FASTAError{
 		Line: r.line,
 		ID:   string(FASTARecord{Header: r.header}.ID()),
-		Err:  fmt.Errorf("%w at byte %d of the sequence: %+q", ErrInvalidSymbol, len(r.sequence)+i, symbol),
+		Err:  fmt.Errorf("%w at byte %d of the sequence: %+q", ErrInvalidSymbol, i, symbol),
 	}
 }

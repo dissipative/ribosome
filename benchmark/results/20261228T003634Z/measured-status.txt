@@ -1,0 +1,9 @@
+ M benchmark/fixtures_test.go
+ M pkg/bioio/alphabet_test.go
+ M pkg/bioio/fasta_bench_test.go
+ M pkg/bioio/fasta_reader.go
+ M pkg/bioio/fasta_reader_test.go
+ M pkg/bioio/fasta_reference_test.go
+ M pkg/bioio/fasta_writer.go
+ M pkg/bioio/fasta_writer_test.go
+ M pkg/bioio/file_test.go

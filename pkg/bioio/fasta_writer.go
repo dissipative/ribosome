@@ -35,9 +35,10 @@ func (w *FASTAWriter) SetLineWidth(width int) {
 // An empty sequence gives one empty line.
 //
 // Write returns ErrUnwritableRecord and writes nothing if the header is empty,
-// if the header or the sequence contains a line feed, or if a sequence line
-// starts with '>' or has whitespace at one end. A FASTAReader reads such text
-// as other records. Write does not validate symbols.
+// if the header contains a line feed, if the sequence contains ASCII whitespace
+// or a digit, or if a sequence line starts with '>' or has other whitespace at
+// one end. A FASTAReader does not read such text back without a change.
+// Write does not validate other symbols.
 func (w *FASTAWriter) Write(record FASTARecord) error {
 	if err := w.check(record); err != nil {
 		return fmt.Errorf("fasta: record %q: %w", record.ID(), err)
@@ -77,8 +78,9 @@ func (w *FASTAWriter) check(record FASTARecord) error {
 		return fmt.Errorf("%w: %v", ErrUnwritableRecord, ErrEmptyHeader)
 	case bytes.IndexByte(record.Header, '\n') >= 0:
 		return fmt.Errorf("%w: line feed in the header", ErrUnwritableRecord)
-	case bytes.IndexByte(record.Sequence, '\n') >= 0:
-		return fmt.Errorf("%w: line feed in the sequence", ErrUnwritableRecord)
+	}
+	if i := indexNumbering(record.Sequence); i >= 0 {
+		return fmt.Errorf("%w: %q at byte %d of the sequence", ErrUnwritableRecord, record.Sequence[i], i)
 	}
 	for line, rest := w.cut(record.Sequence); len(line) > 0; line, rest = w.cut(rest) {
 		if line[0] == '>' || len(bytes.TrimSpace(line)) != len(line) {

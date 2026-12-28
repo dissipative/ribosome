@@ -376,6 +376,17 @@ func TestDocumentedDifferences(t *testing.T) {
 			t.Error("fastx count: no error for an invalid letter")
 		}
 	})
+	t.Run("fastx keeps whitespace and digits in sequence lines", func(t *testing.T) {
+		data := []byte(">a\n1 ACGT ACGT 60\n")
+		bio, err := parseFastxBytes(data)
+		if err != nil || len(bio) != 1 || string(bio[0].Seq) != "1 ACGT ACGT 60" {
+			t.Errorf("fastx: %q, %v", bio, err)
+		}
+		records, err := parseRibosomeBytes(data)
+		if err != nil || len(records) != 1 || records[0].Sequence.String() != "ACGTACGT" {
+			t.Errorf("ribosome: %v, %v", records, err)
+		}
+	})
 }
 
 const inlineFASTA = ">seq1 first record\nATGC\natgn\n>seq2\nGGCC\n"

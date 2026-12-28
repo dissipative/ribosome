@@ -57,6 +57,7 @@ func TestWriteFileErrors(t *testing.T) {
 		{"missing directory", "missing/output.fas", Fasta, record.Record{ID: "a", Sequence: sequence}, os.ErrNotExist},
 		{"unknown format", "output.txt", Format(9), record.Record{ID: "a", Sequence: sequence}, nil},
 		{"nil sequence", "output.fas", Fasta, record.Record{ID: "a"}, nil},
+		{"digit in the sequence", "output.fas", Fasta, record.Record{ID: "a", Sequence: record.NewSequence("1 ACGT")}, ErrUnwritableRecord},
 		{"empty ID", "output.fas", Fasta, record.Record{Sequence: sequence}, ErrUnwritableRecord},
 		{"line feed in the ID", "output.fas", Fasta, record.Record{ID: "a\n>b", Sequence: sequence}, ErrUnwritableRecord},
 	} {

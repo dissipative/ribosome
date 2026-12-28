@@ -46,8 +46,7 @@ func TestFASTAReader(t *testing.T) {
 		{"header without line break", ">a\nAC\n>b", []FASTARecord{fastaRecord(1, "a", "AC"), fastaRecord(3, "b", "")}},
 		{"space after the header symbol", "> a x\nAC\n", []FASTARecord{fastaRecord(1, " a x", "AC")}},
 		{"header symbol in a line", ">a > b\nAC>GT\n", []FASTARecord{fastaRecord(1, "a > b", "AC>GT")}},
-		{"symbols without validation", ">a\nAC1*?\n", []FASTARecord{fastaRecord(1, "a", "AC1*?")}},
-		{"carriage return in a line", ">a\nAC\rGT\n", []FASTARecord{fastaRecord(1, "a", "AC\rGT")}},
+		{"symbols without validation", ">a\nAC*?\n", []FASTARecord{fastaRecord(1, "a", "AC*?")}},
 		{"long lines", ">" + long + "\n" + long + "\n  " + long + "\nAC\n>b\nTT\n", []FASTARecord{fastaRecord(1, long, long+long+"AC"), fastaRecord(5, "b", "TT")}},
 		{"non-ASCII bytes", ">é\nA\xffſ\n", []FASTARecord{fastaRecord(1, "é", "A\xffſ")}},
 	} {
@@ -66,27 +65,82 @@ func TestFASTAReader(t *testing.T) {
 	}
 }
 
-// TestFASTAReaderKeepsNumberedLines fixes the current behavior for whitespace
-// and digits inside a sequence line. The project did not decide this rule yet.
-func TestFASTAReaderKeepsNumberedLines(t *testing.T) {
-	const input = ">a\n 1 ACGT ACGT 60\n61 TT\n"
-	const want = "1 ACGT ACGT 6061 TT"
-
-	got, err := readAll(NewFASTAReader(strings.NewReader(input)))
-	if err != nil {
-		t.Fatal(err)
+// TestFASTAReaderRemovesNumbering checks the rule for ASCII whitespace and
+// digits inside a sequence line, with and without an alphabet.
+func TestFASTAReaderRemovesNumbering(t *testing.T) {
+	const block = `        1 cacacttgac tccactgtgc gagcgcgtgt gtgtgtgtgt tattttttga gaaaagcaaa
+       61 gagagcaagt gagaaccaac accgatgcaa atcattttgt tggctttacg gttagttttt
+`
+	for _, tc := range []struct {
+		name  string
+		lines string
+		want  string
+	}{
+		{"numbers at both ends", "1 ACGT ACGT 60", "ACGTACGT"},
+		{"GenBank block", block, "cacacttgactccactgtgcgagcgcgtgtgtgtgtgtgttattttttgagaaaagcaaa" +
+			"gagagcaagtgagaaccaacaccgatgcaaatcattttgttggctttacggttagttttt"},
+		{"tabs", "1\tACGT\t\tacgt\t8", "ACGTacgt"},
+		{"other whitespace", "AC\vGT\fAC\rGT\r\r\n", "ACGTACGT"},
+		{"only digits", "AC\n1234567890\n12 34\nGT", "ACGT"},
+		{"no symbol", "1 60\n", ""},
+		{"digits between symbols", "A0C1G2T3A4C5G6T7A8C9G", "ACGTACGTACG"},
+		{"gaps", "1 AC-- --GT N 60", "AC----GTN"},
+		{"long line", strings.Repeat("1 ACGTACGTAC ", 10_000), strings.Repeat("ACGTACGTAC", 10_000)},
+		{"long number", "AC" + strings.Repeat("7", 100_000) + "GT", "ACGT"},
+		{"long whitespace", "AC" + strings.Repeat(" ", 100_000) + "GT", "ACGT"},
+	} {
+		for _, alphabet := range []string{"", DNAAlphabet, DNAAlphabet + " 1"} {
+			for source, reader := range sources(">a 1 60\n" + tc.lines + "\n>b\nTT\n") {
+				t.Run(tc.name+"/"+source, func(t *testing.T) {
+					reader.SetAlphabet(alphabet)
+					got, err := readAll(reader)
+					if err != nil || len(got) != 2 {
+						t.Fatalf("%d records, %v", len(got), err)
+					}
+					if string(got[0].Header) != "a 1 60" || string(got[0].Sequence) != tc.want || string(got[1].Sequence) != "TT" {
+						t.Fatalf("%q, want %q", got, tc.want)
+					}
+				})
+			}
+		}
 	}
-	checkRecords(t, got, []FASTARecord{fastaRecord(1, "a", want)})
+}
 
-	records, err := ReadFASTAStream(strings.NewReader(input))
-	if err != nil || len(records) != 1 || records[0].Sequence.String() != want {
-		t.Fatalf("ReadFASTAStream returns %v, %v", records, err)
+// TestFASTAReaderRemovesOnlyNumbering puts each byte value at each position of
+// a line. The reader keeps all bytes except ASCII whitespace and digits.
+func TestFASTAReaderRemovesOnlyNumbering(t *testing.T) {
+	const letters = "ACGTNacgtnRYKMSWryk"
+	for b := 0; b < 256; b++ {
+		if b == '\n' {
+			continue // the end of the line
+		}
+		text := string([]byte{byte(b)})
+		want := text
+		if strings.Contains("\t\v\f\r 0123456789", text) {
+			want = ""
+		}
+		for i := 1; i < len(letters); i++ {
+			got, err := NewFASTAReader(strings.NewReader(">a\n" + letters[:i] + text + letters[i:])).Read()
+			if err != nil || string(got.Sequence) != letters[:i]+want+letters[i:] {
+				t.Fatalf("byte %#x at position %d: %q, %v", b, i, got.Sequence, err)
+			}
+		}
 	}
+}
 
-	validating := NewFASTAReader(strings.NewReader(input))
-	validating.SetAlphabet(DNAAlphabet)
-	if _, err := validating.Read(); !errors.Is(err, ErrInvalidSymbol) {
-		t.Fatalf("the validation returns %v", err)
+// TestFASTAReaderKeepsOtherText fixes two results at the limits of the rule.
+func TestFASTAReaderKeepsOtherText(t *testing.T) {
+	for _, tc := range []struct{ name, line, want string }{
+		{"non-ASCII whitespace", "1 AC\u00a0GT\u2003AC", "AC\u00a0GT\u2003AC"},
+		{"header symbol after a number", "1 >AC", ">AC"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := readAll(NewFASTAReader(strings.NewReader(">a\n" + tc.line + "\n")))
+			if err != nil {
+				t.Fatal(err)
+			}
+			checkRecords(t, got, []FASTARecord{fastaRecord(1, "a", tc.want)})
+		})
 	}
 }
 
@@ -116,7 +170,11 @@ func TestFASTAReaderMalformed(t *testing.T) {
 		{"empty header at the end", ">a\nAC\n>", "", []FASTARecord{fastaRecord(1, "a", "AC")}, ErrEmptyHeader, 3,
 			"fasta: line 3: empty header"},
 		{"invalid symbol", ">a\nAC\n>b x\nACGT\nAC1*?\n>c\nTT\n", DNAAlphabet, []FASTARecord{fastaRecord(1, "a", "AC")}, ErrInvalidSymbol, 5,
-			`fasta: line 5: record "b": invalid symbol at byte 6 of the sequence: '1'`},
+			`fasta: line 5: record "b": invalid symbol at byte 6 of the sequence: '*'`},
+		{"invalid symbol in a numbered line", ">a\n1 ACGT\n5 AC!T 8\n", DNAAlphabet, nil, ErrInvalidSymbol, 3,
+			`fasta: line 3: record "a": invalid symbol at byte 6 of the sequence: '!'`},
+		{"number before the first header", "1 60\n>a\nAC\n", "", nil, ErrMissingHeader, 1,
+			"fasta: line 1: text before the first header"},
 		{"invalid symbol in a long line", ">a\n" + long + "!\n", DNAAlphabet, nil, ErrInvalidSymbol, 2,
 			`fasta: line 2: record "a": invalid symbol at byte 200 of the sequence: '!'`},
 		{"invalid non-ASCII symbol", ">a\naſg\n", DNAAlphabet, nil, ErrInvalidSymbol, 2,
@@ -152,7 +210,7 @@ func TestFASTAReaderAlphabet(t *testing.T) {
 		sequence string
 		valid    bool
 	}{
-		{"no validation", "", "AC1*? ~", true},
+		{"no validation", "", "AC*?~", true},
 		{"DNA", DNAAlphabet, "ACGTRYSWKMBDHVN-acgtryswkmbdhvn", true},
 		{"RNA", RNAAlphabet, "ACGURYSWKMBDHVN-acguryswkmbdhvn", true},
 		{"T in RNA", RNAAlphabet, "ACGT", false},
@@ -391,6 +449,18 @@ func TestReadFASTAStreamMalformed(t *testing.T) {
 		})
 	}
 
+	t.Run("whitespace and digits", func(t *testing.T) {
+		const input = ">a 1\n1 acgt acgt 60\n"
+		legacy, err := legacyReadFASTA(strings.NewReader(input))
+		if err != nil || len(legacy) != 1 || legacy[0] != (legacyRecord{"a 1", "1 acgt acgt 60"}) {
+			t.Fatalf("the old reader returns %q, %v", legacy, err)
+		}
+		records, err := ReadFASTAStream(strings.NewReader(input))
+		if err != nil || len(records) != 1 || records[0].ID != "a 1" || records[0].Sequence.String() != "ACGTACGT" {
+			t.Fatalf("%v, %v", records, err)
+		}
+	})
+
 	t.Run("long line", func(t *testing.T) {
 		input := ">a\n" + strings.Repeat("acgtn", 20_000)
 		if _, err := legacyReadFASTA(strings.NewReader(input)); err == nil {
@@ -407,7 +477,7 @@ func addFASTASeeds(f *testing.F, add func(string)) {
 	f.Helper()
 	for _, seed := range []string{
 		"", inputSimple, inputMultiline, inputComplicated, "ACGT\n>a\nTT\n", ">a\nAC\n>\nGG\n>b\nTT\n",
-		">a\r\nAC\r\n\r\nGT", ">a\nAC1*?\n", ">a\n1 ACGT ACGT 60\n", " >a \n\tAC>GT \n", ">a\n>b\n>c",
+		">a\r\nAC\r\n\r\nGT", ">a\nAC1*?\n", ">a\n1 ACGT ACGT 60\n", ">a\n 1 acgtacgtac gt\t9\n61 -*\rAC\n7\n", ">a\n1 >AC\n2\u00a0GT\n", " >a \n\tAC>GT \n", ">a\n>b\n>c",
 		">a\nA\xc2\n\xa0\n", ">a\nAC\rGT\r\r\n", ">a\n" + strings.Repeat("ACGTN", 20) + "\n" + strings.Repeat("a", 33),
 	} {
 		add(seed)
@@ -446,9 +516,9 @@ func FuzzFASTAReader(f *testing.F) {
 		}
 
 		bases := 0
-		for _, line := range bytes.Split(data, []byte("\n")) {
-			if line = bytes.TrimSpace(line); len(line) > 0 && line[0] != '>' {
-				bases += len(line)
+		for _, line := range strings.Split(string(data), "\n") {
+			if line = strings.TrimSpace(line); line != "" && line[0] != '>' {
+				bases += len(withoutNumbering(line))
 			}
 		}
 		for _, r := range want {
@@ -466,8 +536,8 @@ func FuzzFASTAReader(f *testing.F) {
 			t.Fatalf("%d records, the old reader returns %d", len(records), len(legacy))
 		}
 		for i := range legacy {
-			text := records[i].Sequence.String()
-			if records[i].ID != legacy[i].id || !strings.EqualFold(text, legacy[i].sequence) || len(text) != len(legacy[i].sequence) {
+			text, old := records[i].Sequence.String(), withoutNumbering(legacy[i].sequence)
+			if records[i].ID != legacy[i].id || !strings.EqualFold(text, old) || len(text) != len(old) {
 				t.Fatalf("record %d is %q %q, the old reader returns %q", i, records[i].ID, text, legacy[i])
 			}
 		}
