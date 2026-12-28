@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="546" viewBox="0 0 860 546" role="img" aria-labelledby="title">
+<title id="title">Library: translation speed</title>
+<style>
+.surface{fill:#ffffff}.grid{stroke:#e4e4e4}.axis{stroke:#9c9c9c}
+.first{fill:#257de0}.second{fill:#f47230}
+text{font:12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.title{font-size:16px;font-weight:600}.head{font-weight:600}.muted{fill:#666666}.small{font-size:11px}
+@media (prefers-color-scheme:dark){
+.surface{fill:#191919}.grid{stroke:#383838}.axis{stroke:#757575}
+.first{fill:#338ced}.second{fill:#e76624}
+text{fill:#efefef}.muted{fill:#9c9c9c}
+}
+</style>
+<rect class="surface" width="860" height="546" rx="6"/>
+<text x="24.0" y="36.0" class="title" text-anchor="start">Library: translation speed</text>
+<rect class="first" x="204.0" y="54" width="12" height="12" rx="2"/>
+<text x="222.0" y="64.0" class="" text-anchor="start">Ribosome</text>
+<rect class="second" x="302.0" y="54" width="12" height="12" rx="2"/>
+<text x="320.0" y="64.0" class="" text-anchor="start">bio v0.18.3</text>
+<text x="204.0" y="98.0" class="head" text-anchor="start">Million input bases per second. Longer is better.</text>
+<path class="axis" d="M204.0 142.0v150"/>
+<path class="axis" d="M204.0 320.0v150"/>
+<text x="204.0" y="486.0" class="muted small" text-anchor="middle">0</text>
+<path class="grid" d="M320.8 142.0v150"/>
+<path class="grid" d="M320.8 320.0v150"/>
+<text x="320.8" y="486.0" class="muted small" text-anchor="middle">500</text>
+<path class="grid" d="M437.6 142.0v150"/>
+<path class="grid" d="M437.6 320.0v150"/>
+<text x="437.6" y="486.0" class="muted small" text-anchor="middle">1,000</text>
+<path class="grid" d="M554.4 142.0v150"/>
+<path class="grid" d="M554.4 320.0v150"/>
+<text x="554.4" y="486.0" class="muted small" text-anchor="middle">1,500</text>
+<path class="grid" d="M671.2 142.0v150"/>
+<path class="grid" d="M671.2 320.0v150"/>
+<text x="671.2" y="486.0" class="muted small" text-anchor="middle">2,000</text>
+<path class="grid" d="M788.0 142.0v150"/>
+<path class="grid" d="M788.0 320.0v150"/>
+<text x="788.0" y="486.0" class="muted small" text-anchor="middle">2,500</text>
+<path class="first" d="M204.0 146.0h27.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-27.5z"/>
+<text x="239.5" y="154.5" class="small" text-anchor="start">131</text>
+<path class="second" d="M204.0 157.0h58.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-58.8z"/>
+<text x="270.8" y="165.5" class="small" text-anchor="start">265</text>
+<path class="first" d="M204.0 176.0h424.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-424.8z"/>
+<text x="636.8" y="184.5" class="small" text-anchor="start">1,831</text>
+<path class="second" d="M204.0 187.0h24.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-24.6z"/>
+<text x="236.6" y="195.5" class="small" text-anchor="start">118</text>
+<path class="first" d="M204.0 206.0h508.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-508.1z"/>
+<text x="720.1" y="214.5" class="small" text-anchor="start">2,188</text>
+<path class="second" d="M204.0 217.0h24.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-24.6z"/>
+<text x="236.6" y="225.5" class="small" text-anchor="start">118</text>
+<path class="first" d="M204.0 236.0h21.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-21.9z"/>
+<text x="233.9" y="244.5" class="small" text-anchor="start">107</text>
+<path class="second" d="M204.0 247.0h55.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-55.9z"/>
+<text x="267.9" y="255.5" class="small" text-anchor="start">252</text>
+<path class="first" d="M204.0 266.0h64.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-64.8z"/>
+<text x="276.8" y="274.5" class="small" text-anchor="start">290</text>
+<path class="second" d="M204.0 277.0h21.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-21.0z"/>
+<text x="233.0" y="285.5" class="small" text-anchor="start">103</text>
+<path class="first" d="M204.0 324.0h46.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-46.8z"/>
+<text x="258.8" y="332.5" class="small" text-anchor="start">213</text>
+<path class="second" d="M204.0 335.0h4.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.9z"/>
+<text x="216.9" y="343.5" class="small" text-anchor="start">34</text>
+<path class="first" d="M204.0 354.0h63.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-63.3z"/>
+<text x="275.3" y="362.5" class="small" text-anchor="start">284</text>
+<path class="second" d="M204.0 365.0h1.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-1.1z"/>
+<text x="213.1" y="373.5" class="small" text-anchor="start">18</text>
+<path class="first" d="M204.0 384.0h68.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-68.5z"/>
+<text x="280.5" y="392.5" class="small" text-anchor="start">306</text>
+<path class="second" d="M204.0 395.0h1.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-1.1z"/>
+<text x="213.1" y="403.5" class="small" text-anchor="start">18</text>
+<path class="first" d="M204.0 414.0h14.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-14.4z"/>
+<text x="226.4" y="422.5" class="small" text-anchor="start">75</text>
+<path class="second" d="M204.0 425.0h4.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.3z"/>
+<text x="216.3" y="433.5" class="small" text-anchor="start">31</text>
+<path class="first" d="M204.0 444.0h4.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.5z"/>
+<text x="216.5" y="452.5" class="small" text-anchor="start">32</text>
+<path class="second" d="M204.0 455.0h0.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-0.8z"/>
+<text x="212.8" y="463.5" class="small" text-anchor="start">16</text>
+<text x="24.0" y="136.0" class="muted" text-anchor="start">One frame of RNA. Ribosome compiles its table in each call.</text>
+<text x="24.0" y="160.0" class="" text-anchor="start">100 bases</text>
+<text x="24.0" y="190.0" class="" text-anchor="start">10,000 bases</text>
+<text x="24.0" y="220.0" class="" text-anchor="start">1,000,000 bases</text>
+<text x="24.0" y="250.0" class="" text-anchor="start">100 bases, ambiguous</text>
+<text x="24.0" y="280.0" class="" text-anchor="start">10,000 bases, ambiguous</text>
+<text x="24.0" y="314.0" class="muted" text-anchor="start">Six frames of DNA. Both libraries use a prepared table.</text>
+<text x="24.0" y="338.0" class="" text-anchor="start">100 bases</text>
+<text x="24.0" y="368.0" class="" text-anchor="start">10,000 bases</text>
+<text x="24.0" y="398.0" class="" text-anchor="start">1,000,000 bases</text>
+<text x="24.0" y="428.0" class="" text-anchor="start">100 bases, ambiguous</text>
+<text x="24.0" y="458.0" class="" text-anchor="start">10,000 bases, ambiguous</text>
+<text x="24.0" y="514.0" class="muted small" text-anchor="start">Random sequences. The ambiguous input has 14 equally frequent symbols.</text>
+<text x="24.0" y="530.0" class="muted small" text-anchor="start">Medians of 6 samples. Apple M1 Pro, go1.27.3 darwin/arm64, run 20261228T135325Z.</text>
+</svg>

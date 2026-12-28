@@ -1,0 +1,176 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="666" viewBox="0 0 860 666" role="img" aria-labelledby="title">
+<title id="title">Command: FASTA file to protein FASTA file, one thread</title>
+<style>
+.surface{fill:#ffffff}.grid{stroke:#e4e4e4}.axis{stroke:#9c9c9c}
+.first{fill:#257de0}.second{fill:#f47230}
+text{font:12px -apple-system,"Segoe UI",Helvetica,Arial,sans-serif;fill:#191919}
+.title{font-size:16px;font-weight:600}.head{font-weight:600}.muted{fill:#666666}.small{font-size:11px}
+@media (prefers-color-scheme:dark){
+.surface{fill:#191919}.grid{stroke:#383838}.axis{stroke:#757575}
+.first{fill:#338ced}.second{fill:#e76624}
+text{fill:#efefef}.muted{fill:#9c9c9c}
+}
+</style>
+<rect class="surface" width="860" height="666" rx="6"/>
+<text x="24.0" y="36.0" class="title" text-anchor="start">Command: FASTA file to protein FASTA file, one thread</text>
+<rect class="first" x="204.0" y="54" width="12" height="12" rx="2"/>
+<text x="222.0" y="64.0" class="" text-anchor="start">ribosome translate</text>
+<rect class="second" x="372.0" y="54" width="12" height="12" rx="2"/>
+<text x="390.0" y="64.0" class="" text-anchor="start">seqkit v2.14.0</text>
+<text x="204.0" y="98.0" class="head" text-anchor="start">Million input bases per second. Longer is better.</text>
+<path class="axis" d="M204.0 142.0v210"/>
+<path class="axis" d="M204.0 380.0v210"/>
+<text x="204.0" y="606.0" class="muted small" text-anchor="middle">0</text>
+<path class="grid" d="M289.3 142.0v210"/>
+<path class="grid" d="M289.3 380.0v210"/>
+<text x="289.3" y="606.0" class="muted small" text-anchor="middle">200</text>
+<path class="grid" d="M374.7 142.0v210"/>
+<path class="grid" d="M374.7 380.0v210"/>
+<text x="374.7" y="606.0" class="muted small" text-anchor="middle">400</text>
+<path class="grid" d="M460.0 142.0v210"/>
+<path class="grid" d="M460.0 380.0v210"/>
+<text x="460.0" y="606.0" class="muted small" text-anchor="middle">600</text>
+<path class="first" d="M204.0 146.0h144.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-144.1z"/>
+<text x="356.1" y="154.5" class="small" text-anchor="start">345</text>
+<path class="second" d="M204.0 157.0h31.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-31.7z"/>
+<text x="243.7" y="165.5" class="small" text-anchor="start">81</text>
+<path class="first" d="M204.0 176.0h180.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-180.5z"/>
+<text x="392.5" y="184.5" class="small" text-anchor="start">430</text>
+<path class="second" d="M204.0 187.0h38.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-38.6z"/>
+<text x="250.6" y="195.5" class="small" text-anchor="start">97</text>
+<path class="first" d="M204.0 206.0h169.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-169.0z"/>
+<text x="381.0" y="214.5" class="small" text-anchor="start">403</text>
+<path class="second" d="M204.0 217.0h35.2a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-35.2z"/>
+<text x="247.2" y="225.5" class="small" text-anchor="start">90</text>
+<path class="first" d="M204.0 236.0h241.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-241.7z"/>
+<text x="453.7" y="244.5" class="small" text-anchor="start">573</text>
+<path class="second" d="M204.0 247.0h42.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-42.7z"/>
+<text x="254.7" y="255.5" class="small" text-anchor="start">107</text>
+<path class="first" d="M204.0 266.0h206.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-206.8z"/>
+<text x="418.8" y="274.5" class="small" text-anchor="start">492</text>
+<path class="second" d="M204.0 277.0h41.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-41.4z"/>
+<text x="253.4" y="285.5" class="small" text-anchor="start">104</text>
+<path class="first" d="M204.0 296.0h34.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-34.8z"/>
+<text x="246.8" y="304.5" class="small" text-anchor="start">89</text>
+<path class="second" d="M204.0 307.0h14.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-14.0z"/>
+<text x="226.0" y="315.5" class="small" text-anchor="start">40</text>
+<path class="first" d="M204.0 326.0h121.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-121.6z"/>
+<text x="333.6" y="334.5" class="small" text-anchor="start">292</text>
+<path class="second" d="M204.0 337.0h75.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-75.3z"/>
+<text x="287.3" y="345.5" class="small" text-anchor="start">183</text>
+<path class="first" d="M204.0 384.0h44.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-44.4z"/>
+<text x="256.4" y="392.5" class="small" text-anchor="start">111</text>
+<path class="second" d="M204.0 395.0h3.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-3.5z"/>
+<text x="215.5" y="403.5" class="small" text-anchor="start">15</text>
+<path class="first" d="M204.0 414.0h47.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-47.9z"/>
+<text x="259.9" y="422.5" class="small" text-anchor="start">119</text>
+<path class="second" d="M204.0 425.0h3.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-3.8z"/>
+<text x="215.8" y="433.5" class="small" text-anchor="start">16</text>
+<path class="first" d="M204.0 444.0h58.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-58.6z"/>
+<text x="270.6" y="452.5" class="small" text-anchor="start">144</text>
+<path class="second" d="M204.0 455.0h4.2a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.2z"/>
+<text x="216.2" y="463.5" class="small" text-anchor="start">17</text>
+<path class="first" d="M204.0 474.0h66.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-66.3z"/>
+<text x="278.3" y="482.5" class="small" text-anchor="start">162</text>
+<path class="second" d="M204.0 485.0h4.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.5z"/>
+<text x="216.5" y="493.5" class="small" text-anchor="start">17</text>
+<path class="first" d="M204.0 504.0h62.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-62.5z"/>
+<text x="274.5" y="512.5" class="small" text-anchor="start">154</text>
+<path class="second" d="M204.0 515.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="216.4" y="523.5" class="small" text-anchor="start">17</text>
+<path class="first" d="M204.0 534.0h8.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-8.1z"/>
+<text x="220.1" y="542.5" class="small" text-anchor="start">26</text>
+<path class="second" d="M204.0 545.0h0.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-0.4z"/>
+<text x="212.4" y="553.5" class="small" text-anchor="start">7.9</text>
+<path class="first" d="M204.0 564.0h30.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-30.3z"/>
+<text x="242.3" y="572.5" class="small" text-anchor="start">78</text>
+<path class="second" d="M204.0 575.0h14.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-14.6z"/>
+<text x="226.6" y="583.5" class="small" text-anchor="start">41</text>
+<text x="532.0" y="98.0" class="head" text-anchor="start">Peak memory in MB. Shorter is better.</text>
+<path class="axis" d="M532.0 142.0v210"/>
+<path class="axis" d="M532.0 380.0v210"/>
+<text x="532.0" y="606.0" class="muted small" text-anchor="middle">0</text>
+<path class="grid" d="M617.3 142.0v210"/>
+<path class="grid" d="M617.3 380.0v210"/>
+<text x="617.3" y="606.0" class="muted small" text-anchor="middle">50</text>
+<path class="grid" d="M702.7 142.0v210"/>
+<path class="grid" d="M702.7 380.0v210"/>
+<text x="702.7" y="606.0" class="muted small" text-anchor="middle">100</text>
+<path class="grid" d="M788.0 142.0v210"/>
+<path class="grid" d="M788.0 380.0v210"/>
+<text x="788.0" y="606.0" class="muted small" text-anchor="middle">150</text>
+<path class="first" d="M532.0 146.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="544.4" y="154.5" class="small" text-anchor="start">4.4</text>
+<path class="second" d="M532.0 157.0h39.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-39.3z"/>
+<text x="579.3" y="165.5" class="small" text-anchor="start">25</text>
+<path class="first" d="M532.0 176.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="544.4" y="184.5" class="small" text-anchor="start">4.4</text>
+<path class="second" d="M532.0 187.0h70.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-70.0z"/>
+<text x="610.0" y="195.5" class="small" text-anchor="start">43</text>
+<path class="first" d="M532.0 206.0h17.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.3z"/>
+<text x="557.3" y="214.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 217.0h42.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-42.4z"/>
+<text x="582.4" y="225.5" class="small" text-anchor="start">27</text>
+<path class="first" d="M532.0 236.0h17.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.6z"/>
+<text x="557.6" y="244.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 247.0h59.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-59.6z"/>
+<text x="599.6" y="255.5" class="small" text-anchor="start">37</text>
+<path class="first" d="M532.0 266.0h110.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-110.9z"/>
+<text x="650.9" y="274.5" class="small" text-anchor="start">67</text>
+<path class="second" d="M532.0 277.0h172.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-172.4z"/>
+<text x="712.4" y="285.5" class="small" text-anchor="start">103</text>
+<path class="first" d="M532.0 296.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="544.4" y="304.5" class="small" text-anchor="start">4.4</text>
+<path class="second" d="M532.0 307.0h112.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-112.6z"/>
+<text x="652.6" y="315.5" class="small" text-anchor="start">68</text>
+<path class="first" d="M532.0 326.0h17.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.4z"/>
+<text x="557.4" y="334.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 337.0h42.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-42.9z"/>
+<text x="582.9" y="345.5" class="small" text-anchor="start">27</text>
+<path class="first" d="M532.0 384.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="544.4" y="392.5" class="small" text-anchor="start">4.4</text>
+<path class="second" d="M532.0 395.0h80.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-80.0z"/>
+<text x="620.0" y="403.5" class="small" text-anchor="start">49</text>
+<path class="first" d="M532.0 414.0h4.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.5z"/>
+<text x="544.5" y="422.5" class="small" text-anchor="start">4.4</text>
+<path class="second" d="M532.0 425.0h104.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-104.7z"/>
+<text x="644.7" y="433.5" class="small" text-anchor="start">63</text>
+<path class="first" d="M532.0 444.0h17.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.4z"/>
+<text x="557.4" y="452.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 455.0h67.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-67.1z"/>
+<text x="607.1" y="463.5" class="small" text-anchor="start">41</text>
+<path class="first" d="M532.0 474.0h17.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.6z"/>
+<text x="557.6" y="482.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 485.0h82.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-82.3z"/>
+<text x="622.3" y="493.5" class="small" text-anchor="start">50</text>
+<path class="first" d="M532.0 504.0h110.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-110.9z"/>
+<text x="650.9" y="512.5" class="small" text-anchor="start">67</text>
+<path class="second" d="M532.0 515.0h241.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-241.5z"/>
+<text x="781.5" y="523.5" class="small" text-anchor="start">143</text>
+<path class="first" d="M532.0 534.0h4.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.4z"/>
+<text x="544.4" y="542.5" class="small" text-anchor="start">4.3</text>
+<path class="second" d="M532.0 545.0h103.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-103.5z"/>
+<text x="643.5" y="553.5" class="small" text-anchor="start">62</text>
+<path class="first" d="M532.0 564.0h17.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-17.5z"/>
+<text x="557.5" y="572.5" class="small" text-anchor="start">12</text>
+<path class="second" d="M532.0 575.0h66.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-66.7z"/>
+<text x="606.7" y="583.5" class="small" text-anchor="start">41</text>
+<text x="24.0" y="136.0" class="muted" text-anchor="start">One frame</text>
+<text x="24.0" y="160.0" class="" text-anchor="start">20,000 short records</text>
+<text x="24.0" y="190.0" class="" text-anchor="start">100,000 short records</text>
+<text x="24.0" y="220.0" class="" text-anchor="start">2 long records</text>
+<text x="24.0" y="250.0" class="" text-anchor="start">10 long records</text>
+<text x="24.0" y="280.0" class="" text-anchor="start">1 very long record</text>
+<text x="24.0" y="310.0" class="" text-anchor="start">300,000 very short records</text>
+<text x="24.0" y="340.0" class="" text-anchor="start">2 long records of N</text>
+<text x="24.0" y="374.0" class="muted" text-anchor="start">Six frames</text>
+<text x="24.0" y="398.0" class="" text-anchor="start">20,000 short records</text>
+<text x="24.0" y="428.0" class="" text-anchor="start">100,000 short records</text>
+<text x="24.0" y="458.0" class="" text-anchor="start">2 long records</text>
+<text x="24.0" y="488.0" class="" text-anchor="start">10 long records</text>
+<text x="24.0" y="518.0" class="" text-anchor="start">1 very long record</text>
+<text x="24.0" y="548.0" class="" text-anchor="start">300,000 very short records</text>
+<text x="24.0" y="578.0" class="" text-anchor="start">2 long records of N</text>
+<text x="24.0" y="634.0" class="muted small" text-anchor="start">Bases in each record: very short 9 to 30, short 150 to 450, long 3,000,000, very long 30,000,000. Random ACGT, except the last input.</text>
+<text x="24.0" y="650.0" class="muted small" text-anchor="start">Medians of 5 samples of complete processes with equal output files. Apple M1 Pro, go1.27.3, run 20261228T091724Z.</text>
+</svg>
