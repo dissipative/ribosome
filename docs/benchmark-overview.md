@@ -19,7 +19,7 @@ See [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqk
 
 The run used Go 1.27.3 on an Apple M1 Pro, darwin/arm64, with eight logical CPUs and `GOMAXPROCS=8`.
 Each case has six samples from 2026-12-28, 13:53 UTC. The benchmark interval was 500 ms.
-The measured source is commit `b7e8df2` without a change.
+The measured source is commit `569b51b` without a change.
 The [source evidence](../benchmark/results/20261228T135325Z/source.sha256) identifies the exact measured files.
 
 Six older runs are historical. See [Historical runs](#historical-runs).
@@ -239,7 +239,7 @@ The time includes the process start. Both commands write byte-identical files in
 
 The run used SeqKit v2.14.0 with `bio` v0.15.2, the same Apple M1 Pro, and five samples in alternating order on 2026-12-28, 09:17 UTC.
 Both commands used table 1, 60 amino acids in each line, the frame suffix, and `X` for unknown codons.
-The measured Ribosome source is commit `1680e18` plus the [changes in tracked files](../benchmark/results/seqkit-20261228T091724Z/measured.patch) and the untracked files in the [source evidence](../benchmark/results/seqkit-20261228T091724Z/source.sha256).
+The measured Ribosome source is commit `efa75bd` plus the [changes in tracked files](../benchmark/results/seqkit-20261228T091724Z/measured.patch) and the untracked files in the [source evidence](../benchmark/results/seqkit-20261228T091724Z/source.sha256).
 The [complete summary](../benchmark/results/seqkit-20261228T091724Z/summary.md) gives the minimum, the maximum, and the CPU time. The [raw results](../benchmark/results/seqkit-20261228T091724Z/raw.tsv) contain all samples.
 
 | Input | Content |

@@ -428,7 +428,7 @@ Ribosome also supports the tables 15, 32, and 33, and SeqKit v2.14.0 rejects the
 
 ### Recorded command run
 
-`benchmark/results/seqkit-20261228T091724Z/`: 2026-12-28, 09:17 UTC, commit `1680e18`, measured source dirty.
+`benchmark/results/seqkit-20261228T091724Z/`: 2026-12-28, 09:17 UTC, commit `efa75bd`, measured source dirty.
 The measured source is the commit plus `measured.patch` and the untracked files in `source.sha256`: the new command and its tests, `benchmark/cmd/seqkitcompare`, and the script.
 The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.78 before the run and 2.49 after it.
 All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 34 of the 36 sample sets.
@@ -446,7 +446,7 @@ The highest spread is 26 percent, in the Ribosome samples of `long-small` with o
 
 For each recorded run of the library benchmarks, this list gives the result directory, the date, the commit, and the dirty state:
 
-- Current run, `benchmark/results/20261228T135325Z/`: 2026-12-28, 13:53 UTC, commit `b7e8df2`, measured source not dirty.
+- Current run, `benchmark/results/20261228T135325Z/`: 2026-12-28, 13:53 UTC, commit `569b51b`, measured source not dirty.
   This run compares Ribosome with `bio` v0.18.3. It is the first run with one search for whitespace and digits in each record.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
   It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with no value for `GOFLAGS`.
@@ -455,7 +455,7 @@ For each recorded run of the library benchmarks, this list gives the result dire
   `summary.md` lists the eight cases above 10 percent. Use the median and the range together, not the fastest sample.
   The Ribosome operations with unchanged source are 0.3 to 6.7 percent slower than in the run before. The `bio` cases show the same shift, so the machine was slower.
   All five manifests of the run have equal identity columns. These columns also equal the columns of all historical runs.
-- Historical run, `benchmark/results/20261228T003634Z/`: 2026-12-28, 00:36 UTC, commit `5017e14`, measured source dirty.
+- Historical run, `benchmark/results/20261228T003634Z/`: 2026-12-28, 00:36 UTC, commit `6713c6c`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with the rule for whitespace and digits inside sequence lines.
   Its Ribosome FASTA results are not current.
   The measured source is the commit plus `measured.patch`. No untracked file belongs to it.
@@ -464,7 +464,7 @@ For each recorded run of the library benchmarks, this list gives the result dire
   All 92 cases have 6 samples. The measurement step took 397.978 seconds.
   The ns/op spread is 10 percent or less in 90 cases. The highest spread is 31.8 percent, in both `GCContent/impl=bio` cases with 100 bases.
   All five manifests of the run have equal identity columns. These columns also equal the columns of all older runs.
-- Historical run, `benchmark/results/20261228T000133Z/`: 2026-12-28, 00:01 UTC, commit `4f54b65`, measured source dirty.
+- Historical run, `benchmark/results/20261228T000133Z/`: 2026-12-28, 00:01 UTC, commit `71a9737`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with the record reader and the Ribosome `FASTADiscardOnly` cases.
   Its Ribosome FASTA results are not current.
   The measured source is the commit plus `measured.patch` and eight untracked files in `source.sha256`, all in `pkg/bioio/`:
@@ -474,7 +474,7 @@ For each recorded run of the library benchmarks, this list gives the result dire
   All 92 cases have 6 samples. The measurement step took 405.973 seconds.
   The ns/op spread is 10 percent or less in 91 cases. The highest spread is 32.8 percent, in `GCContent/impl=bio/input=amb-small`.
   All five manifests of the run have equal identity columns. These columns also equal the columns of all older runs.
-- Historical run, `benchmark/results/20261227T233553Z/`: 2026-12-27, 23:35 UTC, commit `575be9c`, measured source dirty.
+- Historical run, `benchmark/results/20261227T233553Z/`: 2026-12-27, 23:35 UTC, commit `5c873fa`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with the byte tables and the six-frame cases.
   Its Ribosome FASTA results are not current.
   The measured source is the commit plus `measured.patch` and five untracked files in `source.sha256`:
@@ -485,7 +485,7 @@ For each recorded run of the library benchmarks, this list gives the result dire
   The ns/op spread is 10 percent or less in 88 cases. The highest spread is 33.3 percent, in `GCContent/impl=bio/input=unamb-small`.
   `summary.md` lists the two cases above 10 percent. Use the median and the range together, not the fastest sample.
   All five manifests of the run have equal identity columns. These columns also equal the columns of all older runs.
-- Historical run, `benchmark/results/20261227T230352Z/`: 2026-12-27, 23:03 UTC, commit `0fbccd6`, measured source dirty.
+- Historical run, `benchmark/results/20261227T230352Z/`: 2026-12-27, 23:03 UTC, commit `51f8280`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with the compiled translation table.
   Its Ribosome results for constructors, complement, reverse complement, and GC content are not current.
   The measured source is the commit plus `measured.patch` and three untracked files in `source.sha256`:
@@ -496,7 +496,7 @@ For each recorded run of the library benchmarks, this list gives the result dire
   The ns/op spread is 10 percent or less in 67 cases. The highest spread is 38.7 percent, in `NewRNA/impl=ribosome/input=unamb-large`.
   `summary.md` lists the 13 cases above 10 percent. Use the median and the range together, not the fastest sample.
   All five manifests of the run have equal identity columns. These columns also equal the columns of both older runs.
-- Historical run, `benchmark/results/20261227T223304Z/`: 2026-12-27, 22:33 UTC, commit `28f3b3e`, measured source dirty.
+- Historical run, `benchmark/results/20261227T223304Z/`: 2026-12-27, 22:33 UTC, commit `b218f73`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3 before the compiled translation table. Its Ribosome `Translate` results are not current.
   The measured source is the commit plus `measured.patch` and the untracked files `benchmark/go.mod` and `benchmark/go.sum` in `source.sha256`.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
@@ -520,3 +520,19 @@ The six runs of 2026-12-27 and 2026-12-28 have the same environment, inputs, and
 In time order, each run after the first has one change of the Ribosome source: the translation, the other sequence operations, the FASTA input, the rule for numbered lines, and the search for whitespace and digits.
 Do not attribute a difference between the 2026-10-11 run and a later run to `bio` alone.
 The Go version, the `bio` dependencies, and the benchmark module also changed.
+
+### Commit hashes of the recorded runs
+
+On 2026-12-28, all commits received one author name and one author address. The files and the dates of the commits did not change, but each commit has a new hash.
+The result files are evidence, so they keep the old hashes. This document uses the new hashes:
+
+| Result directory | Hash in `environment.txt` | Hash in the current history |
+| --- | --- | --- |
+| `20261011T001502Z` | `08e245d` | Not in the history. `measured.patch` and `source.sha256` identify the source. |
+| `20261227T223304Z` | `28f3b3e` | `b218f73` |
+| `20261227T230352Z` | `0fbccd6` | `51f8280` |
+| `20261227T233553Z` | `575be9c` | `5c873fa` |
+| `20261228T000133Z` | `4f54b65` | `71a9737` |
+| `20261228T003634Z` | `5017e14` | `6713c6c` |
+| `20261228T135325Z` | `b7e8df2` | `569b51b` |
+| `seqkit-20261228T091724Z` | `1680e18` | `efa75bd` |
