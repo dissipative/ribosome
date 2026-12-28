@@ -98,7 +98,7 @@ func TestFASTAReaderRemovesNumbering(t *testing.T) {
 						t.Fatalf("%d records, %v", len(got), err)
 					}
 					if string(got[0].Header) != "a 1 60" || string(got[0].Sequence) != tc.want || string(got[1].Sequence) != "TT" {
-						t.Fatalf("%q, want %q", got, tc.want)
+						t.Fatalf("header %q, sequences %q and %q, want %q", got[0].Header, got[0].Sequence, got[1].Sequence, tc.want)
 					}
 				})
 			}

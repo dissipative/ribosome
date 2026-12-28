@@ -1,6 +1,6 @@
 module github.com/dissipative/ribosome/benchmark
 
-go 1.25.5
+go 1.27.0
 
 require (
 	github.com/dissipative/ribosome v0.0.0

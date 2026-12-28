@@ -1,6 +1,6 @@
 module github.com/dissipative/ribosome
 
-go 1.20
+go 1.27.0
 
 require (
 	github.com/jessevdk/go-flags v1.5.0
