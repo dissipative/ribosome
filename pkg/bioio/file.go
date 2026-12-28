@@ -14,6 +14,12 @@ const (
 	Genbank
 )
 
+// ReadFile reads all records of a file and keeps them in memory.
+// An error returns no records.
+//
+// Genbank support is partial. ReadFile reads the ID, the version, the organism,
+// the taxonomy, the description, and the sequence. It ignores all other fields,
+// such as features and references.
 func ReadFile(filename string, format Format) ([]record.Record, error) {
 	file, err := os.Open(filename)
 	if err != nil {
@@ -32,6 +38,7 @@ func ReadFile(filename string, format Format) ([]record.Record, error) {
 }
 
 // WriteFile creates or truncates a file and writes all records to it.
+// For Genbank, it writes only the ID, the description, and the sequence.
 // It returns the first write error, or the error of the file close.
 // After an error, the content of the file is not complete.
 func WriteFile(filename string, format Format, sequences []record.Record) error {

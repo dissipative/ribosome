@@ -1,7 +1,5 @@
 package sequence
 
-import "strings"
-
 type DNASequence string
 
 // NewDNASequence validates input and returns it in uppercase.
@@ -45,14 +43,9 @@ func (d DNASequence) ReverseComplement() DNASequence {
 	return DNASequence(mapBytesReversed(string(d), &complementTable))
 }
 
+// Transcribe returns the RNA of the coding strand d: it replaces T with U.
+// It returns uppercase symbols and replaces each unknown byte with a gap, so
+// the length does not change.
 func (d DNASequence) Transcribe() RNASequence {
-	rna := []byte(strings.ToUpper(string(d)))
-	for i, base := range rna {
-		if base == 'T' {
-			rna[i] = 'U'
-		} else if !strings.ContainsRune("ACGRYSWKMBDHVN-", rune(base)) {
-			rna[i] = '-'
-		}
-	}
-	return RNASequence(rna)
+	return RNASequence(mapBytes(string(d), &dnaForward))
 }

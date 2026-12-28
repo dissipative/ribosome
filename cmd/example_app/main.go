@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"os"
-	"sort"
 	"strings"
 
 	"github.com/dissipative/ribosome/pkg/bioio"
@@ -96,7 +95,7 @@ func printSequenceInfo(i int, seq record.Record, codonTable sequence.CodonTable)
 	// Read the coding strand in the 5-prime to 3-prime direction.
 	rna := dna.Transcribe()
 
-	// Find ORFs with length > 900 bases
+	// Find ORFs with a length of 900 bases or more
 	orfs, err := rna.FindORFs(300, &codonTable)
 	if err != nil {
 		return fmt.Errorf("error finding ORFs: %v", err)
@@ -107,16 +106,19 @@ func printSequenceInfo(i int, seq record.Record, codonTable sequence.CodonTable)
 	gcContent := sequence.GCContent(rna)
 	fmt.Printf("  GC content: %.2f\n", gcContent)
 
-	// Find the longest protein and print
-	if orfs == nil {
+	// Find the longest protein and print it. For equal lengths, use the first ORF.
+	if len(orfs) == 0 {
 		return nil
 	}
-	sort.Slice(orfs, func(i, j int) bool {
-		return len(orfs[i].ProteinSeq) < len(orfs[j].ProteinSeq)
-	})
-	fmt.Printf("  Longest protein length: %d bases / %d amino acids\n", orfs[0].End-orfs[0].Start, len(orfs[0].ProteinSeq))
-	fmt.Printf("  Longest protein frame: %d\n", orfs[0].Frame)
-	fmt.Printf("  Longest protein sequence: %s\n", orfs[0].ProteinSeq)
+	longest := orfs[0]
+	for _, orf := range orfs[1:] {
+		if orf.Codons > longest.Codons {
+			longest = orf
+		}
+	}
+	fmt.Printf("  Longest protein length: %d bases / %d amino acids\n", longest.End-longest.Start, len(longest.ProteinSeq))
+	fmt.Printf("  Longest protein frame: %d\n", longest.Frame)
+	fmt.Printf("  Longest protein sequence: %s\n", longest.ProteinSeq)
 
 	return nil
 }

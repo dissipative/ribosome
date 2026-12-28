@@ -45,30 +45,26 @@ func main() {
 	scanner := bufio.NewScanner(resp)
 	tables, err := parser.ParsePRTCodonTables(scanner)
 	if err != nil {
-		fmt.Printf("error parsing gc.prt: %v\n", err)
-		return
+		log.Fatalf("error parsing gc.prt: %v\n", err)
 	}
 
 	// Generate Go code for the codon tables
 	var buf bytes.Buffer
 	err = generateCode(&buf, tables)
 	if err != nil {
-		fmt.Printf("error generating Go code: %v\n", err)
-		return
+		log.Fatalf("error generating Go code: %v\n", err)
 	}
 
 	// Format the generated Go code
 	formatted, err := format.Source(buf.Bytes())
 	if err != nil {
-		fmt.Printf("error formatting Go code: %v\n", err)
-		return
+		log.Fatalf("error formatting Go code: %v\n", err)
 	}
 
 	// Write the generated code to the tables.go file
 	err = os.WriteFile(outputFile, formatted, 0o644)
 	if err != nil {
-		fmt.Printf("error writing to %s: %v\n", outputFile, err)
-		return
+		log.Fatalf("error writing to %s: %v\n", outputFile, err)
 	}
 
 	fmt.Printf("Generated %s\n", outputFile)

@@ -16,8 +16,10 @@ This library was written just for fun and as proof of concept.
 - Translation of RNA to Protein
 - `ribosome translate`, a command that translates FASTA files to protein FASTA
 - Genetic code translation tables with custom codon usage modification
-- ORF finding
+- ORF finding in the three forward frames, for one sequence or for many records at the same time
 - GC-content calculation
+- FASTA input and output, one record at a time
+- Partial GenBank input and output: ID, definition, version, organism, taxonomy, and sequence, without features and references
 
 ## Installation
 
@@ -91,7 +93,8 @@ MF*
 
 `dna.ReverseComplement()` returns the opposite strand in the 5-prime to 3-prime direction.
 `sequence.GCContent(dna)` returns a fraction from zero to one.
-`rna.FindORFs(1, &table)` returns complete start-to-stop ORFs.
+`rna.FindORFs(1, &table)` returns complete start-to-stop ORFs, with nested ORFs included.
+`sets.NewRNASet(records).FindORFs(1, &table)` searches many records concurrently and returns one result for each record, in record order.
 
 ## Custom codon tables
 
@@ -107,6 +110,7 @@ err = table.ModifyCodonUsage(map[string]sequence.AminoAcid{
 
 The [v0.1 contract](docs/v0.1-contract.md) states implemented behavior, compatibility changes, and limits.
 `bioio.FASTAReader` returns one FASTA record at a time. `bioio.ReadFile` and `bioio.ReadFASTAStream` keep all records in memory.
+GenBank support is partial. The contract lists the [supported and unsupported fields](docs/v0.1-contract.md#genbank-input-and-output).
 
 ## Documentation
 

@@ -1,11 +1,13 @@
 package sets
 
 import (
-	"context"
 	"errors"
-	"github.com/dissipative/ribosome/pkg/bioio/record"
+	"fmt"
+	"runtime"
 	"sync"
+	"sync/atomic"
 
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
@@ -33,12 +35,23 @@ func NewRNASet(sequences []record.Record) *Set {
 	}
 }
 
-type ORFs struct {
-	sync.Mutex
-	mapped map[string][]sequence.ORF // record ID -> []ORF
+// RecordORFs holds the ORFs of one record.
+type RecordORFs struct {
+	ID   string         // ID of the record. Records of one set can have equal IDs.
+	ORFs []sequence.ORF // In the order of sequence.RNASequence.FindORFs. It is nil for a record without ORFs.
 }
 
-func (s *Set) FindORFs(minCodons int, codonTable *sequence.CodonTable) (*ORFs, error) {
+// FindORFs finds the ORFs of each record. Result i belongs to record i of the
+// set, so the order does not depend on the IDs or on the concurrent search.
+//
+// The number of concurrent searches is at most runtime.GOMAXPROCS(0).
+// An invalid record stops the search. FindORFs then returns no results and the
+// error of the first invalid record in the set, with its number and its ID.
+func (s *Set) FindORFs(minCodons int, codonTable *sequence.CodonTable) ([]RecordORFs, error) {
+	return s.findORFs(minCodons, codonTable, runtime.GOMAXPROCS(0))
+}
+
+func (s *Set) findORFs(minCodons int, codonTable *sequence.CodonTable, workers int) ([]RecordORFs, error) {
 	if codonTable == nil {
 		return nil, sequence.ErrNilCodonTable
 	}
@@ -46,45 +59,52 @@ func (s *Set) FindORFs(minCodons int, codonTable *sequence.CodonTable) (*ORFs, e
 		return nil, errors.New("transcribe records to RNA first")
 	}
 
-	var orfs ORFs
-	orfs.mapped = make(map[string][]sequence.ORF)
-
-	ctx, cancel := context.WithCancelCause(context.Background())
-	defer cancel(nil)
+	// Each worker writes only the entries of its own records, so the slices
+	// need no lock.
+	results := make([]RecordORFs, len(s.records))
+	errs := make([]error, len(s.records))
+	var next atomic.Int64
+	var failed atomic.Bool
 
 	var wg sync.WaitGroup
-	wg.Add(len(s.records))
-
-	for _, rec := range s.records {
-		go func(rec record.Record) {
+	wg.Add(workers)
+	for w := 0; w < workers; w++ {
+		go func() {
 			defer wg.Done()
-
-			select {
-			case <-ctx.Done():
-				return // if context is done, return immediately
-			default:
-				rna, err := sequence.NewRNASequence(rec.Sequence.String())
-				if err != nil {
-					cancel(err)
+			// A worker always completes the record that it took. All records
+			// before a failed record therefore have a result or an error.
+			for !failed.Load() {
+				i := int(next.Add(1)) - 1
+				if i >= len(s.records) {
 					return
 				}
-
-				orfs.Lock()
-				orfs.mapped[rec.ID], err = rna.FindORFs(minCodons, codonTable)
-				orfs.Unlock()
-
+				orfs, err := findRecordORFs(s.records[i], minCodons, codonTable)
 				if err != nil {
-					cancel(err)
+					errs[i] = err
+					failed.Store(true)
+					return
 				}
+				results[i] = RecordORFs{ID: s.records[i].ID, ORFs: orfs}
 			}
-		}(rec)
+		}()
 	}
-
 	wg.Wait()
 
-	if ctx.Err() != nil {
-		return nil, context.Cause(ctx)
+	for i, err := range errs {
+		if err != nil {
+			return nil, fmt.Errorf("record %d (%q): %w", i+1, s.records[i].ID, err)
+		}
 	}
+	return results, nil
+}
 
-	return &orfs, nil
+func findRecordORFs(rec record.Record, minCodons int, codonTable *sequence.CodonTable) ([]sequence.ORF, error) {
+	if rec.Sequence == nil {
+		return nil, errors.New("no sequence")
+	}
+	rna, err := sequence.NewRNASequence(rec.Sequence.String())
+	if err != nil {
+		return nil, err
+	}
+	return rna.FindORFs(minCodons, codonTable)
 }

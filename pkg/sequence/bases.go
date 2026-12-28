@@ -4,7 +4,7 @@ type Nucleotide byte
 
 type AminoAcid byte
 
-// AmbiguousAminoAcidsMap is used for fast resolving ambiguous nucleotides to standard ones
+// AmbiguousAminoAcidsMap is used for fast resolving ambiguous amino acids to standard ones
 // Reference:
 // - https://www.dnabaser.com/articles/IUPAC%20ambiguity%20codes.html
 // - https://iupac.qmul.ac.uk/AminoAcid/A2021.html#AA21

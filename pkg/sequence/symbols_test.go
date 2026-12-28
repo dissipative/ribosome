@@ -25,6 +25,9 @@ func checkStrands(t *testing.T, input string) {
 	if got, want := string(DNASequence(input).ReverseComplement()), referenceReverseComplement(input); got != want {
 		t.Fatalf("ReverseComplement of %q: got %q, want %q", input, got, want)
 	}
+	if got, want := string(DNASequence(input).Transcribe()), referenceTranscribe(input); got != want {
+		t.Fatalf("Transcribe of %q: got %q, want %q", input, got, want)
+	}
 }
 
 // TestStrandsMatchReference covers all bytes and the internal buffer of 512 bytes.
@@ -186,6 +189,7 @@ func TestStringOperationAllocations(t *testing.T) {
 		}{
 			{"Complement", 1, func() { DNASequence(upper).Complement() }},
 			{"ReverseComplement", 1, func() { DNASequence(upper).ReverseComplement() }},
+			{"Transcribe", 1, func() { DNASequence(upper).Transcribe() }},
 			{"GCContent", 0, func() { GCContent(operand) }},
 			{"NewDNASequence, uppercase", 0, func() { _, _ = NewDNASequence(upper) }},
 			{"NewRNASequence, uppercase", 0, func() { _, _ = NewRNASequence(upper) }},

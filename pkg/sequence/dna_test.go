@@ -98,6 +98,26 @@ func TestDNASequence_Transcribe(t *testing.T) {
 			dnaSeq:      "ATGCGAAX",
 			expectedRNA: "AUGCGAA-",
 		},
+		{
+			name:        "RNA_base",
+			dnaSeq:      "AUG",
+			expectedRNA: "A-G",
+		},
+		{
+			name:        "invalid_UTF-8",
+			dnaSeq:      "A\xffT",
+			expectedRNA: "A-U",
+		},
+		{
+			name:        "character_with_an_ASCII_uppercase_form",
+			dnaSeq:      "A\u017fT",
+			expectedRNA: "A--U",
+		},
+		{
+			name:        "character_with_a_longer_uppercase_form",
+			dnaSeq:      "A\u0250T",
+			expectedRNA: "A--U",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

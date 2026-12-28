@@ -1,12 +1,15 @@
 package bioio
 
 import (
+	"bytes"
 	"errors"
-	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"reflect"
 	"strings"
 	"testing"
+	"testing/iotest"
+
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 )
 
 var genbankFileDNA = `LOCUS       TEST123                20 bp    DNA     linear   UNA 01-JAN-1980
@@ -74,19 +77,15 @@ ORIGIN
 //`
 
 func TestReadGenbank(t *testing.T) {
-	var emptySeqs []record.Record
-
-	emptyGenbankFile := ""
-
 	testCases := []struct {
 		name          string
-		input         io.Reader
+		input         string
 		expectedSeq   []record.Record
-		expectedError error
+		expectedError string
 	}{
 		{
 			name:  "dna-sequences",
-			input: strings.NewReader(genbankFileDNA),
+			input: genbankFileDNA,
 			expectedSeq: []record.Record{
 				{
 					ID:          "TEST123",
@@ -105,11 +104,10 @@ func TestReadGenbank(t *testing.T) {
 					Sequence:    record.NewSequence("accagtatgactgcgctgcgaccgtgcagggtctcgtattgtcattagaaaatctcacatattcatttttcatttacaaataaaaatagccagcacgcagcctacaaattagcagcgcac"),
 				},
 			},
-			expectedError: nil,
 		},
 		{
 			name:  "protein-sequence",
-			input: strings.NewReader(genbankFileProtein),
+			input: genbankFileProtein,
 			expectedSeq: []record.Record{
 				{
 					ID:          "TESTPROT",
@@ -120,38 +118,182 @@ func TestReadGenbank(t *testing.T) {
 					Sequence:    record.NewSequence("MVMGRTPRTR"),
 				},
 			},
-			expectedError: nil,
 		},
 		{
-			name:          "empty-file",
-			input:         strings.NewReader(emptyGenbankFile),
-			expectedSeq:   emptySeqs,
-			expectedError: nil,
+			name: "empty-file",
 		},
 		{
 			name:          "invalid-genbank-file-1",
-			input:         strings.NewReader(genbankInvalid1),
-			expectedSeq:   nil,
-			expectedError: errors.New("empty LOCUS field"),
+			input:         genbankInvalid1,
+			expectedError: "genbank: line 1: DEFINITION outside a record",
 		},
 		{
 			name:          "invalid-genbank-file-2",
-			input:         strings.NewReader(genbankInvalid2),
-			expectedSeq:   nil,
-			expectedError: errors.New("empty ORIGIN field"),
+			input:         genbankInvalid2,
+			expectedError: `genbank: line 11: record "TESTPROT": no sequence`,
 		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			seqs, err := readGenbank(tc.input)
-			if tc.expectedError != nil && err.Error() != tc.expectedError.Error() {
-				t.Errorf("Expected error '%v', got '%v'", tc.expectedError, err)
-			}
-
-			if !reflect.DeepEqual(seqs, tc.expectedSeq) {
-				t.Errorf("Expected sequences '%v', got '%v'", tc.expectedSeq, seqs)
-			}
+			checkGenbank(t, tc.input, tc.expectedSeq, tc.expectedError)
 		})
 	}
+}
+
+// checkGenbank reads the input with different sizes of the Read calls.
+func checkGenbank(t *testing.T, input string, want []record.Record, wantError string) {
+	t.Helper()
+	for name, reader := range map[string]io.Reader{
+		"complete input":   strings.NewReader(input),
+		"half reads":       iotest.HalfReader(strings.NewReader(input)),
+		"data with io.EOF": iotest.DataErrReader(strings.NewReader(input)),
+	} {
+		got, err := readGenbank(reader)
+		if text := errorText(err); text != wantError {
+			t.Errorf("%s: error %q, want %q", name, text, wantError)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: records %+v, want %+v", name, got, want)
+		}
+	}
+}
+
+func errorText(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}
+
+// TestReadGenbankFields holds one short record for each rule of the fields.
+func TestReadGenbankFields(t *testing.T) {
+	const origin = "ORIGIN\n        1 acgt\n//\n"
+	acgt := record.NewSequence("ACGT")
+	long := strings.Repeat("x", 100_000)
+
+	for _, tc := range []struct {
+		name  string
+		input string
+		want  record.Record
+	}{
+		{"VERSION after the taxonomy",
+			"LOCUS       AB1\n  ORGANISM  Homo sapiens\n            Eukaryota; Metazoa.\nVERSION     AB1.7\n" + origin,
+			record.Record{ID: "AB1", Version: 7, Organism: "Homo sapiens", Taxonomy: "Eukaryota; Metazoa.", Sequence: acgt}},
+		{"ORIGIN after the taxonomy",
+			"LOCUS       AB1\n  ORGANISM  Homo sapiens\n            Eukaryota; Metazoa.\n" + origin,
+			record.Record{ID: "AB1", Organism: "Homo sapiens", Taxonomy: "Eukaryota; Metazoa.", Sequence: acgt}},
+		{"DEFINITION after an organism without a taxonomy",
+			"LOCUS       AB1\n  ORGANISM  Homo sapiens\nDEFINITION  text\n" + origin,
+			record.Record{ID: "AB1", Organism: "Homo sapiens", Description: "text", Sequence: acgt}},
+		{"supported fields without a field between them",
+			"LOCUS       AB1\nDEFINITION  text\n  ORGANISM  Homo sapiens\n            Eukaryota.\nVERSION     AB1.7\n            not a taxonomy\n" + origin,
+			record.Record{ID: "AB1", Version: 7, Organism: "Homo sapiens", Taxonomy: "Eukaryota.", Description: "text", Sequence: acgt}},
+		{"DEFINITION with three lines",
+			"LOCUS       AB1\nDEFINITION  Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p\n" +
+				"            (AXL2) and Rev7p (REV7) genes,\n            complete cds.\nACCESSION   AB1\n" + origin,
+			record.Record{ID: "AB1", Description: "Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p (AXL2) and Rev7p (REV7) genes, complete cds.", Sequence: acgt}},
+		{"DEFINITION that starts on the second line",
+			"LOCUS       AB1\nDEFINITION\n            text\n" + origin,
+			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
+		{"taxonomy with two lines",
+			"LOCUS       AB1\n  ORGANISM  Homo sapiens\n            Eukaryota; Metazoa;\n            Chordata.\nREFERENCE   1\n  AUTHORS   A,B.\n" + origin,
+			record.Record{ID: "AB1", Organism: "Homo sapiens", Taxonomy: "Eukaryota; Metazoa; Chordata.", Sequence: acgt}},
+		{"keywords in the text of other fields",
+			"LOCUS       AB1\nDEFINITION  text\n            VERSION X.9\nCOMMENT     text\n            ORIGIN of the text\n            DEFINITION\n            LOCUS\n" + origin,
+			record.Record{ID: "AB1", Description: "text VERSION X.9", Sequence: acgt}},
+		{"lines of unsupported fields",
+			"LOCUS       AB1\nDEFINITION  text\nKEYWORDS    a; b;\n            c.\nSOURCE      yeast\n            bread\nFEATURES             Location/Qualifiers\n     CDS             1..4\n                     /gene=\"x\"\n" + origin,
+			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
+		{"VERSION without a number", "LOCUS       AB1\nVERSION     AB1\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"VERSION without a value", "LOCUS       AB1\nVERSION\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"VERSION with a placeholder", "LOCUS       AB1\nVERSION     .\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"CRLF and blank lines",
+			"\r\nLOCUS       AB1\r\nDEFINITION  first\r\n            second\r\n\r\nORIGIN\r\n        1 ac gt\r\n//\r\n\r\n",
+			record.Record{ID: "AB1", Description: "first second", Sequence: acgt}},
+		{"text before the first record",
+			"GBBCT1.SEQ          Genetic Sequence Data Bank\n                         October 15 2026\n\nLOCUS       AB1\n" + origin,
+			record.Record{ID: "AB1", Sequence: acgt}},
+		{"end line without a line break",
+			"LOCUS       AB1\nORIGIN      1 bp upstream of EcoRI site\n        1 acgt\n//",
+			record.Record{ID: "AB1", Sequence: acgt}},
+		{"gap and stop symbols", "LOCUS       AB1\nORIGIN\n        1 mf-*\n//\n", record.Record{ID: "AB1", Sequence: record.NewSequence("MF-*")}},
+		{"long lines",
+			"LOCUS       AB1\nCOMMENT     " + long + "\nDEFINITION  " + long + "\n            " + long + "\nORIGIN\n        1 " + long + "\n//\n",
+			record.Record{ID: "AB1", Description: long + " " + long, Sequence: record.NewSequence(long)}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkGenbank(t, tc.input, []record.Record{tc.want}, "")
+		})
+	}
+}
+
+func TestReadGenbankMalformed(t *testing.T) {
+	const valid = "LOCUS       AB1\nORIGIN\n        1 acgt\n//\n" // four lines
+	for _, tc := range []struct{ name, input, want string }{
+		{"only LOCUS", "LOCUS", "genbank: line 1: LOCUS without a name"},
+		{"only LOCUS in the second record", valid + "\nLOCUS       \nORIGIN\n", "genbank: line 6: LOCUS without a name"},
+		{"no LOCUS", ">a\nACGT\n", "genbank: line 2: no LOCUS line in the input"},
+		{"VERSION before LOCUS", "\nVERSION     AB1.1\n" + valid, "genbank: line 2: VERSION outside a record"},
+		{"ORGANISM after the end line", valid + "  ORGANISM  Homo sapiens\n", "genbank: line 5: ORGANISM outside a record"},
+		{"ORIGIN after the end line", valid + "ORIGIN\n        1 acgt\n//\n", "genbank: line 5: ORIGIN outside a record"},
+		{"version that is not a number", "LOCUS       AB1\nVERSION     AB1.x\n",
+			`genbank: line 2: record "AB1": invalid version number: strconv.Atoi: parsing "x": invalid syntax`},
+		{"no ORIGIN in the first record", "LOCUS       AB1\n//\n" + valid, `genbank: line 2: record "AB1": no sequence`},
+		{"empty ORIGIN in the first record", "LOCUS       AB1\nORIGIN\n        1\n//\n" + valid, `genbank: line 4: record "AB1": no sequence`},
+		{"LOCUS after the sequence", "LOCUS       AB1\nORIGIN\n        1 acgt\n" + valid, `genbank: line 4: record "AB1": LOCUS before the end line "//"`},
+		{"LOCUS after LOCUS", "LOCUS       AB1\n" + valid, `genbank: line 2: record "AB1": LOCUS before the end line "//"`},
+		{"end of the input in the sequence", "LOCUS       AB1\nORIGIN\n        1 acgt\n", `genbank: line 3: record "AB1": no end line "//"`},
+		{"end of the input in the fields", valid + "LOCUS       AB2\nDEFINITION  te", `genbank: line 6: record "AB2": no end line "//"`},
+		{"symbol in the sequence", "LOCUS       AB1\nORIGIN\n        1 acgt\n        5 ac?t\n//\n", `genbank: line 4: record "AB1": invalid symbol in the sequence: '?'`},
+		{"character in the sequence", "LOCUS       AB1\nORIGIN\n        1 ac\u017fgt\n//\n", `genbank: line 3: record "AB1": invalid symbol in the sequence: '\u017f'`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			checkGenbank(t, tc.input, nil, tc.want)
+		})
+	}
+}
+
+func TestReadGenbankSourceError(t *testing.T) {
+	cause := errors.New("source failure")
+	source := io.MultiReader(strings.NewReader(genbankFileDNA+"\nLOCUS       AB1"), iotest.ErrReader(cause))
+	if records, err := readGenbank(source); records != nil || err != cause {
+		t.Fatalf("%d records, error %v", len(records), err)
+	}
+}
+
+// FuzzReadGenbank checks that malformed input gives an error with a line
+// number, and that the reader returns the fields of writeGenbank unchanged.
+func FuzzReadGenbank(f *testing.F) {
+	for _, s := range []string{
+		genbankFileDNA, genbankFileProtein, genbankInvalid1, genbankInvalid2, "", "LOCUS", "LOCUS A\nVERSION\n",
+		"LOCUS A\nDEFINITION  a\n            b  c\n  ORGANISM  x\n  y\nORIGIN\n1 ac-*\n//", "//\nLOCUS A\nORIGIN\nLOCUS B",
+	} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, input string) {
+		records, err := readGenbank(strings.NewReader(input))
+		if err != nil {
+			if records != nil || !strings.HasPrefix(err.Error(), "genbank: line ") {
+				t.Fatalf("%d records, error %v", len(records), err)
+			}
+			return
+		}
+
+		var want []record.Record
+		for _, r := range records {
+			if r.ID == "" || r.Sequence == nil || r.Sequence.String() == "" {
+				t.Fatalf("incomplete record: %+v", r)
+			}
+			want = append(want, record.Record{ID: r.ID, Description: r.Description, Sequence: r.Sequence})
+		}
+		var output bytes.Buffer
+		if err := writeGenbank(&output, records); err != nil {
+			t.Fatal(err)
+		}
+		again, err := readGenbank(&output)
+		if err != nil || !reflect.DeepEqual(again, want) {
+			t.Fatalf("after a write and read cycle: %+v, %v; want %+v", again, err, want)
+		}
+	})
 }

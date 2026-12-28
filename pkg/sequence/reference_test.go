@@ -66,6 +66,8 @@ func referenceTranslate(r RNASequence, c *CodonTable) (ProteinSequence, error) {
 	return ProteinSequence(protein), nil
 }
 
+// referenceORFs is the scan of FindORFs before the linear scan. It reads the
+// codons from each start to the next stop, so its time can be quadratic.
 func referenceORFs(r RNASequence, minCodons int, c *CodonTable) ([]ORF, error) {
 	if c == nil {
 		return nil, ErrNilCodonTable
@@ -138,6 +140,25 @@ func referenceReverseComplement(dna string) string {
 		out[i] = complement[len(out)-1-i]
 	}
 	return string(out)
+}
+
+// referenceTranscribe applies the contract to each byte. It does not decode
+// characters, as the scan before the byte tables did.
+func referenceTranscribe(dna string) string {
+	rna := make([]byte, len(dna))
+	for i := range rna {
+		switch b := dna[i]; {
+		case b == 'T' || b == 't':
+			rna[i] = 'U'
+		case strings.IndexByte("ACGRYSWKMBDHVN-", b) >= 0:
+			rna[i] = b
+		case strings.IndexByte("acgryswkmbdhvn", b) >= 0:
+			rna[i] = b - 'a' + 'A'
+		default:
+			rna[i] = '-'
+		}
+	}
+	return string(rna)
 }
 
 func referenceGC(s string) int {
