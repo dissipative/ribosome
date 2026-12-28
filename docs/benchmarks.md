@@ -428,12 +428,15 @@ Ribosome also supports the tables 15, 32, and 33, and SeqKit v2.14.0 rejects the
 
 ### Recorded command runs
 
-Current run, `benchmark/results/seqkit-20261228T163300Z/`: 2026-12-28, 16:33 UTC, commit `ed99d9a`, measured source not dirty.
-The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.78 before the run and 2.05 after it.
-All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 34 of the 36 sample sets.
-The highest spread is 27 percent, in the Ribosome samples of `long-small` with one frame, which are between 13 and 17 ms.
+Current run, `benchmark/results/seqkit-20261228T165833Z/`: 2026-12-28, 16:58 UTC, commit `4999878`, measured source not dirty.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.35 before the run and 3.14 after it.
+All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 35 of the 36 sample sets.
+The highest spread is 27 percent, in the Ribosome samples of `only-n` with six frames, which are between 78 and 99 ms.
 
-A run three minutes earlier, with the same binaries, is not recorded. Other programs used the machine during that run.
+Historical run, `benchmark/results/seqkit-20261228T163300Z/`: 2026-12-28, 16:33 UTC, commit `ed99d9a`, measured source not dirty.
+The command had the name `ribosome` in this run and in all older runs, and its source was in `cmd/ribosome/`. Only the name and the option `--version` changed after it.
+The time ratios of both runs differ by 5 percent or less.
+A run three minutes before it, with the same binaries, is not recorded. Other programs used the machine during that run.
 Its spread was above 10 percent in nine sample sets, and the highest spread was 122 percent, in SeqKit samples. The outputs were equal.
 
 Historical run, `benchmark/results/seqkit-20261228T091724Z/`: 2026-12-28, 09:17 UTC, commit `efa75bd`, measured source dirty.

@@ -1,0 +1,181 @@
+threads	input	frames	sample	position	command	wall_s	user_s	sys_s	peak_rss_bytes
+one thread	short-small	1	1	1	ribosome	0.016725	0.012109	0.003086	4308992
+one thread	short-small	1	1	2	seqkit	0.075164	0.067413	0.005880	32194560
+one thread	short-small	1	2	1	seqkit	0.074327	0.066437	0.005204	21987328
+one thread	short-small	1	2	2	ribosome	0.016160	0.011851	0.002780	4390912
+one thread	short-small	1	3	1	ribosome	0.016419	0.011799	0.003073	4308992
+one thread	short-small	1	3	2	seqkit	0.075331	0.067751	0.005845	35160064
+one thread	short-small	1	4	1	seqkit	0.076680	0.067907	0.005760	32276480
+one thread	short-small	1	4	2	ribosome	0.016007	0.011879	0.002843	4292608
+one thread	short-small	1	5	1	ribosome	0.016119	0.011821	0.002819	4292608
+one thread	short-small	1	5	2	seqkit	0.074819	0.066955	0.005851	32292864
+one thread	short-small	6	1	1	ribosome	0.046717	0.038169	0.005887	4341760
+one thread	short-small	6	1	2	seqkit	0.397756	0.379891	0.013299	43843584
+one thread	short-small	6	2	1	seqkit	0.398798	0.380581	0.013833	61915136
+one thread	short-small	6	2	2	ribosome	0.046486	0.038539	0.006009	4407296
+one thread	short-small	6	3	1	ribosome	0.046387	0.038213	0.005891	4407296
+one thread	short-small	6	3	2	seqkit	0.398876	0.379006	0.012642	53641216
+one thread	short-small	6	4	1	seqkit	0.398795	0.381350	0.014626	62013440
+one thread	short-small	6	4	2	ribosome	0.046243	0.038247	0.006438	4423680
+one thread	short-small	6	5	1	ribosome	0.046497	0.038363	0.006159	4325376
+one thread	short-small	6	5	2	seqkit	0.401526	0.383411	0.014292	54116352
+one thread	short-large	1	1	1	ribosome	0.064201	0.053850	0.008711	4374528
+one thread	short-large	1	1	2	seqkit	0.317722	0.299625	0.015226	62177280
+one thread	short-large	1	2	1	seqkit	0.311455	0.296080	0.013039	43040768
+one thread	short-large	1	2	2	ribosome	0.063832	0.053731	0.008648	4456448
+one thread	short-large	1	3	1	ribosome	0.063491	0.053762	0.008195	4308992
+one thread	short-large	1	3	2	seqkit	0.315654	0.297481	0.015756	55394304
+one thread	short-large	1	4	1	seqkit	0.314950	0.298089	0.014206	45367296
+one thread	short-large	1	4	2	ribosome	0.063594	0.053703	0.008335	4325376
+one thread	short-large	1	5	1	ribosome	0.063159	0.053825	0.008264	4341760
+one thread	short-large	1	5	2	seqkit	0.314805	0.297506	0.014266	49922048
+one thread	short-large	6	1	1	ribosome	0.210899	0.185483	0.023945	4489216
+one thread	short-large	6	1	2	seqkit	1.919746	1.873178	0.038957	55885824
+one thread	short-large	6	2	1	seqkit	1.918826	1.871171	0.039703	64716800
+one thread	short-large	6	2	2	ribosome	0.211978	0.185222	0.024564	4374528
+one thread	short-large	6	3	1	ribosome	0.211050	0.185331	0.023455	4390912
+one thread	short-large	6	3	2	seqkit	1.923417	1.874434	0.041965	66600960
+one thread	short-large	6	4	1	seqkit	1.923415	1.872398	0.042494	65355776
+one thread	short-large	6	4	2	ribosome	0.211528	0.185212	0.023517	4341760
+one thread	short-large	6	5	1	ribosome	0.210555	0.185395	0.023020	4423680
+one thread	short-large	6	5	2	seqkit	1.918319	1.867970	0.039699	52281344
+one thread	long-small	1	1	1	ribosome	0.013566	0.009117	0.003424	11976704
+one thread	long-small	1	1	2	seqkit	0.068446	0.061103	0.005367	26492928
+one thread	long-small	1	2	1	seqkit	0.068202	0.061280	0.005170	26411008
+one thread	long-small	1	2	2	ribosome	0.014322	0.009259	0.003710	12009472
+one thread	long-small	1	3	1	ribosome	0.014132	0.009230	0.003644	11960320
+one thread	long-small	1	3	2	seqkit	0.067942	0.061097	0.005181	26329088
+one thread	long-small	1	4	1	seqkit	0.069290	0.061292	0.006130	26329088
+one thread	long-small	1	4	2	ribosome	0.013752	0.009198	0.003510	11960320
+one thread	long-small	1	5	1	ribosome	0.013761	0.009156	0.003485	11927552
+one thread	long-small	1	5	2	seqkit	0.069100	0.061357	0.005702	33636352
+one thread	long-small	6	1	1	ribosome	0.034425	0.027511	0.005612	12009472
+one thread	long-small	6	1	2	seqkit	0.360458	0.348324	0.009453	47841280
+one thread	long-small	6	2	1	seqkit	0.360019	0.347681	0.009798	48005120
+one thread	long-small	6	2	2	ribosome	0.034295	0.027481	0.005400	12042240
+one thread	long-small	6	3	1	ribosome	0.034156	0.027313	0.005266	11960320
+one thread	long-small	6	3	2	seqkit	0.359373	0.347378	0.009109	48005120
+one thread	long-small	6	4	1	seqkit	0.359721	0.347547	0.009526	41074688
+one thread	long-small	6	4	2	ribosome	0.034650	0.027588	0.005398	12042240
+one thread	long-small	6	5	1	ribosome	0.034145	0.027454	0.005198	12009472
+one thread	long-small	6	5	2	seqkit	0.359553	0.347280	0.009362	47857664
+one thread	long-large	1	1	1	ribosome	0.046387	0.037635	0.007232	11976704
+one thread	long-large	1	1	2	seqkit	0.282266	0.269666	0.009820	36782080
+one thread	long-large	1	2	1	seqkit	0.282584	0.269473	0.010457	36732928
+one thread	long-large	1	2	2	ribosome	0.046127	0.037568	0.007160	12025856
+one thread	long-large	1	3	1	ribosome	0.046783	0.037875	0.007250	12025856
+one thread	long-large	1	3	2	seqkit	0.282382	0.270058	0.009845	36716544
+one thread	long-large	1	4	1	seqkit	0.282533	0.269474	0.010343	43925504
+one thread	long-large	1	4	2	ribosome	0.046477	0.037396	0.006984	12009472
+one thread	long-large	1	5	1	ribosome	0.046462	0.037530	0.007479	12009472
+one thread	long-large	1	5	2	seqkit	0.282268	0.269187	0.010651	36732928
+one thread	long-large	6	1	1	ribosome	0.148274	0.129009	0.017885	12042240
+one thread	long-large	6	1	2	seqkit	1.732857	1.699744	0.027145	61063168
+one thread	long-large	6	2	1	seqkit	1.734725	1.700983	0.028180	49971200
+one thread	long-large	6	2	2	ribosome	0.149326	0.129022	0.017763	12107776
+one thread	long-large	6	3	1	ribosome	0.149271	0.129542	0.018088	12075008
+one thread	long-large	6	3	2	seqkit	1.731891	1.700581	0.025545	49774592
+one thread	long-large	6	4	1	seqkit	1.730055	1.698698	0.025389	49938432
+one thread	long-large	6	4	2	ribosome	0.149154	0.128886	0.018384	12107776
+one thread	long-large	6	5	1	ribosome	0.147602	0.128670	0.016928	12140544
+one thread	long-large	6	5	2	seqkit	1.732522	1.699462	0.027589	57131008
+one thread	one-record-large	1	1	1	ribosome	0.055679	0.041809	0.011351	66715648
+one thread	one-record-large	1	1	2	seqkit	0.288855	0.270719	0.014834	102727680
+one thread	one-record-large	1	2	1	seqkit	0.290126	0.271563	0.016105	102711296
+one thread	one-record-large	1	2	2	ribosome	0.055077	0.041849	0.010419	66797568
+one thread	one-record-large	1	3	1	ribosome	0.055009	0.041636	0.011019	66781184
+one thread	one-record-large	1	3	2	seqkit	0.289584	0.271215	0.015021	102957056
+one thread	one-record-large	1	4	1	seqkit	0.290350	0.271492	0.015387	102744064
+one thread	one-record-large	1	4	2	ribosome	0.055497	0.041657	0.011512	66732032
+one thread	one-record-large	1	5	1	ribosome	0.057745	0.044211	0.011085	66797568
+one thread	one-record-large	1	5	2	seqkit	0.290785	0.271549	0.016312	102809600
+one thread	one-record-large	6	1	1	ribosome	0.159610	0.133278	0.024256	66764800
+one thread	one-record-large	6	1	2	seqkit	1.748049	1.709250	0.031937	143228928
+one thread	one-record-large	6	2	1	seqkit	1.736637	1.698793	0.031060	143261696
+one thread	one-record-large	6	2	2	ribosome	0.156915	0.132838	0.021915	66748416
+one thread	one-record-large	6	3	1	ribosome	0.155769	0.132483	0.020813	66764800
+one thread	one-record-large	6	3	2	seqkit	1.735569	1.698864	0.030090	143212544
+one thread	one-record-large	6	4	1	seqkit	1.736540	1.699064	0.031010	143130624
+one thread	one-record-large	6	4	2	ribosome	0.155791	0.132678	0.020625	66764800
+one thread	one-record-large	6	5	1	ribosome	0.158295	0.134600	0.021072	66781184
+one thread	one-record-large	6	5	2	seqkit	1.783904	1.718654	0.035383	143310848
+one thread	very-short	1	1	1	ribosome	0.066585	0.057498	0.007368	4308992
+one thread	very-short	1	1	2	seqkit	0.150094	0.133236	0.013493	67239936
+one thread	very-short	1	2	1	seqkit	0.148248	0.132154	0.012951	66650112
+one thread	very-short	1	2	2	ribosome	0.066293	0.057373	0.007175	4325376
+one thread	very-short	1	3	1	ribosome	0.066139	0.057245	0.007146	4308992
+one thread	very-short	1	3	2	seqkit	0.148599	0.132611	0.012715	57229312
+one thread	very-short	1	4	1	seqkit	0.148850	0.132483	0.013405	67256320
+one thread	very-short	1	4	2	ribosome	0.066011	0.057200	0.007411	4308992
+one thread	very-short	1	5	1	ribosome	0.065517	0.057323	0.006725	4308992
+one thread	very-short	1	5	2	seqkit	0.154596	0.137705	0.014123	73367552
+one thread	very-short	6	1	1	ribosome	0.223268	0.197118	0.024243	4341760
+one thread	very-short	6	1	2	seqkit	0.764660	0.720480	0.037379	74432512
+one thread	very-short	6	2	1	seqkit	0.759412	0.716505	0.037167	72089600
+one thread	very-short	6	2	2	ribosome	0.224413	0.196937	0.025070	4390912
+one thread	very-short	6	3	1	ribosome	0.224958	0.197866	0.024777	4440064
+one thread	very-short	6	3	2	seqkit	0.766595	0.719848	0.036769	60309504
+one thread	very-short	6	4	1	seqkit	0.754259	0.712486	0.036136	61849600
+one thread	very-short	6	4	2	ribosome	0.224554	0.197134	0.025634	4489216
+one thread	very-short	6	5	1	ribosome	0.223584	0.196733	0.024543	4325376
+one thread	very-short	6	5	2	seqkit	0.758156	0.715184	0.037539	71598080
+one thread	only-n	1	1	1	ribosome	0.021172	0.016108	0.003569	12025856
+one thread	only-n	1	1	2	seqkit	0.033749	0.026703	0.005139	33669120
+one thread	only-n	1	2	1	seqkit	0.033696	0.026773	0.005878	26542080
+one thread	only-n	1	2	2	ribosome	0.020449	0.015940	0.003116	11927552
+one thread	only-n	1	3	1	ribosome	0.020658	0.015882	0.003301	11960320
+one thread	only-n	1	3	2	seqkit	0.032953	0.026348	0.004969	26427392
+one thread	only-n	1	4	1	seqkit	0.033087	0.026347	0.004862	26509312
+one thread	only-n	1	4	2	ribosome	0.020511	0.015964	0.003131	12009472
+one thread	only-n	1	5	1	ribosome	0.020625	0.015925	0.003277	11960320
+one thread	only-n	1	5	2	seqkit	0.033507	0.026871	0.004818	26542080
+one thread	only-n	6	1	1	ribosome	0.077925	0.070213	0.005300	12042240
+one thread	only-n	6	1	2	seqkit	0.146191	0.136009	0.007740	40796160
+one thread	only-n	6	2	1	seqkit	0.147300	0.136248	0.008452	47874048
+one thread	only-n	6	2	2	ribosome	0.079331	0.069446	0.005483	12009472
+one thread	only-n	6	3	1	ribosome	0.077507	0.069751	0.005691	12058624
+one thread	only-n	6	3	2	seqkit	0.149899	0.136689	0.007923	40861696
+one thread	only-n	6	4	1	seqkit	0.149626	0.138433	0.008287	47792128
+one thread	only-n	6	4	2	ribosome	0.078923	0.071463	0.005841	12091392
+one thread	only-n	6	5	1	ribosome	0.099037	0.072073	0.007544	12107776
+one thread	only-n	6	5	2	seqkit	0.150240	0.138975	0.008803	47923200
+SeqKit default, 4 threads	short-large	1	1	1	ribosome	0.064466	0.054359	0.008846	4751360
+SeqKit default, 4 threads	short-large	1	1	2	seqkit	0.319238	0.303588	0.019545	49987584
+SeqKit default, 4 threads	short-large	1	2	1	seqkit	0.320021	0.304038	0.019091	49610752
+SeqKit default, 4 threads	short-large	1	2	2	ribosome	0.063712	0.053848	0.008419	4767744
+SeqKit default, 4 threads	short-large	1	3	1	ribosome	0.063578	0.053829	0.008481	4571136
+SeqKit default, 4 threads	short-large	1	3	2	seqkit	0.315669	0.302849	0.018350	60112896
+SeqKit default, 4 threads	short-large	1	4	1	seqkit	0.324992	0.301479	0.018249	59981824
+SeqKit default, 4 threads	short-large	1	4	2	ribosome	0.063951	0.053911	0.008718	4636672
+SeqKit default, 4 threads	short-large	1	5	1	ribosome	0.063556	0.053856	0.008172	4603904
+SeqKit default, 4 threads	short-large	1	5	2	seqkit	0.330976	0.311544	0.021848	60145664
+SeqKit default, 4 threads	short-large	6	1	1	ribosome	0.228269	0.190722	0.030454	4734976
+SeqKit default, 4 threads	short-large	6	1	2	seqkit	1.952742	1.901861	0.052146	61669376
+SeqKit default, 4 threads	short-large	6	2	1	seqkit	1.934748	1.892315	0.051740	61620224
+SeqKit default, 4 threads	short-large	6	2	2	ribosome	0.218040	0.192804	0.023952	4784128
+SeqKit default, 4 threads	short-large	6	3	1	ribosome	0.211357	0.186338	0.022935	4636672
+SeqKit default, 4 threads	short-large	6	3	2	seqkit	1.919098	1.887440	0.044410	61915136
+SeqKit default, 4 threads	short-large	6	4	1	seqkit	1.918114	1.878786	0.045134	51281920
+SeqKit default, 4 threads	short-large	6	4	2	ribosome	0.210834	0.185325	0.023782	4603904
+SeqKit default, 4 threads	short-large	6	5	1	ribosome	0.211388	0.185137	0.024014	4718592
+SeqKit default, 4 threads	short-large	6	5	2	seqkit	1.918620	1.883608	0.045195	61997056
+SeqKit default, 4 threads	long-large	1	1	1	ribosome	0.050287	0.037848	0.009475	12697600
+SeqKit default, 4 threads	long-large	1	1	2	seqkit	0.282650	0.272579	0.012367	43319296
+SeqKit default, 4 threads	long-large	1	2	1	seqkit	0.286450	0.274652	0.014249	51134464
+SeqKit default, 4 threads	long-large	1	2	2	ribosome	0.046876	0.038088	0.008233	12779520
+SeqKit default, 4 threads	long-large	1	3	1	ribosome	0.046654	0.038089	0.008109	12746752
+SeqKit default, 4 threads	long-large	1	3	2	seqkit	0.284705	0.273493	0.013163	43925504
+SeqKit default, 4 threads	long-large	1	4	1	seqkit	0.283702	0.272960	0.013136	42975232
+SeqKit default, 4 threads	long-large	1	4	2	ribosome	0.046359	0.037881	0.007785	12795904
+SeqKit default, 4 threads	long-large	1	5	1	ribosome	0.045970	0.037693	0.007908	12877824
+SeqKit default, 4 threads	long-large	1	5	2	seqkit	0.283799	0.272741	0.012466	44318720
+SeqKit default, 4 threads	long-large	6	1	1	ribosome	0.148993	0.129513	0.019164	12926976
+SeqKit default, 4 threads	long-large	6	1	2	seqkit	1.735330	1.704310	0.031606	65257472
+SeqKit default, 4 threads	long-large	6	2	1	seqkit	1.735412	1.703655	0.032199	57606144
+SeqKit default, 4 threads	long-large	6	2	2	ribosome	0.148192	0.129339	0.017996	12763136
+SeqKit default, 4 threads	long-large	6	3	1	ribosome	0.147735	0.129001	0.017684	12812288
+SeqKit default, 4 threads	long-large	6	3	2	seqkit	1.736016	1.704824	0.031758	67354624
+SeqKit default, 4 threads	long-large	6	4	1	seqkit	1.733953	1.704424	0.030953	64978944
+SeqKit default, 4 threads	long-large	6	4	2	ribosome	0.149522	0.129484	0.019196	12615680
+SeqKit default, 4 threads	long-large	6	5	1	ribosome	0.148407	0.129389	0.018037	13320192
+SeqKit default, 4 threads	long-large	6	5	2	seqkit	1.796720	1.732577	0.059808	64372736

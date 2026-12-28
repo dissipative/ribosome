@@ -110,10 +110,10 @@ The [ribo guide](docs/ribo.md) explains all options, and the [contract](docs/v0.
 
 ![Speed and peak memory of ribo translate and seqkit translate for 14 cases](docs/charts/command.svg)
 
-The [recorded run](benchmark/results/seqkit-20261228T163300Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
+The [recorded run](benchmark/results/seqkit-20261228T165833Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
 
 - Both commands write equal files in all 14 cases.
-- `ribo translate` is 1.6 to 11.8 times faster, and its peak memory is 1.5 to 16.5 times lower.
+- `ribo translate` is 1.6 to 11.6 times faster, and its peak memory is 1.5 to 16.3 times lower.
 
 Limits of these results:
 

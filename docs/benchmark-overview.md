@@ -241,10 +241,10 @@ A program that reads many records with one `FASTAReader` allocates these buffers
 This section compares two complete processes, not library calls. Each process reads a FASTA file, translates it, and writes protein FASTA to a new file.
 The time includes the process start. Both commands write byte-identical files in all 14 cases, and each timed output has the same checksum.
 
-The run used SeqKit v2.14.0 with `bio` v0.15.2, the same Apple M1 Pro, and five samples in alternating order on 2026-12-28, 16:33 UTC.
+The run used SeqKit v2.14.0 with `bio` v0.15.2, the same Apple M1 Pro, and five samples in alternating order on 2026-12-28, 16:58 UTC.
 Both commands used table 1, 60 amino acids in each line, the frame suffix, and `X` for unknown codons.
-The measured Ribosome source is commit `ed99d9a` without a change, as in the [source evidence](../benchmark/results/seqkit-20261228T163300Z/source.sha256).
-The [complete summary](../benchmark/results/seqkit-20261228T163300Z/summary.md) gives the minimum, the maximum, and the CPU time. The [raw results](../benchmark/results/seqkit-20261228T163300Z/raw.tsv) contain all samples.
+The measured Ribosome source is commit `4999878` without a change, as in the [source evidence](../benchmark/results/seqkit-20261228T165833Z/source.sha256).
+The [complete summary](../benchmark/results/seqkit-20261228T165833Z/summary.md) gives the minimum, the maximum, and the CPU time. The [raw results](../benchmark/results/seqkit-20261228T165833Z/raw.tsv) contain all samples.
 
 | Input | Content |
 | --- | --- |
@@ -260,23 +260,23 @@ Both processes used `GOMAXPROCS=1`, and SeqKit used `--threads 1`. The values ar
 
 | Input | Frames | Ribosome ms | SeqKit ms | SeqKit / Ribosome | Ribosome peak MB | SeqKit peak MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `short-small` | 1 | 16 | 75 | 4.72× | 4.3 | 34.6 |
-| `short-small` | 6 | 46 | 392 | 8.59× | 4.3 | 56.0 |
-| `short-large` | 1 | 63 | 311 | 4.96× | 4.3 | 48.3 |
-| `short-large` | 6 | 210 | 1,895 | 9.02× | 4.4 | 54.4 |
-| `long-small` | 1 | 14 | 67 | 4.85× | 11.9 | 26.5 |
-| `long-small` | 6 | 33 | 357 | 10.67× | 12.0 | 47.9 |
-| `long-large` | 1 | 46 | 279 | 6.11× | 12.0 | 36.6 |
-| `long-large` | 6 | 146 | 1,719 | 11.78× | 12.0 | 49.8 |
-| `one-record-large` | 1 | 57 | 288 | 5.07× | 66.8 | 102.7 |
-| `one-record-large` | 6 | 158 | 1,731 | 10.95× | 66.8 | 143.4 |
-| `very-short` | 1 | 66 | 151 | 2.27× | 4.3 | 71.4 |
-| `very-short` | 6 | 223 | 730 | 3.28× | 4.4 | 68.8 |
-| `only-n` | 1 | 20 | 32 | 1.58× | 12.0 | 26.6 |
-| `only-n` | 6 | 76 | 145 | 1.91× | 12.0 | 47.8 |
+| `short-small` | 1 | 16 | 75 | 4.65× | 4.3 | 32.3 |
+| `short-small` | 6 | 46 | 399 | 8.58× | 4.4 | 54.1 |
+| `short-large` | 1 | 64 | 315 | 4.95× | 4.3 | 49.9 |
+| `short-large` | 6 | 211 | 1,920 | 9.10× | 4.4 | 64.7 |
+| `long-small` | 1 | 14 | 68 | 4.97× | 12.0 | 26.4 |
+| `long-small` | 6 | 34 | 360 | 10.49× | 12.0 | 47.9 |
+| `long-large` | 1 | 46 | 282 | 6.08× | 12.0 | 36.7 |
+| `long-large` | 6 | 149 | 1,733 | 11.62× | 12.1 | 50.0 |
+| `one-record-large` | 1 | 55 | 290 | 5.23× | 66.8 | 102.7 |
+| `one-record-large` | 6 | 157 | 1,737 | 11.07× | 66.8 | 143.2 |
+| `very-short` | 1 | 66 | 149 | 2.25× | 4.3 | 67.2 |
+| `very-short` | 6 | 224 | 759 | 3.38× | 4.4 | 71.6 |
+| `only-n` | 1 | 21 | 34 | 1.62× | 12.0 | 26.5 |
+| `only-n` | 6 | 79 | 150 | 1.90× | 12.1 | 47.8 |
 
-- Random DNA with records of 150 bases or more: Ribosome is 4.7 to 6.1 times faster for one frame and 8.6 to 11.8 times faster for six frames.
-- `very-short`: the ratio is 2.3 to 3.3, because the cost of each record and header is a larger part of the time.
+- Random DNA with records of 150 bases or more: Ribosome is 4.6 to 6.1 times faster for one frame and 8.6 to 11.6 times faster for six frames.
+- `very-short`: the ratio is 2.3 to 3.4, because the cost of each record and header is a larger part of the time.
 - `only-n`: the ratio is 1.6 to 1.9. This is the smallest difference in the run.
 - The library ratio for one-frame translation of 1,000,000 bases is 18.6. The file read and the file write take most of the Ribosome time, so the ratio of the commands is smaller.
 
@@ -286,12 +286,12 @@ SeqKit used its default, `--threads 4`, and Ribosome had no limit for `GOMAXPROC
 
 | Input | Frames | Ribosome ms | SeqKit ms | SeqKit / Ribosome | Ribosome peak MB | SeqKit peak MB |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
-| `short-large` | 1 | 63 | 311 | 4.95× | 4.7 | 50.3 |
-| `short-large` | 6 | 211 | 1,887 | 8.93× | 4.6 | 61.9 |
-| `long-large` | 1 | 46 | 282 | 6.13× | 12.7 | 51.4 |
-| `long-large` | 6 | 147 | 1,720 | 11.74× | 12.7 | 64.9 |
+| `short-large` | 1 | 64 | 320 | 5.02× | 4.6 | 60.0 |
+| `short-large` | 6 | 211 | 1,919 | 9.08× | 4.7 | 61.7 |
+| `long-large` | 1 | 47 | 284 | 6.08× | 12.8 | 43.9 |
+| `long-large` | 6 | 148 | 1,735 | 11.69× | 12.8 | 65.0 |
 
-The setting does not change the times of either command by more than 1 percent.
+The setting does not change the times of either command by more than 2 percent.
 The CPU time of SeqKit equals its wall time, so its translation does not run in parallel.
 
 ### Peak memory and file size
@@ -302,7 +302,7 @@ The peak memory of Ribosome depends on the longest record and not on the file si
 - `long-small` and `long-large` differ by a factor of 5 in size. The peak is 12.0 MB for both.
 - `long-large` and `one-record-large` have the same number of bases. The peak rises from 12 to 67 MB, because the longest record is ten times longer.
 
-The peak memory of SeqKit is 1.5 to 16.5 times higher in the one-thread cases. The smallest difference is one long record with one frame.
+The peak memory of SeqKit is 1.5 to 16.3 times higher in the one-thread cases. The smallest difference is one long record with one frame.
 
 ### Cases where SeqKit is better
 
