@@ -4,6 +4,12 @@ type Nucleotide byte
 
 type AminoAcid byte
 
+// Symbols in a protein that are not an amino acid.
+const (
+	Stop    AminoAcid = '*' // a stop codon
+	Unknown AminoAcid = 'X' // a codon without exactly one amino acid
+)
+
 // ambiguousAminoAcidsMap is used for fast resolving ambiguous amino acids to standard ones
 // Reference:
 // - https://www.dnabaser.com/articles/IUPAC%20ambiguity%20codes.html

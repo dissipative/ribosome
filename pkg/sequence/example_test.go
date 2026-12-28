@@ -11,7 +11,7 @@ func ExampleDNASequence_Transcribe() {
 		panic(err)
 	}
 	rna := dna.Transcribe()
-	table, err := sequence.GetCodonTable(1)
+	table, err := sequence.GetCodonTable(sequence.Standard)
 	if err != nil {
 		panic(err)
 	}
@@ -29,7 +29,7 @@ func ExampleDNASequence_Transcribe() {
 }
 
 func ExampleTranslator_AppendTranslate() {
-	table, _ := sequence.GetCodonTable(1)
+	table, _ := sequence.GetCodonTable(sequence.Standard)
 	translator, err := sequence.NewTranslator(&table)
 	if err != nil {
 		panic(err)
@@ -46,7 +46,7 @@ func ExampleTranslator_AppendTranslate() {
 }
 
 func ExampleTranslator_AppendTranslateFrame() {
-	table, _ := sequence.GetCodonTable(1)
+	table, _ := sequence.GetCodonTable(sequence.Standard)
 	translator, err := sequence.NewTranslator(&table)
 	if err != nil {
 		panic(err)

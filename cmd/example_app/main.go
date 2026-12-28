@@ -38,14 +38,14 @@ func main() {
 		os.Exit(1)
 	}
 
-	err := processSequences(formatString, codonTable, inputFile)
+	err := processSequences(formatString, sequence.TableID(codonTable), inputFile)
 	if err != nil {
 		fmt.Println(err)
 		os.Exit(1)
 	}
 }
 
-func processSequences(formatString string, codonTableID int, inputFile string) error {
+func processSequences(formatString string, codonTableID sequence.TableID, inputFile string) error {
 	// Determine file format
 	var format bioio.Format
 	switch formatString {

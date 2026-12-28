@@ -123,12 +123,11 @@ func (gcp *geneticCodesParser) processID(line string) error {
 		return nil
 	}
 
-	var err error
-
-	gcp.table.ID, err = strconv.Atoi(removeTagAndTrim(line, "id"))
+	id, err := strconv.Atoi(removeTagAndTrim(line, "id"))
 	if err != nil {
 		return err
 	}
+	gcp.table.ID = sequence.TableID(id)
 
 	return nil
 }

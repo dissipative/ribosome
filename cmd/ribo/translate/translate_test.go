@@ -99,7 +99,7 @@ func TestOutputMatchesLibrary(t *testing.T) {
 	if len(records) != 6 {
 		t.Fatalf("got %d records, want 6", len(records))
 	}
-	for _, id := range []int{1, 2, 5} {
+	for _, id := range []sequence.TableID{1, 2, 5} {
 		t.Run(fmt.Sprintf("table %d", id), func(t *testing.T) {
 			table, err := sequence.GetCodonTable(id)
 			if err != nil {
@@ -176,7 +176,7 @@ func TestErrors(t *testing.T) {
 		{"unknown option", []string{"--clean"}, "", ExitUsage, "unknown flag `clean'"},
 		{"two files", []string{"a.fas", "b.fas"}, "", ExitUsage, "got 2 file arguments"},
 		{"missing option value", []string{"-T"}, "", ExitUsage, "expected argument for flag `-T"},
-		{"table is not a number", []string{"-T", "x"}, "", ExitUsage, "invalid argument for flag `-T"},
+		{"table is not a number", []string{"-T", "x"}, "", ExitUsage, "invalid argument for flag `-T, --transl-table' (expected int)"},
 		{"unknown table", []string{"-T", "7"}, "", ExitUsage, "codon table no. 7 not found"},
 		{"frame zero", []string{"-f", "0"}, "", ExitUsage, `"0" is not a frame`},
 		{"frame above the range", []string{"-f", "1,4"}, "", ExitUsage, `"4" is not a frame`},

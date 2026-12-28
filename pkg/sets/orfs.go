@@ -11,27 +11,22 @@ import (
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
-const (
-	DNA = iota
-	RNA
-)
-
 type Set struct {
 	records []record.Record
-	molType int
+	molType sequence.Molecule
 }
 
 func NewDNASet(sequences []record.Record) *Set {
 	return &Set{
 		records: sequences,
-		molType: DNA,
+		molType: sequence.DNA,
 	}
 }
 
 func NewRNASet(sequences []record.Record) *Set {
 	return &Set{
 		records: sequences,
-		molType: RNA,
+		molType: sequence.RNA,
 	}
 }
 
@@ -55,7 +50,7 @@ func (s *Set) findORFs(minCodons int, codonTable *sequence.CodonTable, workers i
 	if codonTable == nil {
 		return nil, sequence.ErrNilCodonTable
 	}
-	if s.molType == DNA {
+	if s.molType == sequence.DNA {
 		return nil, errors.New("transcribe records to RNA first")
 	}
 

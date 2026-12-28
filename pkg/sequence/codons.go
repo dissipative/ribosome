@@ -6,7 +6,7 @@ import (
 )
 
 type CodonTable struct {
-	ID          int
+	ID          TableID
 	Name        string
 	Description string
 	Codons      map[string]AminoAcid
@@ -14,7 +14,9 @@ type CodonTable struct {
 	StopCodons  map[string]AminoAcid
 }
 
-func GetCodonTable(id int) (CodonTable, error) {
+// GetCodonTable returns a copy of a table, for example GetCodonTable(Standard).
+// It returns an error for an unknown ID.
+func GetCodonTable(id TableID) (CodonTable, error) {
 	for _, c := range codonTables {
 		if id == c.ID {
 			return c.Copy(), nil
@@ -112,7 +114,7 @@ func isValidAminoAcid(aa AminoAcid) bool {
 
 func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 	if c == nil {
-		return 'X'
+		return Unknown
 	}
 	expander := codonExpander{codons: c.Codons, ambiguity: ambiguousNucleotidesMap}
 	return expander.translate(codon)
@@ -127,7 +129,7 @@ type codonExpander struct {
 func (e *codonExpander) translate(codon string) AminoAcid {
 	codon = strings.ToUpper(codon)
 	if len(codon) != 3 {
-		return 'X'
+		return Unknown
 	}
 	possibleBases := make([][]Nucleotide, len(codon))
 
@@ -157,14 +159,14 @@ func (e *codonExpander) translate(codon string) AminoAcid {
 
 		aa, found = e.codons[codon]
 		if !found {
-			return 'X'
+			return Unknown
 		}
 
 		aminoAcids[aa] = struct{}{}
 	}
 	// Amino acid is not found or ambiguous
 	if len(aminoAcids) != 1 {
-		return 'X'
+		return Unknown
 	}
 
 	return aa

@@ -6,9 +6,6 @@ import (
 	"unicode/utf8"
 )
 
-// unresolved is the result for a codon without exactly one amino acid.
-const unresolved AminoAcid = 'X'
-
 // Translator is a compiled CodonTable. It reads one array entry for each
 // unambiguous codon.
 //
@@ -87,7 +84,7 @@ func (t *Translator) compile(codonTable *CodonTable) {
 	}
 
 	for i := range t.codons {
-		t.codons[i] = unresolved
+		t.codons[i] = Unknown
 	}
 	for codon, aa := range codonTable.Codons {
 		if len(codon) != 3 {
@@ -203,14 +200,14 @@ func extend(dst []byte, n int) (extended, added []byte) {
 // It returns 'X' for an empty set, a missing codon, or multiple amino acids.
 func (t *Translator) resolve(first, second, third uint8) AminoAcid {
 	if first == 0 || second == 0 || third == 0 {
-		return unresolved
+		return Unknown
 	}
 	aa := t.codons[bits.TrailingZeros8(first)<<4|bits.TrailingZeros8(second)<<2|bits.TrailingZeros8(third)]
 	for x := first; x != 0; x &= x - 1 {
 		for y := second; y != 0; y &= y - 1 {
 			for z := third; z != 0; z &= z - 1 {
 				if t.codons[bits.TrailingZeros8(x)<<4|bits.TrailingZeros8(y)<<2|bits.TrailingZeros8(z)] != aa {
-					return unresolved
+					return Unknown
 				}
 			}
 		}

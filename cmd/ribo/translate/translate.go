@@ -106,7 +106,7 @@ func parse(args []string) (opts options, file string, err error) {
 		}
 		selected[frame] = true
 	}
-	if _, err := sequence.GetCodonTable(opts.Table); err != nil {
+	if _, err := sequence.GetCodonTable(sequence.TableID(opts.Table)); err != nil {
 		return opts, "", err
 	}
 	if len(files) == 0 {
@@ -162,7 +162,7 @@ func isSameFile(input io.Reader, name string) bool {
 // depends on the longest record. After an error, it still writes the complete
 // records before the error.
 func translate(opts options, r io.Reader, w io.Writer) error {
-	table, err := sequence.GetCodonTable(opts.Table)
+	table, err := sequence.GetCodonTable(sequence.TableID(opts.Table))
 	if err != nil {
 		return err
 	}

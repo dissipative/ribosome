@@ -34,6 +34,7 @@ The [v0.1 contract](docs/v0.1-contract.md) gives the current rules.
 | `ModifyCodonUsage` with a non-ASCII codon of three bytes, such as `ŁA` | Accepted | An error |
 | `ModifyCodonUsage` with a nil `Codons` map | A panic | Creates the map |
 | Translation of a codon with non-ASCII bytes | A zero byte, or a panic in `TranslateCodon` | `X` |
+| `GetCodonTable` and `CodonTable.ID` | The type `int` | The type `TableID`, with a constant for each table, such as `Standard`. `GetCodonTable(1)` still compiles. An `int` variable needs the conversion `TableID(n)`. |
 | `GCContent` | A generic function | A function with an interface parameter. A call with a type argument, such as `GCContent[DNASequence](dna)`, does not compile. |
 | `AmbiguousNucleotidesMap`, `AmbiguousAminoAcidsMap` | Exported | Removed. A caller edit changed all translations. |
 
@@ -44,6 +45,7 @@ The results of `Translate`, `FindORFs`, `Reverse`, and `GCContent` are equal for
 
 ### ORFs of many records
 
+- `sets.DNA` and `sets.RNA` are removed. Use `sets.NewDNASet` and `sets.NewRNASet`, and `sequence.DNA` and `sequence.RNA` for `AppendTranslateFrame`.
 - `sets.Set.FindORFs` returns `[]RecordORFs`, one result for each record, in record order. It returned `*ORFs`, a type without access to its results. The type `ORFs` does not exist now.
 - Records with equal IDs keep separate results.
 - A record with a symbol outside the RNA alphabet is an error. The version of 2023 rejected only `T`.
@@ -97,5 +99,6 @@ The contract has the [complete table](docs/v0.1-contract.md#genbank-compatibilit
 - `ribo translate`, a command that translates FASTA files to protein FASTA. The release has archives for Linux and macOS, and the [guide](docs/ribo.md) explains the command.
 - `sequence.Translator` with `AppendTranslate` and `AppendTranslateFrame`: compiled codon tables, six frames, and caller buffers.
 - `bioio.FASTAReader` and `bioio.FASTAWriter` for one record at a time, and `bioio.ReadFASTAStream`.
+- `sequence.TableID` with 27 constants, and the symbols `sequence.Stop` (`*`) and `sequence.Unknown` (`X`).
 - `sequence.ErrNilCodonTable`, `sequence.ErrInvalidFrame`, `sequence.ErrInvalidMolecule`, and the errors of `pkg/bioio`.
 - The MIT license file, the [contract](docs/v0.1-contract.md), and [recorded benchmarks](docs/benchmark-overview.md).

@@ -42,7 +42,7 @@ import (
 )
 
 func main() {
-	table, err := sequence.GetCodonTable(1) // the standard genetic code
+	table, err := sequence.GetCodonTable(sequence.Standard)
 	if err != nil {
 		log.Fatal(err)
 	}
