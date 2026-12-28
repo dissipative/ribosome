@@ -17,7 +17,7 @@ type result struct {
 // summarize returns one table for each thread setting, in measurement order.
 func summarize(cases []*result) string {
 	var b strings.Builder
-	b.WriteString("# Comparison of ribosome translate and seqkit translate\n\n")
+	b.WriteString("# Comparison of ribo translate and seqkit translate\n\n")
 	b.WriteString("Values are medians, with the minimum and the maximum in parentheses.\n")
 	b.WriteString("The time ratio is SeqKit divided by Ribosome. Peak memory is the maximum resident set size of the process.\n")
 	setting := ""

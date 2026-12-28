@@ -13,13 +13,13 @@ Ribosome makes fewer allocations in all 41 pairs.
 It allocates fewer bytes in 35 of 41 pairs. The six exceptions are the FASTA pairs.
 The tables cover all 92 cases: 41 paired comparisons and 10 cases without a Ribosome counterpart.
 
-A separate run compares the complete command `ribosome translate` with `seqkit translate` v2.14.0.
+A separate run compares the complete command `ribo translate` with `seqkit translate` v2.14.0.
 The outputs are equal, and Ribosome has the lower time and the lower peak memory in all measured cases.
 See [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqkit).
 
 ![Translation speed of Ribosome and bio for ten inputs](charts/library.svg)
 
-![Speed and peak memory of ribosome translate and seqkit translate for 14 cases](charts/command.svg)
+![Speed and peak memory of ribo translate and seqkit translate for 14 cases](charts/command.svg)
 
 The run used Go 1.27.3 on an Apple M1 Pro, darwin/arm64, with eight logical CPUs and `GOMAXPROCS=8`.
 Each case has six samples from 2026-12-28, 16:23 UTC. The benchmark interval was 500 ms.
@@ -309,7 +309,7 @@ The peak memory of SeqKit is 1.5 to 16.5 times higher in the one-thread cases. T
 No measured case shows a lower time or a lower peak memory for SeqKit.
 A short check outside the recorded runs used nine other inputs: one line for a complete record, 10 bases in each line, lowercase, gaps, ambiguity symbols, CRLF, output without line breaks, stdin, and a file with one short record. It also found no such case.
 
-SeqKit is the better choice for these requirements, because `ribosome translate` does not support them:
+SeqKit is the better choice for these requirements, because `ribo translate` does not support them:
 
 - Compressed input or output, FASTQ input, and more than one input file.
 - Options that trim the protein, replace stops with `X`, translate the first codon as `M`, set a minimum length, or split the protein at stops.
@@ -425,7 +425,7 @@ Construction at 1,000,000 bases shows a difference of 2 percent or less: one Rib
 The FASTA results with retention include different validation and record work in the two libraries.
 The library results do not establish behavior for other versions, hardware, alphabets, record layouts, or complete commands. They do not include FASTA output or peak memory.
 
-For complete files, `ribosome translate` has a lower time and a lower peak memory than `seqkit translate` v2.14.0 in all measured cases.
+For complete files, `ribo translate` has a lower time and a lower peak memory than `seqkit translate` v2.14.0 in all measured cases.
 This result applies to uncompressed FASTA, table 1, and one machine. SeqKit has more functions.
 
 See [benchmark methods and reproduction](benchmarks.md) for exact boundaries, correctness checks, provenance limits, and reproduction commands.

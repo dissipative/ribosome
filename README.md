@@ -11,19 +11,21 @@ They also compare real genes with the proteins that NCBI publishes.
 - Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
 - Transcription, reverse complement, GC content, and ORFs in the three forward frames.
 - FASTA input and output, one record at a time.
-- The command `ribosome translate`, from a FASTA file to a protein FASTA file.
+- The command `ribo translate`, from a FASTA file to a protein FASTA file.
 - Partial GenBank input, without features and references. A complete GenBank parser is planned after v0.1.
 
 ## Installation
 
-Ribosome needs Go 1.27 or later. Go 1.21 and later versions download Go 1.27 automatically, unless `GOTOOLCHAIN=local` is set.
+The [releases page](https://github.com/dissipative/ribosome/releases) has the command `ribo` for Linux and macOS. It needs no Go installation. The [ribo guide](docs/ribo.md) shows each step.
+
+The library needs Go 1.27 or later. Go 1.21 and later versions download Go 1.27 automatically, unless `GOTOOLCHAIN=local` is set.
 
 ```sh
-go get github.com/dissipative/ribosome@latest                   # the library, in your module
-go install github.com/dissipative/ribosome/cmd/ribosome@latest  # the command
+go get github.com/dissipative/ribosome@latest                  # the library, in your module
+go install github.com/dissipative/ribosome/cmd/ribo@latest      # the command, from its source
 ```
 
-In a clone of this repository, `go install ./cmd/ribosome` installs the command.
+In a clone of this repository, `go install ./cmd/ribo` installs the command.
 
 ## Library example
 
@@ -78,7 +80,7 @@ The [package documentation](https://pkg.go.dev/github.com/dissipative/ribosome) 
 
 ```sh
 printf '>gene1 first gene\nATGTTTTAA\n>gene2\nauggcnuag\n' > genes.fas
-ribosome translate --transl-table 1 --frame 1,-1 --append-frame genes.fas
+ribo translate --transl-table 1 --frame 1,-1 --append-frame genes.fas
 ```
 
 Output:
@@ -95,7 +97,7 @@ LXH
 ```
 
 The command reads DNA and RNA records. It stops with an error at an invalid symbol.
-`ribosome translate --help` shows all options, and the [contract](docs/v0.1-contract.md#command-ribosome-translate) gives all rules.
+The [ribo guide](docs/ribo.md) explains all options, and the [contract](docs/v0.1-contract.md#command-ribo-translate) gives all rules.
 
 ## Measured speed
 
@@ -106,12 +108,12 @@ The command reads DNA and RNA records. It stops with an error at an invalid symb
 - From 10,000 bases, Ribosome translates `ACGT` sequences 15 to 19 times faster than `bio` v0.18.3, and highly ambiguous sequences 2.0 to 3.3 times faster.
 - For one frame of 100 bases, `bio` is 2.1 to 2.5 times faster. See [the next section](#where-bio-or-seqkit-is-better).
 
-![Speed and peak memory of ribosome translate and seqkit translate for 14 cases](docs/charts/command.svg)
+![Speed and peak memory of ribo translate and seqkit translate for 14 cases](docs/charts/command.svg)
 
 The [recorded run](benchmark/results/seqkit-20261228T163300Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
 
 - Both commands write equal files in all 14 cases.
-- `ribosome translate` is 1.6 to 11.8 times faster, and its peak memory is 1.5 to 16.5 times lower.
+- `ribo translate` is 1.6 to 11.8 times faster, and its peak memory is 1.5 to 16.5 times lower.
 
 Limits of these results:
 
@@ -125,7 +127,7 @@ Limits of these results:
 - One very long FASTA record: `fastx` of `bio` validates it in parallel. For a record of 599,940 bases, it is 3 percent faster than `FASTAReader`.
 - Allocated bytes for FASTA input: `fastx` allocates less in all six measured pairs, because it reuses large buffers.
 - Changes in place: `bio` can complement a sequence without a new output. Ribosome has no such function.
-- General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribosome translate` does one task.
+- General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribo translate` does one task.
 
 ## Design
 
@@ -148,6 +150,7 @@ The directory [benchmark/results](benchmark/results) holds the raw samples, the 
 
 ## Documents
 
+- [Guide to ribo](docs/ribo.md): installation, examples, and options of the command.
 - [Contract of v0.1](docs/v0.1-contract.md): behavior, error rules, and limits of each operation.
 - [Benchmark overview](docs/benchmark-overview.md) and [benchmark procedure](docs/benchmarks.md).
 - [Changelog](CHANGELOG.md): all compatibility changes since the public version of 2023.

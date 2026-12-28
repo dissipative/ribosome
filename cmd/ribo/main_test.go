@@ -15,7 +15,8 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{"translate", []string{"translate", "-f", "-1"}, 0, ">a\nH\n", ""},
-		{"help", []string{"--help"}, 0, "", "Usage: ribosome"},
+		{"help", []string{"--help"}, 0, "", "Usage: ribo "},
+		{"version", []string{"--version"}, 0, "ribo " + version() + "\n", ""},
 		{"no command", nil, 2, "", "a command is necessary"},
 		{"unknown command", []string{"orf"}, 2, "", `unknown command "orf"`},
 		{"usage error of a command", []string{"translate", "a", "b"}, 2, "", "got 2 file arguments"},

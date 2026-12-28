@@ -1,5 +1,5 @@
 #!/bin/sh
-# Compare "ribosome translate" with "seqkit translate".
+# Compare "ribo translate" with "seqkit translate".
 #
 # Usage: sh benchmark/compare-seqkit.sh <seqkit> [output-directory]
 #
@@ -31,7 +31,7 @@ OUT_ABS=$(cd "$OUT" && pwd)
 
 # measured runs git with the pathspec of the measured source.
 measured() {
-	git "$@" -- go.mod go.sum cmd/ribosome pkg benchmark/cmd/seqkitcompare benchmark/compare-seqkit.sh
+	git "$@" -- go.mod go.sum cmd/ribo pkg benchmark/cmd/seqkitcompare benchmark/compare-seqkit.sh
 }
 
 sha256_files() {
@@ -43,7 +43,7 @@ sha256_files() {
 }
 
 echo "== build and environment: $OUT"
-go build -trimpath -o "$WORK/ribosome" ./cmd/ribosome
+go build -trimpath -o "$WORK/ribosome" ./cmd/ribo
 go -C benchmark build -o "$WORK/seqkitcompare" ./cmd/seqkitcompare
 {
 	echo "date_utc: $STAMP"

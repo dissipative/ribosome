@@ -22,7 +22,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 - `pkg/bioio/record/` contains record metadata and sequence storage.
 - `pkg/sets/` contains record collections and concurrent ORF lookup.
 - `internal/parser/` contains the parser for the NCBI genetic code file `gc.prt`.
-- `cmd/ribosome/` contains the CLI and its `translate` subcommand.
+- `cmd/ribo/` contains the CLI `ribo` and its `translate` subcommand.
 - `cmd/example_app/` contains the example application.
 - `cmd/codon_tables_gen/` contains the generator for NCBI genetic code tables.
 - `benchmark/` contains performance comparisons and datasets in a nested Go module.
@@ -92,7 +92,7 @@ Build the CLI into a temporary directory.
 Run the example with the repository fixture.
 
 ```bash
-rtk go build -o /private/tmp/ribosome-cli ./cmd/ribosome/
+rtk go build -o /private/tmp/ribo ./cmd/ribo/
 rtk go run ./cmd/example_app --input=test/mitochondrions.raw.fas --table-id=5
 ```
 

@@ -1,0 +1,58 @@
+// Command ribo transforms nucleotide sequence files.
+package main
+
+import (
+	"fmt"
+	"io"
+	"os"
+	"runtime/debug"
+
+	"github.com/dissipative/ribosome/cmd/ribo/translate"
+)
+
+const usage = `Usage: ribo <command> [options] [arguments]
+
+Commands:
+  translate  Translate DNA or RNA FASTA to protein FASTA
+
+Options:
+  -h, --help  Show this text
+  --version   Show the version
+
+Use "ribo translate --help" for the options of the command.
+`
+
+func main() {
+	os.Exit(run(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))
+}
+
+// run executes one command and returns the exit code.
+func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
+	if len(args) == 0 {
+		fmt.Fprintf(stderr, "ribo: a command is necessary\n\n%s", usage)
+		return translate.ExitUsage
+	}
+	switch args[0] {
+	case "translate":
+		return translate.Run(args[1:], stdin, stdout, stderr)
+	case "-h", "--help":
+		fmt.Fprint(stderr, usage)
+		return translate.ExitOK
+	case "--version":
+		fmt.Fprintf(stdout, "ribo %s\n", version())
+		return translate.ExitOK
+	default:
+		fmt.Fprintf(stderr, "ribo: unknown command %q\n\n%s", args[0], usage)
+		return translate.ExitUsage
+	}
+}
+
+// version returns the module version that the go command stored in the binary:
+// the tag for a release and for "go install" of a version, a pseudo-version for
+// a build in a Git checkout, and "(devel)" for a build without this data.
+func version() string {
+	if info, ok := debug.ReadBuildInfo(); ok && info.Main.Version != "" {
+		return info.Main.Version
+	}
+	return "(devel)"
+}

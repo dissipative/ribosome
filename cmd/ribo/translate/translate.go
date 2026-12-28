@@ -1,4 +1,4 @@
-// Package translate implements the command "ribosome translate".
+// Package translate implements the command "ribo translate".
 package translate
 
 import (
@@ -71,12 +71,12 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		return ExitOK
 	}
 	if err != nil {
-		fmt.Fprintf(stderr, "ribosome translate: %v\nUse \"ribosome translate --help\" for the options.\n", err)
+		fmt.Fprintf(stderr, "ribo translate: %v\nUse \"ribo translate --help\" for the options.\n", err)
 		return ExitUsage
 	}
 
 	if err := execute(opts, file, stdin, stdout); err != nil {
-		fmt.Fprintf(stderr, "ribosome translate: %v\n", err)
+		fmt.Fprintf(stderr, "ribo translate: %v\n", err)
 		return ExitFailure
 	}
 	return ExitOK
@@ -85,7 +85,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 // parse returns the valid options and the input file name.
 func parse(args []string) (opts options, file string, err error) {
 	parser := flags.NewParser(&opts, flags.HelpFlag|flags.PassDoubleDash)
-	parser.Name = "ribosome translate"
+	parser.Name = "ribo translate"
 	parser.Usage = "[options] [file]"
 	parser.LongDescription = description
 

@@ -94,7 +94,7 @@ The contract has the [complete table](docs/v0.1-contract.md#genbank-compatibilit
 
 ### New
 
-- `ribosome translate`, a command that translates FASTA files to protein FASTA.
+- `ribo translate`, a command that translates FASTA files to protein FASTA. The release has archives for Linux and macOS, and the [guide](docs/ribo.md) explains the command.
 - `sequence.Translator` with `AppendTranslate` and `AppendTranslateFrame`: compiled codon tables, six frames, and caller buffers.
 - `bioio.FASTAReader` and `bioio.FASTAWriter` for one record at a time, and `bioio.ReadFASTAStream`.
 - `sequence.ErrNilCodonTable`, `sequence.ErrInvalidFrame`, `sequence.ErrInvalidMolecule`, and the errors of `pkg/bioio`.

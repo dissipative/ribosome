@@ -1,6 +1,6 @@
 //go:build unix
 
-// Command seqkitcompare compares "ribosome translate" with "seqkit translate".
+// Command seqkitcompare compares "ribo translate" with "seqkit translate".
 // It generates the inputs, compares the complete outputs, and then measures
 // the wall time, the CPU time, and the peak memory of both processes.
 //
@@ -35,7 +35,7 @@ type setting struct {
 }
 
 func main() {
-	ribosome := flag.String("ribosome", "", "path of the ribosome command")
+	ribosome := flag.String("ribosome", "", "path of the ribo command")
 	seqkit := flag.String("seqkit", "", "path of the seqkit command")
 	work := flag.String("work", "", "directory for inputs and sequence outputs")
 	out := flag.String("out", "", "directory for the results")

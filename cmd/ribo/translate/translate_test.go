@@ -205,7 +205,7 @@ func TestErrors(t *testing.T) {
 			if stdout != "" {
 				t.Errorf("stdout is not empty: %q", stdout)
 			}
-			if !strings.HasPrefix(stderr, "ribosome translate: ") || !strings.Contains(stderr, tc.wantStderr) {
+			if !strings.HasPrefix(stderr, "ribo translate: ") || !strings.Contains(stderr, tc.wantStderr) {
 				t.Errorf("stderr %q does not contain %q", stderr, tc.wantStderr)
 			}
 		})
@@ -258,8 +258,8 @@ func TestOutputBeforeError(t *testing.T) {
 func TestSourceError(t *testing.T) {
 	cause := errors.New("lost connection")
 	for _, tc := range []struct{ name, input, wantStdout, wantStderr string }{
-		{"first record", ">a\nATG\nAT", "", "ribosome translate: lost connection\n"},
-		{"later record", "\n>a x\nATG\n>b\nATG\n", ">a x\nM\n", "ribosome translate: read after line 2, record \"a\": lost connection\n"},
+		{"first record", ">a\nATG\nAT", "", "ribo translate: lost connection\n"},
+		{"later record", "\n>a x\nATG\n>b\nATG\n", ">a x\nM\n", "ribo translate: read after line 2, record \"a\": lost connection\n"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
@@ -302,7 +302,7 @@ func TestWriteError(t *testing.T) {
 			t.Run(name+", "+size, func(t *testing.T) {
 				var stderr bytes.Buffer
 				code := Run(nil, strings.NewReader(text), &limitedWriter{output.left, output.err}, &stderr)
-				want := fmt.Sprintf("ribosome translate: %v\n", output.err)
+				want := fmt.Sprintf("ribo translate: %v\n", output.err)
 				if code != ExitFailure || stderr.String() != want {
 					t.Errorf("exit code %d, stderr %q, want %d and %q", code, stderr.String(), ExitFailure, want)
 				}

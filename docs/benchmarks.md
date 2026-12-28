@@ -23,7 +23,7 @@ Two more groups measure `bio` only: in-place complement and in-place reverse com
 These groups have no Ribosome counterpart and do not support a comparison.
 
 FASTA output, complete commands, and peak memory are outside this package.
-A separate script compares the complete command `ribosome translate` with SeqKit. See [Command comparison with SeqKit](#command-comparison-with-seqkit).
+A separate script compares the complete command `ribo translate` with SeqKit. See [Command comparison with SeqKit](#command-comparison-with-seqkit).
 
 ## Modules
 
@@ -364,7 +364,7 @@ go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime
 
 ## Command comparison with SeqKit
 
-`benchmark/compare-seqkit.sh` compares `ribosome translate` with `seqkit translate` as complete processes.
+`benchmark/compare-seqkit.sh` compares `ribo translate` with `seqkit translate` as complete processes.
 The script needs the path of a SeqKit binary. It does not download one:
 
 ```sh

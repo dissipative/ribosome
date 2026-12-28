@@ -169,7 +169,7 @@ func commandChart(dir string) (chart, error) {
 	}
 	c := chart{
 		title:  "Command: FASTA file to protein FASTA file, one thread",
-		series: [2]string{"ribosome translate", env["seqkit_version"]},
+		series: [2]string{"ribo translate", env["seqkit_version"]},
 		panels: []string{"Million input bases per second. Longer is better.", "Peak memory in MB. Shorter is better."},
 		groups: []group{{title: "One frame"}, {title: "Six frames"}},
 	}
