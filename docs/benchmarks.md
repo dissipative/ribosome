@@ -270,10 +270,10 @@ The comparisons have these limits:
 Two effects show limit 13 in the recorded runs:
 
 - The `Translate` time for `amb-medium` in Ribosome depends on the position of the code in the binary.
-  It was 27.7, 34.6, 33.6, 34.1, 34.5, and 29.6 µs in the last six runs, and the translation loop is the same in all of them.
+  It was 27.7, 34.6, 33.6, 34.1, 34.5, 29.6, and 31.7 µs in the last seven runs, and the translation loop is the same in all of them.
   An earlier check used 12 alternating processes. The binary without the byte tables took 32.0 µs, and a binary with the byte tables took 36.4 µs.
   A third binary had the old source text of the translation loop at the new code addresses. It took 36.8 µs.
-- The `NewDNA` and `NewRNA` times of `bio` at 10,000 bases are 4.7 µs in the current run. They were 6.2 to 6.5 µs in the four runs before, and 4.8 to 4.9 µs in the run before them.
+- The `NewDNA` and `NewRNA` times of `bio` at 10,000 bases are 4.7 µs in the last two runs. They were 6.2 to 6.5 µs in the four runs before, and 4.8 to 4.9 µs in the run before them.
   The `bio` source is the same. In six alternating processes, two other binaries took 4.7 to 4.8 µs.
   The current run therefore shows the faster `bio` level. The ratio to Ribosome is 2.0× at this level and 2.7× at the slower level.
 
@@ -428,7 +428,13 @@ Ribosome also supports the tables 15, 32, and 33, and SeqKit v2.14.0 rejects the
 
 ### Recorded command runs
 
-Current run, `benchmark/results/seqkit-20261228T165833Z/`: 2026-12-28, 16:58 UTC, commit `4999878`, measured source not dirty.
+Current run, `benchmark/results/seqkit-20261228T172253Z/`: 2026-12-28, 17:22 UTC, commit `0cd1239`, measured source not dirty.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 5.76 before the run and 4.21 after it.
+All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 32 of the 36 sample sets.
+The highest spread is 38 percent, in the Ribosome samples of `only-n` with one frame, which are between 20 and 28 ms.
+
+Historical run, `benchmark/results/seqkit-20261228T165833Z/`: 2026-12-28, 16:58 UTC, commit `4999878`, measured source not dirty.
+It was the first run with the command name `ribo`.
 The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.35 before the run and 3.14 after it.
 All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 35 of the 36 sample sets.
 The highest spread is 27 percent, in the Ribosome samples of `only-n` with six frames, which are between 78 and 99 ms.
@@ -460,14 +466,21 @@ Each run has these files:
 
 For each recorded run of the library benchmarks, this list gives the result directory, the date, the commit, and the dirty state:
 
-- Current run, `benchmark/results/20261228T162337Z/`: 2026-12-28, 16:23 UTC, commit `ed99d9a`, measured source not dirty.
-  This run compares Ribosome with `bio` v0.18.3. It measures the source of v0.1.0, and it is the first run with the declaration `go 1.27.0`.
+- Current run, `benchmark/results/20261228T171525Z/`: 2026-12-28, 17:15 UTC, commit `0cd1239`, measured source not dirty.
+  This run compares Ribosome with `bio` v0.18.3. It measures the source of v0.1.0.
+  The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
+  It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with no value for `GOFLAGS`.
+  All 92 cases have 6 samples. The measurement step took 397.205 seconds.
+  The ns/op spread is 10 percent or less in 91 cases. The highest spread is 15.3 percent, in `FASTAReadFile/impl=fastx/input=datasetA-small`.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of all historical runs.
+- Historical run, `benchmark/results/20261228T162337Z/`: 2026-12-28, 16:23 UTC, commit `ed99d9a`, measured source not dirty.
+  This run compared Ribosome with `bio` v0.18.3. It was the first run with the declaration `go 1.27.0`.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
   It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with no value for `GOFLAGS`.
   All 92 cases have 6 samples. The measurement step took 398.069 seconds.
   The ns/op spread is 10 percent or less in 88 cases. The highest spread is 32.2 percent, in `GCContent/impl=bio/input=unamb-small`.
   `summary.md` lists the four cases above 10 percent. Use the median and the range together, not the fastest sample.
-  All five manifests of the run have equal identity columns. These columns also equal the columns of all historical runs.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of all older runs.
 - Historical run, `benchmark/results/20261228T135325Z/`: 2026-12-28, 13:53 UTC, commit `569b51b`, measured source not dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with one search for whitespace and digits in each record.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
@@ -538,9 +551,9 @@ For each recorded run of the library benchmarks, this list gives the result dire
   `summary.md` lists the 17 cases above 10 percent. Use the median and the range together, not the fastest sample.
   All four manifests of the run have equal identity columns. `identity-check.txt` records the comparisons.
 
-The seven runs of 2026-12-27 and 2026-12-28 have the same environment, inputs, and `bio` version. The 34 pairs that they share have the same case boundaries.
+The eight runs of 2026-12-27 and 2026-12-28 have the same environment, inputs, and `bio` version. The 34 pairs that they share have the same case boundaries.
 In time order, each of the next five runs has one change of the measured Ribosome operations: the translation, the other sequence operations, the FASTA input, the rule for numbered lines, and the search for whitespace and digits.
-The current run has no such change. It has the new Go version declaration.
+The last two runs have no such change. The first of them has the new Go version declaration, and the second has the types for codon table IDs.
 Do not attribute a difference between the 2026-10-11 run and a later run to `bio` alone.
 The Go version, the `bio` dependencies, and the benchmark module also changed.
 

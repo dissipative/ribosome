@@ -36,36 +36,36 @@ text{fill:#efefef}.muted{fill:#9c9c9c}
 <path class="grid" d="M788.0 142.0v150"/>
 <path class="grid" d="M788.0 320.0v150"/>
 <text x="788.0" y="486.0" class="muted small" text-anchor="middle">2,500</text>
-<path class="first" d="M204.0 146.0h27.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-27.8z"/>
-<text x="239.8" y="154.5" class="small" text-anchor="start">132</text>
-<path class="second" d="M204.0 157.0h61.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-61.7z"/>
-<text x="273.7" y="165.5" class="small" text-anchor="start">277</text>
-<path class="first" d="M204.0 176.0h432.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-432.8z"/>
-<text x="644.8" y="184.5" class="small" text-anchor="start">1,866</text>
-<path class="second" d="M204.0 187.0h24.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-24.9z"/>
-<text x="236.9" y="195.5" class="small" text-anchor="start">120</text>
-<path class="first" d="M204.0 206.0h508.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-508.8z"/>
-<text x="720.8" y="214.5" class="small" text-anchor="start">2,191</text>
-<path class="second" d="M204.0 217.0h24.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-24.6z"/>
-<text x="236.6" y="225.5" class="small" text-anchor="start">118</text>
-<path class="first" d="M204.0 236.0h21.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-21.9z"/>
-<text x="233.9" y="244.5" class="small" text-anchor="start">107</text>
-<path class="second" d="M204.0 247.0h58.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-58.6z"/>
-<text x="270.6" y="255.5" class="small" text-anchor="start">264</text>
-<path class="first" d="M204.0 266.0h75.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-75.9z"/>
-<text x="287.9" y="274.5" class="small" text-anchor="start">338</text>
-<path class="second" d="M204.0 277.0h21.2a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-21.2z"/>
-<text x="233.2" y="285.5" class="small" text-anchor="start">103</text>
-<path class="first" d="M204.0 324.0h47.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-47.7z"/>
-<text x="259.7" y="332.5" class="small" text-anchor="start">217</text>
-<path class="second" d="M204.0 335.0h4.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.8z"/>
-<text x="216.8" y="343.5" class="small" text-anchor="start">33</text>
-<path class="first" d="M204.0 354.0h68.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-68.5z"/>
-<text x="280.5" y="362.5" class="small" text-anchor="start">306</text>
+<path class="first" d="M204.0 146.0h28.1a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-28.1z"/>
+<text x="240.1" y="154.5" class="small" text-anchor="start">133</text>
+<path class="second" d="M204.0 157.0h61.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-61.5z"/>
+<text x="273.5" y="165.5" class="small" text-anchor="start">276</text>
+<path class="first" d="M204.0 176.0h432.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-432.7z"/>
+<text x="644.7" y="184.5" class="small" text-anchor="start">1,865</text>
+<path class="second" d="M204.0 187.0h25.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-25.3z"/>
+<text x="237.3" y="195.5" class="small" text-anchor="start">121</text>
+<path class="first" d="M204.0 206.0h513.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-513.3z"/>
+<text x="725.3" y="214.5" class="small" text-anchor="start">2,210</text>
+<path class="second" d="M204.0 217.0h24.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-24.9z"/>
+<text x="236.9" y="225.5" class="small" text-anchor="start">120</text>
+<path class="first" d="M204.0 236.0h22.8a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-22.8z"/>
+<text x="234.8" y="244.5" class="small" text-anchor="start">110</text>
+<path class="second" d="M204.0 247.0h58.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-58.7z"/>
+<text x="270.7" y="255.5" class="small" text-anchor="start">264</text>
+<path class="first" d="M204.0 266.0h70.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-70.7z"/>
+<text x="282.7" y="274.5" class="small" text-anchor="start">316</text>
+<path class="second" d="M204.0 277.0h21.5a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-21.5z"/>
+<text x="233.5" y="285.5" class="small" text-anchor="start">105</text>
+<path class="first" d="M204.0 324.0h47.6a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-47.6z"/>
+<text x="259.6" y="332.5" class="small" text-anchor="start">217</text>
+<path class="second" d="M204.0 335.0h4.9a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-4.9z"/>
+<text x="216.9" y="343.5" class="small" text-anchor="start">34</text>
+<path class="first" d="M204.0 354.0h68.7a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-68.7z"/>
+<text x="280.7" y="362.5" class="small" text-anchor="start">307</text>
 <path class="second" d="M204.0 365.0h1.2a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-1.2z"/>
 <text x="213.2" y="373.5" class="small" text-anchor="start">18</text>
-<path class="first" d="M204.0 384.0h71.4a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-71.4z"/>
-<text x="283.4" y="392.5" class="small" text-anchor="start">318</text>
+<path class="first" d="M204.0 384.0h71.3a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-71.3z"/>
+<text x="283.3" y="392.5" class="small" text-anchor="start">318</text>
 <path class="second" d="M204.0 395.0h1.2a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-1.2z"/>
 <text x="213.2" y="403.5" class="small" text-anchor="start">18</text>
 <path class="first" d="M204.0 414.0h15.0a3.0 3.0 0 0 1 3.0 3.0v3.0a3.0 3.0 0 0 1 -3.0 3.0h-15.0z"/>
@@ -89,5 +89,5 @@ text{fill:#efefef}.muted{fill:#9c9c9c}
 <text x="24.0" y="428.0" class="" text-anchor="start">100 bases, ambiguous</text>
 <text x="24.0" y="458.0" class="" text-anchor="start">10,000 bases, ambiguous</text>
 <text x="24.0" y="514.0" class="muted small" text-anchor="start">Random sequences. The ambiguous input has 14 equally frequent symbols.</text>
-<text x="24.0" y="530.0" class="muted small" text-anchor="start">Medians of 6 samples. Apple M1 Pro, go1.27.3 darwin/arm64, run 20261228T162337Z.</text>
+<text x="24.0" y="530.0" class="muted small" text-anchor="start">Medians of 6 samples. Apple M1 Pro, go1.27.3 darwin/arm64, run 20261228T171525Z.</text>
 </svg>

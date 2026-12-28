@@ -1,0 +1,86 @@
+## Ambiguity symbol in a reverse frame: the reverse complement of RAA is TTY, which is F
+  input:    >a d
+  input:    RAA
+  options:  --frame=-1
+  ribosome: >a d
+  ribosome: F
+  seqkit:   >a d
+  seqkit:   L
+## RNA in a reverse frame: the reverse complement of UUU is AAA, which is K
+  input:    >a d
+  input:    UUU
+  options:  --frame=-1
+  ribosome: >a d
+  ribosome: K
+  seqkit:   >a d
+  seqkit:   F
+## Codon of three gaps
+  input:    >a d
+  input:    ATG---
+  options:  --frame=1
+  ribosome: >a d
+  ribosome: MX
+  seqkit:   >a d
+  seqkit:   M-
+## Record without a complete codon
+  input:    >a d
+  input:    ATG
+  input:    >b d
+  input:    AT
+  options:  --frame=1
+  ribosome: >a d
+  ribosome: M
+  ribosome: >b d
+  ribosome: 
+  seqkit:   [ERRO] seq: sequence too short to translate: 2
+  seqkit:   [nonzero exit code]
+## T and U in one record after the first record
+  input:    >a d
+  input:    ATG
+  input:    >b d
+  input:    ATU
+  options:  --frame=1
+  ribosome: >a d
+  ribosome: M
+  ribosome: ribo translate: fasta: line 3: record "b": the sequence contains both T and U
+  ribosome: [nonzero exit code]
+  seqkit:   >a d
+  seqkit:   M
+  seqkit:   >b d
+  seqkit:   I
+## Invalid symbols after the first record
+  input:    >a d
+  input:    ATG
+  input:    >b d
+  input:    A!GATG
+  options:  --frame=1
+  ribosome: >a d
+  ribosome: M
+  ribosome: ribo translate: fasta: line 4: record "b": invalid symbol at byte 1 of the sequence: '!'
+  ribosome: [nonzero exit code]
+  seqkit:   >a d
+  seqkit:   M
+  seqkit:   >b d
+  seqkit:   XM
+## Numbered sequence line after the first record
+  input:    >a d
+  input:    ATG
+  input:    >b d
+  input:    1 ATG ATG 6
+  options:  --frame=1
+  ribosome: >a d
+  ribosome: M
+  ribosome: >b d
+  ribosome: MM
+  seqkit:   >a d
+  seqkit:   M
+  seqkit:   >b d
+  seqkit:   XXM
+## Frame suffix without a description: SeqKit adds a space at the end
+  input:    >a
+  input:    ATG
+  options:  --frame=1 --append-frame
+  ribosome: >a_frame=1
+  ribosome: M
+  seqkit:   >a_frame=1 
+  seqkit:   M
