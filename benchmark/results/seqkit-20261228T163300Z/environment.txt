@@ -1,0 +1,18 @@
+date_utc: 20261228T163300Z
+commit: ed99d9aac7c02aff3f587157f0aeb0a80923c23c
+branch: benchmarks
+measured_source_dirty: no
+os: Darwin 27.3.0 arm64
+cpu_model: Apple M1 Pro
+online_logical_cpus: 8
+load_before: 2.78 3.97 4.85
+count: 5
+ribosome_build: go1.27.3
+ribosome_sha256: 83195909c85ab19ac2e2c88dddc927702407670d6607d2346d558ddd29e4ccff
+seqkit_version: seqkit v2.14.0
+seqkit_build: go1.27.0
+seqkit_sha256: 4939e4d15cca77bdfff5d1904447b7721ce93d2026462e7d302de95e6f664537
+seqkit_modules:
+  github.com/shenwei356/bio v0.15.2
+  github.com/shenwei356/xopen v0.4.0
+load_after: 2.05 3.40 4.54

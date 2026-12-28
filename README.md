@@ -101,17 +101,17 @@ The command reads DNA and RNA records. It stops with an error at an invalid symb
 
 ![Translation speed of Ribosome and bio for ten inputs](docs/charts/library.svg)
 
-`bio` is the Go library of SeqKit, `github.com/shenwei356/bio`. The [recorded run](benchmark/results/20261228T135325Z/summary.md) gives these results:
+`bio` is the Go library of SeqKit, `github.com/shenwei356/bio`. The [recorded run](benchmark/results/20261228T162337Z/summary.md) gives these results:
 
-- From 10,000 bases, Ribosome translates `ACGT` sequences 15 to 19 times faster than `bio` v0.18.3, and highly ambiguous sequences 2.0 to 2.8 times faster.
-- For one frame of 100 bases, `bio` is 2.0 to 2.4 times faster. See [the next section](#where-bio-or-seqkit-is-better).
+- From 10,000 bases, Ribosome translates `ACGT` sequences 15 to 19 times faster than `bio` v0.18.3, and highly ambiguous sequences 2.0 to 3.3 times faster.
+- For one frame of 100 bases, `bio` is 2.1 to 2.5 times faster. See [the next section](#where-bio-or-seqkit-is-better).
 
 ![Speed and peak memory of ribosome translate and seqkit translate for 14 cases](docs/charts/command.svg)
 
-The [recorded run](benchmark/results/seqkit-20261228T091724Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
+The [recorded run](benchmark/results/seqkit-20261228T163300Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
 
 - Both commands write equal files in all 14 cases.
-- `ribosome translate` is 1.6 to 9.3 times faster, and its peak memory is 1.5 to 15.5 times lower.
+- `ribosome translate` is 1.6 to 11.8 times faster, and its peak memory is 1.5 to 16.5 times lower.
 
 Limits of these results:
 
@@ -122,7 +122,7 @@ Limits of these results:
 ## Where bio or SeqKit is better
 
 - One frame of a short sequence: `RNASequence.Translate` compiles the codon table in each call, and `bio` has prepared tables. For many short sequences, use one `Translator`.
-- One very long FASTA record: `fastx` of `bio` validates it in parallel. For a record of 599,940 bases, it is 5 percent faster than `FASTAReader`.
+- One very long FASTA record: `fastx` of `bio` validates it in parallel. For a record of 599,940 bases, it is 3 percent faster than `FASTAReader`.
 - Allocated bytes for FASTA input: `fastx` allocates less in all six measured pairs, because it reuses large buffers.
 - Changes in place: `bio` can complement a sequence without a new output. Ribosome has no such function.
 - General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribosome translate` does one task.
