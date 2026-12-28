@@ -89,6 +89,8 @@ func TestReadGenbank(t *testing.T) {
 			expectedSeq: []record.Record{
 				{
 					ID:          "TEST123",
+					Accession:   "TEST123",
+					Source:      "synthetic construct",
 					Version:     1,
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
@@ -97,6 +99,8 @@ func TestReadGenbank(t *testing.T) {
 				},
 				{
 					ID:          "TEST456",
+					Accession:   "TEST456",
+					Source:      "synthetic construct",
 					Version:     1,
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
@@ -111,6 +115,8 @@ func TestReadGenbank(t *testing.T) {
 			expectedSeq: []record.Record{
 				{
 					ID:          "TESTPROT",
+					Accession:   "TESTPROT",
+					Source:      "synthetic construct",
 					Version:     1,
 					Organism:    "synthetic construct",
 					Taxonomy:    "other sequences; artificial sequences.",
@@ -192,7 +198,7 @@ func TestReadGenbankFields(t *testing.T) {
 		{"DEFINITION with three lines",
 			"LOCUS       AB1\nDEFINITION  Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p\n" +
 				"            (AXL2) and Rev7p (REV7) genes,\n            complete cds.\nACCESSION   AB1\n" + origin,
-			record.Record{ID: "AB1", Description: "Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p (AXL2) and Rev7p (REV7) genes, complete cds.", Sequence: acgt}},
+			record.Record{ID: "AB1", Description: "Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p (AXL2) and Rev7p (REV7) genes, complete cds.", Accession: "AB1", Sequence: acgt}},
 		{"DEFINITION that starts on the second line",
 			"LOCUS       AB1\nDEFINITION\n            text\n" + origin,
 			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
@@ -202,8 +208,25 @@ func TestReadGenbankFields(t *testing.T) {
 		{"keywords in the text of other fields",
 			"LOCUS       AB1\nDEFINITION  text\n            VERSION X.9\nCOMMENT     text\n            ORIGIN of the text\n            DEFINITION\n            LOCUS\n" + origin,
 			record.Record{ID: "AB1", Description: "text VERSION X.9", Sequence: acgt}},
+		{"ACCESSION with secondary numbers",
+			"LOCUS       AB1\nACCESSION   AB2 AB3\n            AB4\n" + origin,
+			record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
+		{"ACCESSION with a region", "LOCUS       AB1\nACCESSION   AB2 REGION: 5..8\n" + origin, record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
+		{"ACCESSION on the second line", "LOCUS       AB1\nACCESSION\n            AB2\n" + origin, record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
+		{"KEYWORDS with two lines",
+			"LOCUS       AB1\nKEYWORDS    NADH dehydrogenase; nad1 gene; NADH\n            dehydrogenase subunit 1.\n" + origin,
+			record.Record{ID: "AB1", Keywords: []string{"NADH dehydrogenase", "nad1 gene", "NADH dehydrogenase subunit 1"}, Sequence: acgt}},
+		{"KEYWORDS with periods inside", "LOCUS       AB1\nKEYWORDS    v1.2; E. coli; Homo sp..\n" + origin, record.Record{ID: "AB1", Keywords: []string{"v1.2", "E. coli", "Homo sp."}, Sequence: acgt}},
+		{"KEYWORDS without a final period", "LOCUS       AB1\nKEYWORDS    a;; b;\n" + origin, record.Record{ID: "AB1", Keywords: []string{"a", "b"}, Sequence: acgt}},
+		{"placeholders", "LOCUS       AB1\nACCESSION   .\nKEYWORDS    .\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"fields without a value", "LOCUS       AB1\nACCESSION\nKEYWORDS\nSOURCE\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"SOURCE with two lines before ORGANISM",
+			"LOCUS       AB1\nSOURCE      mitochondrion Parnassius mnemosyne\n            (clouded apollo)\n  ORGANISM  Parnassius mnemosyne\n            Eukaryota.\n" + origin,
+			record.Record{ID: "AB1", Source: "mitochondrion Parnassius mnemosyne (clouded apollo)", Organism: "Parnassius mnemosyne", Taxonomy: "Eukaryota.", Sequence: acgt}},
+		{"last field before the end of the fields", "LOCUS       AB1\nKEYWORDS    a.\nSOURCE      yeast\nACCESSION   AB2\n" + origin,
+			record.Record{ID: "AB1", Accession: "AB2", Keywords: []string{"a"}, Source: "yeast", Sequence: acgt}},
 		{"lines of unsupported fields",
-			"LOCUS       AB1\nDEFINITION  text\nKEYWORDS    a; b;\n            c.\nSOURCE      yeast\n            bread\nFEATURES             Location/Qualifiers\n     CDS             1..4\n                     /gene=\"x\"\n" + origin,
+			"LOCUS       AB1\nDEFINITION  text\nDBLINK      a; b;\n            c.\nCOMMENT     yeast\n            bread\nFEATURES             Location/Qualifiers\n     CDS             1..4\n                     /gene=\"x\"\n" + origin,
 			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
 		{"VERSION without a number", "LOCUS       AB1\nVERSION     AB1\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
 		{"VERSION without a value", "LOCUS       AB1\nVERSION\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
@@ -235,6 +258,9 @@ func TestReadGenbankMalformed(t *testing.T) {
 		{"only LOCUS in the second record", valid + "\nLOCUS       \nORIGIN\n", "genbank: line 6: LOCUS without a name"},
 		{"no LOCUS", ">a\nACGT\n", "genbank: line 2: no LOCUS line in the input"},
 		{"VERSION before LOCUS", "\nVERSION     AB1.1\n" + valid, "genbank: line 2: VERSION outside a record"},
+		{"ACCESSION before LOCUS", "ACCESSION   AB1\n" + valid, "genbank: line 1: ACCESSION outside a record"},
+		{"KEYWORDS after the end line", valid + "KEYWORDS    .\n", "genbank: line 5: KEYWORDS outside a record"},
+		{"SOURCE after the end line", valid + "SOURCE      yeast\n", "genbank: line 5: SOURCE outside a record"},
 		{"ORGANISM after the end line", valid + "  ORGANISM  Homo sapiens\n", "genbank: line 5: ORGANISM outside a record"},
 		{"ORIGIN after the end line", valid + "ORIGIN\n        1 acgt\n//\n", "genbank: line 5: ORIGIN outside a record"},
 		{"version that is not a number", "LOCUS       AB1\nVERSION     AB1.x\n",
@@ -267,7 +293,7 @@ func TestReadGenbankSourceError(t *testing.T) {
 func FuzzReadGenbank(f *testing.F) {
 	for _, s := range []string{
 		genbankFileDNA, genbankFileProtein, genbankInvalid1, genbankInvalid2, "", "LOCUS", "LOCUS A\nVERSION\n",
-		"LOCUS A\nDEFINITION  a\n            b  c\n  ORGANISM  x\n  y\nORIGIN\n1 ac-*\n//", "//\nLOCUS A\nORIGIN\nLOCUS B",
+		"LOCUS A\nDEFINITION  a\n            b  c\nACCESSION A\nKEYWORDS a;b.\nSOURCE s\n  ORGANISM  x\n  y\nORIGIN\n1 ac-*\n//", "//\nLOCUS A\nORIGIN\nLOCUS B",
 	} {
 		f.Add(s)
 	}

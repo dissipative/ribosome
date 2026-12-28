@@ -19,7 +19,8 @@ This library was written just for fun and as proof of concept.
 - ORF finding in the three forward frames, for one sequence or for many records at the same time
 - GC-content calculation
 - FASTA input and output, one record at a time
-- Partial GenBank input and output: ID, definition, version, organism, taxonomy, and sequence, without features and references
+- Partial GenBank input: ID, accession, version, definition, keywords, source, organism, taxonomy, and sequence, without features and references
+- GenBank output of the ID, the definition, and the sequence
 
 ## Installation
 

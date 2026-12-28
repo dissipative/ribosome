@@ -17,9 +17,8 @@ const (
 // ReadFile reads all records of a file and keeps them in memory.
 // An error returns no records.
 //
-// Genbank support is partial. ReadFile reads the ID, the version, the organism,
-// the taxonomy, the description, and the sequence. It ignores all other fields,
-// such as features and references.
+// Genbank support is partial. ReadFile ignores the features, the references, and
+// some other fields. The contract in docs/v0.1-contract.md lists all of them.
 func ReadFile(filename string, format Format) ([]record.Record, error) {
 	file, err := os.Open(filename)
 	if err != nil {

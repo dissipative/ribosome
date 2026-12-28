@@ -13,7 +13,8 @@ import (
 )
 
 // readGenbank reads all records of a GenBank flat file. It reads the fields
-// LOCUS, DEFINITION, VERSION, ORGANISM, and ORIGIN, and it ignores all others.
+// LOCUS, DEFINITION, ACCESSION, VERSION, KEYWORDS, SOURCE, ORGANISM, and
+// ORIGIN, and it ignores all others.
 // An error returns no records. The text of an error for malformed input gives
 // the line number and the record ID.
 func readGenbank(reader io.Reader) ([]record.Record, error) {
@@ -54,7 +55,7 @@ type genbankParser struct {
 	inSequence bool            // the line is after ORIGIN
 	sequence   strings.Builder // the symbols after ORIGIN
 
-	field     *string  // the field of current that continuation lines extend, or nil
+	field     string   // the keyword of the field that continuation lines extend, or ""
 	fieldText []string // the words of field
 }
 
@@ -90,7 +91,7 @@ func (p *genbankParser) parseLine(line string) error {
 		return p.appendSequence(line)
 	}
 	switch keyword {
-	case "DEFINITION", "VERSION", "ORGANISM", "ORIGIN":
+	case "DEFINITION", "ACCESSION", "VERSION", "KEYWORDS", "SOURCE", "ORGANISM", "ORIGIN":
 		if p.current == nil {
 			return fmt.Errorf("%s outside a record", keyword)
 		}
@@ -99,7 +100,7 @@ func (p *genbankParser) parseLine(line string) error {
 
 	if indent == 0 {
 		p.endField() // an unsupported field
-	} else if p.field != nil {
+	} else if p.field != "" {
 		p.fieldText = append(p.fieldText, words...)
 	}
 	return nil
@@ -108,25 +109,58 @@ func (p *genbankParser) parseLine(line string) error {
 func (p *genbankParser) startField(keyword string, words []string) (err error) {
 	p.endField()
 	switch keyword {
-	case "DEFINITION":
-		p.field = &p.current.Description
-		p.fieldText = append(p.fieldText, words...)
 	case "VERSION":
 		p.current.Version, err = parseGenbankVersion(words)
-	case "ORGANISM":
-		p.current.Organism = strings.Join(words, " ")
-		p.field = &p.current.Taxonomy // the lines after the name
 	case "ORIGIN":
 		p.inSequence = true
+	case "ORGANISM":
+		p.current.Organism = strings.Join(words, " ")
+		p.field = keyword // the lines after the name hold the taxonomy
+	default:
+		p.field = keyword
+		p.fieldText = append(p.fieldText, words...)
 	}
 	return err
 }
 
+// endField stores the text of a field after its last line.
 func (p *genbankParser) endField() {
-	if p.field != nil {
-		*p.field = strings.Join(p.fieldText, " ")
-		p.field, p.fieldText = nil, p.fieldText[:0]
+	text := strings.Join(p.fieldText, " ")
+	switch p.field {
+	case "DEFINITION":
+		p.current.Description = text
+	case "ACCESSION":
+		p.current.Accession = parseGenbankAccession(p.fieldText)
+	case "KEYWORDS":
+		p.current.Keywords = parseGenbankKeywords(text)
+	case "SOURCE":
+		p.current.Source = text
+	case "ORGANISM":
+		p.current.Taxonomy = text
 	}
+	p.field, p.fieldText = "", p.fieldText[:0]
+}
+
+// parseGenbankAccession returns the first accession number, which is the
+// primary one. The result is "" for an empty field or the placeholder ".".
+func parseGenbankAccession(words []string) string {
+	if len(words) == 0 || words[0] == "." {
+		return ""
+	}
+	return words[0]
+}
+
+// parseGenbankKeywords returns the keywords of a field such as "ND1; RefSeq.".
+// Semicolons separate the keywords, and one period ends the field. The result
+// is nil for a field without keywords.
+func parseGenbankKeywords(text string) []string {
+	var keywords []string
+	for _, keyword := range strings.Split(strings.TrimSuffix(text, "."), ";") {
+		if keyword = strings.TrimSpace(keyword); keyword != "" {
+			keywords = append(keywords, keyword)
+		}
+	}
+	return keywords
 }
 
 // parseGenbankVersion returns the number in the first word, for example 7 for
