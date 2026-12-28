@@ -1,0 +1,48 @@
+name: Release
+
+# A version tag runs all checks, builds the ribo archives, and publishes them.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write # for the release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the go command reads the version from the tag
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x' # the newest patch release
+          check-latest: true
+          cache: false # a release uses no file of an earlier run
+      - run: make dist
+      - name: Check the Linux archive
+        run: |
+          mkdir check
+          tar -C check --strip-components=1 -xzf "dist/ribo_${GITHUB_REF_NAME}_linux_amd64.tar.gz"
+          test "$(check/ribo --version)" = "ribo $GITHUB_REF_NAME"
+          test "$(printf '>a\nATGTTTTAA\n' | check/ribo translate)" = "$(printf '>a\nMF*')"
+      - name: Read the release notes from the changelog
+        run: |
+          awk -v version="$GITHUB_REF_NAME" '/^## / { found = ($2 == version); next } found' CHANGELOG.md |
+            sed "s#](docs/#](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/#g" > notes.md
+          grep -q '[^[:space:]]' notes.md
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Ribosome $GITHUB_REF_NAME" --notes-file notes.md dist/*.tar.gz dist/SHA256SUMS

@@ -9,11 +9,15 @@ DOCKER ?= docker
 DOCKER_IMAGE ?= golang:$(GO_VERSION)
 # This volume holds the module cache and the build cache of the containers.
 DOCKER_VOLUME ?= ribosome-go
+# The directory of the release archives. It must not exist.
+DIST ?= dist
+# The systems and processors of the release archives.
+PLATFORMS := linux_amd64 linux_arm64 darwin_amd64 darwin_arm64
 
 CHECKS := fmt vet test shuffle race build bench-smoke
 
 .DEFAULT_GOAL := help
-.PHONY: help check $(CHECKS) charts docker-check $(addprefix docker-,$(CHECKS)) docker-clean
+.PHONY: help check $(CHECKS) charts dist docker-check $(addprefix docker-,$(CHECKS)) docker-clean
 
 help: ## Show this text
 	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "%-14s %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
@@ -45,7 +49,7 @@ build: ## Build all commands in a temporary directory and run the two examples
 	@dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT && set -ex && \
 	$(GO) build -o "$$dir/" ./cmd/... && \
 	$(GO) -C benchmark build -o "$$dir/" ./cmd/... && \
-	"$$dir/ribosome" translate --transl-table 5 --frame 6 --append-frame --out-file "$$dir/proteins.fas" test/mitochondrions.raw.fas && \
+	"$$dir/ribo" translate --transl-table 5 --frame 6 --append-frame --out-file "$$dir/proteins.fas" test/mitochondrions.raw.fas && \
 	"$$dir/example_app" --input=test/mitochondrions.raw.fas --table-id=5 > "$$dir/example.txt"
 
 bench-smoke: ## Run each benchmark case one time, without a time limit
@@ -53,6 +57,19 @@ bench-smoke: ## Run each benchmark case one time, without a time limit
 
 charts: ## Draw docs/charts from the newest recorded results
 	$(GO) -C benchmark run ./cmd/charts
+
+# The go command stores the version of the Git tag in each binary. The directory
+# dist is in .gitignore, so it does not mark the source as changed.
+dist: ## Build the ribo archives and SHA256SUMS in a new directory dist
+	@mkdir "$(DIST)"
+	@set -e; export CGO_ENABLED=0 COPYFILE_DISABLE=1; version=$$(git describe --tags --always --dirty); \
+	for platform in $(PLATFORMS); do \
+		name=ribo_$${version}_$$platform; mkdir "$(DIST)/$$name"; \
+		GOOS=$${platform%_*} GOARCH=$${platform#*_} $(GO) build -trimpath -ldflags='-s -w' -o "$(DIST)/$$name/ribo" ./cmd/ribo; \
+		cp LICENSE "$(DIST)/$$name/LICENSE"; cp docs/ribo.md "$(DIST)/$$name/README.md"; \
+		tar -C "$(DIST)" -czf "$(DIST)/$$name.tar.gz" "$$name"; \
+	done; \
+	cd "$(DIST)"; if command -v sha256sum >/dev/null; then sha256sum *.tar.gz; else shasum -a 256 *.tar.gz; fi | tee SHA256SUMS
 
 docker-check: ## Run all checks in the official Go image
 

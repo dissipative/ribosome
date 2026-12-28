@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
+    branches: ["**"] # release.yml calls this workflow for a tag
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
