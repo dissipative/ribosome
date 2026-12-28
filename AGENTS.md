@@ -36,7 +36,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 The repository has two Go modules:
 
 - The root module contains the library and the commands. It declares Go 1.27.0 and does not require `github.com/shenwei356/bio`.
-- `benchmark/go.mod` declares the Go version that `bio` requires. It uses the root module through a `replace` directive.
+- `benchmark/go.mod` declares Go 1.27.0 and requires `bio`. It uses the root module through a `replace` directive.
 
 Do not add a benchmark dependency to the root `go.mod`.
 
@@ -56,6 +56,17 @@ Read the relevant operation contract before an API change.
 Keep examples consistent with package paths and method signatures.
 Use independent expected results in correctness tests.
 Do not claim performance gains without equivalent inputs, correct outputs, and reproducible measurements.
+
+## Constants and types
+
+- Use a defined type with constants for a closed set of values in the public API, for example `type TableID int`.
+- Give explicit numbers to values from an external standard, such as NCBI table IDs. Use `iota` only for internal numbering.
+- If the zero value is not a valid choice, start at `iota + 1`, as `Molecule` does.
+- Do not export untyped constants for such a set, and do not define the same set in two packages.
+- Do not create a separate type for each value if only the data differs.
+- Name a literal if it has a special meaning and occurs in more than one place, for example `Unknown` for `'X'`.
+- Do not add a constant if the literal is the standard notation and is clear, for example frame `-1` or amino acid `'M'`.
+- Validate values of these types in exported functions, because a conversion such as `TableID(99)` compiles.
 
 ## Build and validation
 
