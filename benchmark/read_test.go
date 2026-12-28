@@ -12,8 +12,7 @@ func BenchmarkFASTAParseBytes(b *testing.B) {
 	runCases(b, fixtureCases(fastaParseBytesCases))
 }
 
-// fastx file read without record retention. Ribosome has no equivalent reader,
-// so this case does not support a parser speed comparison.
+// File read of one record at a time with validation and without retention.
 func BenchmarkFASTADiscardOnly(b *testing.B) {
 	runCases(b, fixtureCases(fastaDiscardOnlyCases))
 }

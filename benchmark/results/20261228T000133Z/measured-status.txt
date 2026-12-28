@@ -1,0 +1,16 @@
+ M benchmark/cases.go
+ M benchmark/fixtures_test.go
+ M benchmark/read.go
+ M benchmark/read_test.go
+ M pkg/bioio/fasta.go
+ M pkg/bioio/file.go
+ M pkg/bioio/record/sequence.go
+ M pkg/bioio/record/sequence_test.go
+?? pkg/bioio/example_test.go
+?? pkg/bioio/fasta_bench_test.go
+?? pkg/bioio/fasta_reader.go
+?? pkg/bioio/fasta_reader_test.go
+?? pkg/bioio/fasta_reference_test.go
+?? pkg/bioio/fasta_writer.go
+?? pkg/bioio/fasta_writer_test.go
+?? pkg/bioio/file_test.go

@@ -53,7 +53,7 @@ func loadFixture(f fastaFixture) (loadedFixture, error) {
 }
 
 // readRibosomeFile opens the file and retains every record through the Ribosome API.
-// Each record holds the sequence bytes, symbol position indexes, and a molecule type.
+// Each record holds the uppercase sequence and a molecule type.
 func readRibosomeFile(path string) ([]record.Record, error) {
 	return bioio.ReadFile(path, bioio.Fasta)
 }
@@ -106,8 +106,30 @@ func retainFastx(reader *fastx.Reader) ([]retainedRecord, error) {
 	}
 }
 
+// countRibosomeFile reads every record and keeps only the record and base counts.
+// The reader validates each base, because fastx also validates each base.
+func countRibosomeFile(path string) (records, bases int, err error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer file.Close()
+	reader := bioio.NewFASTAReader(file)
+	reader.SetAlphabet(bioio.DNAAlphabet)
+	for {
+		rec, err := reader.Read()
+		if err == io.EOF {
+			return records, bases, nil
+		}
+		if err != nil {
+			return 0, 0, err
+		}
+		records++
+		bases += len(rec.Sequence)
+	}
+}
+
 // countFastxFile reads every record and keeps only the record and base counts.
-// It does not retain records. Ribosome has no equivalent reader.
 func countFastxFile(path string) (records, bases int, err error) {
 	reader, err := fastx.NewDefaultReader(path)
 	if err != nil {

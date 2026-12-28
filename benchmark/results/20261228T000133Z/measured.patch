@@ -1,0 +1,741 @@
+diff --git a/benchmark/cases.go b/benchmark/cases.go
+index 6117b69..c24e708 100644
+--- a/benchmark/cases.go
++++ b/benchmark/cases.go
+@@ -787,42 +787,46 @@ func fastaParseBytesCases(f fastaFixture) []opCase {
+ 	}
+ }
+ 
+-// fastaDiscardOnlyCases measures fastx without record retention.
+-// It is an architectural measurement with no Ribosome counterpart,
+-// and it does not support a parser speed comparison.
++// fastaDiscardOnlyCases reads one record at a time and keeps only counts.
++// Both readers validate each base.
+ func fastaDiscardOnlyCases(f fastaFixture) []opCase {
+ 	return []opCase{
+-		{Op: "FASTADiscardOnly", Impl: "fastx", Input: f.Name, Mode: modeDiscard, prepare: func() (measuredOp, error) {
+-			fixture, err := loadFixture(f)
+-			if err != nil {
+-				return measuredOp{}, err
+-			}
+-			path := f.Path
+-			return measuredOp{
+-				bytes: int64(len(fixture.Data)),
+-				check: func() error {
+-					records, bases, err := countFastxFile(path)
+-					if err != nil {
+-						return fmt.Errorf("fastx on %s: %w", f.Name, err)
+-					}
+-					if records != len(fixture.Records) || bases != fixture.Bases {
+-						return fmt.Errorf("fastx on %s: %d records and %d bases, want %d and %d",
+-							f.Name, records, bases, len(fixture.Records), fixture.Bases)
+-					}
+-					return nil
+-				},
+-				run: func(n int) error {
+-					var records, bases int
+-					var err error
+-					for i := 0; i < n; i++ {
+-						if records, bases, err = countFastxFile(path); err != nil {
+-							return err
+-						}
+-					}
+-					sinkCount = records + bases
+-					return nil
+-				},
+-			}, nil
+-		}},
++		fastaDiscardOnlyCase(f, "ribosome", countRibosomeFile),
++		fastaDiscardOnlyCase(f, "fastx", countFastxFile),
+ 	}
+ }
++
++func fastaDiscardOnlyCase(f fastaFixture, impl string, count func(path string) (records, bases int, err error)) opCase {
++	return opCase{Op: "FASTADiscardOnly", Impl: impl, Input: f.Name, Mode: modeDiscard, prepare: func() (measuredOp, error) {
++		fixture, err := loadFixture(f)
++		if err != nil {
++			return measuredOp{}, err
++		}
++		path := f.Path
++		return measuredOp{
++			bytes: int64(len(fixture.Data)),
++			check: func() error {
++				records, bases, err := count(path)
++				if err != nil {
++					return fmt.Errorf("%s on %s: %w", impl, f.Name, err)
++				}
++				if records != len(fixture.Records) || bases != fixture.Bases {
++					return fmt.Errorf("%s on %s: %d records and %d bases, want %d and %d",
++						impl, f.Name, records, bases, len(fixture.Records), fixture.Bases)
++				}
++				return nil
++			},
++			run: func(n int) error {
++				var records, bases int
++				var err error
++				for i := 0; i < n; i++ {
++					if records, bases, err = count(path); err != nil {
++						return err
++					}
++				}
++				sinkCount = records + bases
++				return nil
++			},
++		}, nil
++	}}
++}
+diff --git a/benchmark/fixtures_test.go b/benchmark/fixtures_test.go
+index a2460df..26accb5 100644
+--- a/benchmark/fixtures_test.go
++++ b/benchmark/fixtures_test.go
+@@ -1,12 +1,15 @@
+ package benchmark
+ 
+ import (
++	"bytes"
+ 	"errors"
++	"io"
+ 	"os"
+ 	"path/filepath"
+ 	"strings"
+ 	"testing"
+ 
++	"github.com/dissipative/ribosome/pkg/bioio"
+ 	"github.com/dissipative/ribosome/pkg/sequence"
+ 	"github.com/shenwei356/bio/seq"
+ )
+@@ -362,6 +365,16 @@ func TestDocumentedDifferences(t *testing.T) {
+ 		if err != nil || len(records) != 2 || records[1].Sequence.String() != "AC!T" {
+ 			t.Errorf("ribosome: %d records, %v", len(records), err)
+ 		}
++		path := filepath.Join(t.TempDir(), "invalid.fas")
++		if err := os.WriteFile(path, data, 0o644); err != nil {
++			t.Fatal(err)
++		}
++		if _, _, err := countRibosomeFile(path); !errors.Is(err, bioio.ErrInvalidSymbol) {
++			t.Errorf("ribosome with an alphabet: %v", err)
++		}
++		if _, _, err := countFastxFile(path); err == nil {
++			t.Error("fastx count: no error for an invalid letter")
++		}
+ 	})
+ }
+ 
+@@ -397,6 +410,9 @@ func TestFASTAAdapters(t *testing.T) {
+ 	if err := checkFastxRead(fixture, fastxBytes, err); err != nil {
+ 		t.Error(err)
+ 	}
++	if records, bases, err := countRibosomeFile(path); err != nil || records != 2 || bases != 12 {
++		t.Errorf("ribosome count: %d records, %d bases, %v", records, bases, err)
++	}
+ 	if records, bases, err := countFastxFile(path); err != nil || records != 2 || bases != 12 {
+ 		t.Errorf("fastx count: %d records, %d bases, %v", records, bases, err)
+ 	}
+@@ -410,6 +426,9 @@ func TestFASTAAdapterErrors(t *testing.T) {
+ 	if _, err := readFastxFile(missing); err == nil {
+ 		t.Error("fastx: no error for a missing file")
+ 	}
++	if _, _, err := countRibosomeFile(missing); err == nil {
++		t.Error("ribosome count: no error for a missing file")
++	}
+ 	if _, _, err := countFastxFile(missing); err == nil {
+ 		t.Error("fastx count: no error for a missing file")
+ 	}
+@@ -435,6 +454,7 @@ func TestFASTAAdaptersOnEmptyInput(t *testing.T) {
+ 	}{
+ 		{"ribosome file", func() (int, error) { r, err := readRibosomeFile(path); return len(r), err }},
+ 		{"ribosome bytes", func() (int, error) { r, err := parseRibosomeBytes(nil); return len(r), err }},
++		{"ribosome count", func() (int, error) { n, _, err := countRibosomeFile(path); return n, err }},
+ 		{"fastx file", func() (int, error) { r, err := readFastxFile(path); return len(r), err }},
+ 		{"fastx bytes", func() (int, error) { r, err := parseFastxBytes(nil); return len(r), err }},
+ 		{"fastx count", func() (int, error) { n, _, err := countFastxFile(path); return n, err }},
+@@ -560,3 +580,41 @@ func TestFASTAFixtures(t *testing.T) {
+ 		})
+ 	}
+ }
++
++// TestFASTAReaderOnFixtures checks the record reader without case changes.
++// Both files have 60 bases in each complete sequence line, so a writer with
++// this line width must restore the complete file.
++func TestFASTAReaderOnFixtures(t *testing.T) {
++	for _, f := range fastaFixtures {
++		t.Run(f.Name, func(t *testing.T) {
++			fixture, err := loadFixture(f)
++			if err != nil {
++				t.Fatal(err)
++			}
++			var records []fastaRecord
++			var output bytes.Buffer
++			reader := bioio.NewFASTAReader(bytes.NewReader(fixture.Data))
++			writer := bioio.NewFASTAWriter(&output)
++			writer.SetLineWidth(60)
++			for {
++				r, err := reader.Read()
++				if err == io.EOF {
++					break
++				}
++				if err != nil {
++					t.Fatal(err)
++				}
++				records = append(records, fastaRecord{ID: string(r.Header), Seq: strings.ToUpper(string(r.Sequence))})
++				if err := writer.Write(r); err != nil {
++					t.Fatal(err)
++				}
++			}
++			if err := compareRecords("ribosome reader", f.Name, records, fixture.Records); err != nil {
++				t.Error(err)
++			}
++			if err := writer.Flush(); err != nil || !bytes.Equal(output.Bytes(), fixture.Data) {
++				t.Errorf("the writer does not restore the file: %d bytes, want %d, %v", output.Len(), len(fixture.Data), err)
++			}
++		})
++	}
++}
+diff --git a/benchmark/read.go b/benchmark/read.go
+index 30b3f2f..cd3ff39 100644
+--- a/benchmark/read.go
++++ b/benchmark/read.go
+@@ -53,7 +53,7 @@ func loadFixture(f fastaFixture) (loadedFixture, error) {
+ }
+ 
+ // readRibosomeFile opens the file and retains every record through the Ribosome API.
+-// Each record holds the sequence bytes, symbol position indexes, and a molecule type.
++// Each record holds the uppercase sequence and a molecule type.
+ func readRibosomeFile(path string) ([]record.Record, error) {
+ 	return bioio.ReadFile(path, bioio.Fasta)
+ }
+@@ -106,8 +106,30 @@ func retainFastx(reader *fastx.Reader) ([]retainedRecord, error) {
+ 	}
+ }
+ 
++// countRibosomeFile reads every record and keeps only the record and base counts.
++// The reader validates each base, because fastx also validates each base.
++func countRibosomeFile(path string) (records, bases int, err error) {
++	file, err := os.Open(path)
++	if err != nil {
++		return 0, 0, err
++	}
++	defer file.Close()
++	reader := bioio.NewFASTAReader(file)
++	reader.SetAlphabet(bioio.DNAAlphabet)
++	for {
++		rec, err := reader.Read()
++		if err == io.EOF {
++			return records, bases, nil
++		}
++		if err != nil {
++			return 0, 0, err
++		}
++		records++
++		bases += len(rec.Sequence)
++	}
++}
++
+ // countFastxFile reads every record and keeps only the record and base counts.
+-// It does not retain records. Ribosome has no equivalent reader.
+ func countFastxFile(path string) (records, bases int, err error) {
+ 	reader, err := fastx.NewDefaultReader(path)
+ 	if err != nil {
+diff --git a/benchmark/read_test.go b/benchmark/read_test.go
+index 6a66f89..d293d91 100644
+--- a/benchmark/read_test.go
++++ b/benchmark/read_test.go
+@@ -12,8 +12,7 @@ func BenchmarkFASTAParseBytes(b *testing.B) {
+ 	runCases(b, fixtureCases(fastaParseBytesCases))
+ }
+ 
+-// fastx file read without record retention. Ribosome has no equivalent reader,
+-// so this case does not support a parser speed comparison.
++// File read of one record at a time with validation and without retention.
+ func BenchmarkFASTADiscardOnly(b *testing.B) {
+ 	runCases(b, fixtureCases(fastaDiscardOnlyCases))
+ }
+diff --git a/pkg/bioio/fasta.go b/pkg/bioio/fasta.go
+index 352f474..7dc190e 100644
+--- a/pkg/bioio/fasta.go
++++ b/pkg/bioio/fasta.go
+@@ -1,55 +1,44 @@
+ package bioio
+ 
+ import (
+-	"bufio"
+ 	"fmt"
+-	"github.com/dissipative/ribosome/pkg/bioio/record"
+ 	"io"
+-	"strings"
++
++	"github.com/dissipative/ribosome/pkg/bioio/record"
+ )
+ 
++// ReadFASTAStream reads all records of reader and keeps them in memory.
++// The ID of a record is its complete header, and the letters of the sequence
++// are uppercase. An error returns no records.
++// Use a FASTAReader to read one record at a time.
+ func ReadFASTAStream(reader io.Reader) ([]record.Record, error) {
+ 	var sequences []record.Record
+-	scanner := bufio.NewScanner(reader)
+-
+-	var currentID string
+-	var currentSeq strings.Builder
+-
+-	for scanner.Scan() {
+-		line := strings.TrimSpace(scanner.Text())
+-		if len(line) == 0 {
+-			continue
++	fasta := NewFASTAReader(reader)
++	for {
++		rec, err := fasta.Read()
++		if err == io.EOF {
++			return sequences, nil
+ 		}
+-
+-		if line[0] == '>' {
+-			if currentID != "" {
+-				sequences = append(sequences, record.Record{ID: currentID, Sequence: record.NewSequence(currentSeq.String())})
+-				currentSeq.Reset()
+-			}
+-			currentID = line[1:]
+-		} else {
+-			currentSeq.WriteString(line)
++		if err != nil {
++			return nil, err
+ 		}
++		sequences = append(sequences, record.Record{
++			ID:       string(rec.Header),
++			Sequence: record.NewSequence(string(rec.Sequence)),
++		})
+ 	}
+-
+-	if currentID != "" {
+-		sequences = append(sequences, record.Record{ID: currentID, Sequence: record.NewSequence(currentSeq.String())})
+-	}
+-
+-	if err := scanner.Err(); err != nil {
+-		return nil, err
+-	}
+-
+-	return sequences, nil
+ }
+ 
+ func writeFASTA(writer io.Writer, sequences []record.Record) error {
+-	for _, seq := range sequences {
+-		_, err := fmt.Fprintf(writer, ">%s\n%s\n", seq.ID, seq.Sequence)
++	fasta := NewFASTAWriter(writer)
++	for i, seq := range sequences {
++		if seq.Sequence == nil {
++			return fmt.Errorf("fasta: record %d (%q) has no sequence", i+1, seq.ID)
++		}
++		err := fasta.Write(FASTARecord{Header: []byte(seq.ID), Sequence: []byte(seq.Sequence.String())})
+ 		if err != nil {
+ 			return err
+ 		}
+ 	}
+-
+-	return nil
++	return fasta.Flush()
+ }
+diff --git a/pkg/bioio/file.go b/pkg/bioio/file.go
+index ee4c1ad..0147afc 100644
+--- a/pkg/bioio/file.go
++++ b/pkg/bioio/file.go
+@@ -3,6 +3,7 @@ package bioio
+ import (
+ 	"errors"
+ 	"github.com/dissipative/ribosome/pkg/bioio/record"
++	"io"
+ 	"os"
+ )
+ 
+@@ -30,18 +31,31 @@ func ReadFile(filename string, format Format) ([]record.Record, error) {
+ 	}
+ }
+ 
++// WriteFile creates or truncates a file and writes all records to it.
++// It returns the first write error, or the error of the file close.
++// After an error, the content of the file is not complete.
+ func WriteFile(filename string, format Format, sequences []record.Record) error {
+ 	file, err := os.Create(filename)
+ 	if err != nil {
+ 		return err
+ 	}
+-	defer file.Close()
++	return writeAndClose(file, format, sequences)
++}
++
++func writeAndClose(file io.WriteCloser, format Format, sequences []record.Record) error {
++	err := writeRecords(file, format, sequences)
++	if closeErr := file.Close(); err == nil {
++		err = closeErr
++	}
++	return err
++}
+ 
++func writeRecords(writer io.Writer, format Format, sequences []record.Record) error {
+ 	switch format {
+ 	case Fasta:
+-		return writeFASTA(file, sequences)
++		return writeFASTA(writer, sequences)
+ 	case Genbank:
+-		return writeGenbank(file, sequences)
++		return writeGenbank(writer, sequences)
+ 	default:
+ 		return errors.New("unknown file format")
+ 	}
+diff --git a/pkg/bioio/record/sequence.go b/pkg/bioio/record/sequence.go
+index c055dbf..1dfb85f 100644
+--- a/pkg/bioio/record/sequence.go
++++ b/pkg/bioio/record/sequence.go
+@@ -2,57 +2,90 @@ package record
+ 
+ import "strings"
+ 
++// Sequence is the sequence of one record. It is immutable, so copies of a
++// record and separate goroutines can use one Sequence.
+ type Sequence struct {
+-	mm         []byte
+-	len        int
+-	molType    MolType
+-	monomerPos map[byte][]int
+-	monomerNum int
++	text    string
++	molType MolType
+ }
+ 
++// NewSequence returns a sequence with the ASCII letters of seq in uppercase.
++// It does not validate or change any other byte, and the length of seq does
++// not change. Input without lowercase ASCII letters returns without a copy.
+ func NewSequence(seq string) *Sequence {
+-	seqLen := len(seq)
+-	s := &Sequence{
+-		mm:         make([]byte, seqLen, seqLen),
+-		len:        seqLen,
+-		monomerPos: map[byte][]int{},
++	var found uint8
++	rest := seq
++	for len(rest) >= 4 {
++		found |= symbolTable[rest[0]] | symbolTable[rest[1]] | symbolTable[rest[2]] | symbolTable[rest[3]]
++		rest = rest[4:]
+ 	}
+-	// copy sequence to bytes slice with predefined capacity
+-	copy(s.mm, strings.ToUpper(seq))
+-
+-	// gather info for monomers
+-	for i, m := range s.mm {
+-		if _, ok := s.monomerPos[m]; !ok {
+-			s.monomerNum++
+-		}
+-		s.monomerPos[m] = append(s.monomerPos[m], i)
++	for i := 0; i < len(rest); i++ {
++		found |= symbolTable[rest[i]]
+ 	}
+ 
+-	// detecting molecule type
+-	for _, a := range alphabets {
+-		if s.isUsingAlphabet(a) {
+-			s.molType = a.molType
+-			break
+-		}
++	if found&lowercaseLetter != 0 {
++		seq = uppercase(seq)
+ 	}
++	return &Sequence{text: seq, molType: firstAlphabet(found)}
++}
+ 
+-	return s
++// String returns the complete sequence without a copy.
++func (s *Sequence) String() string {
++	return s.text
+ }
+ 
+-func (s *Sequence) isUsingAlphabet(alpha Alphabet) bool {
+-	if s.monomerNum > len(alpha.letters) {
+-		return false
+-	}
++// lowercaseLetter is the bit of symbolTable for a lowercase ASCII letter.
++const lowercaseLetter = 1 << 7
+ 
+-	for m := range s.monomerPos {
+-		if _, ok := alpha.letters[m]; !ok {
+-			return false
++// symbolTable describes each source byte. Bit i is set if alphabets[i] does
++// not hold the uppercase form of the byte.
++var symbolTable = newSymbolTable()
++
++func newSymbolTable() [256]uint8 {
++	var table [256]uint8
++	for b := range table {
++		symbol := byte(b)
++		if 'a' <= symbol && symbol <= 'z' {
++			symbol -= 'a' - 'A'
++			table[b] = lowercaseLetter
++		}
++		for i, a := range alphabets {
++			if _, ok := a.letters[symbol]; !ok {
++				table[b] |= 1 << i
++			}
+ 		}
+ 	}
++	return table
++}
+ 
+-	return true
++// firstAlphabet returns the type of the first alphabet that holds all symbols
++// of a sequence. The argument combines their symbolTable entries.
++func firstAlphabet(found uint8) MolType {
++	for i, a := range alphabets {
++		if found&(1<<i) == 0 {
++			return a.molType
++		}
++	}
++	return unknown
+ }
+ 
+-func (s *Sequence) String() string {
+-	return string(s.mm)
++// uppercase changes only ASCII letters. strings.ToUpper also changes other
++// characters and the length of the text. The fixed buffer limits the work to
++// one allocation, the result.
++func uppercase(s string) string {
++	var result strings.Builder
++	result.Grow(len(s))
++
++	var buffer [512]byte
++	for len(s) > 0 {
++		n := copy(buffer[:], s)
++		for i, b := range buffer[:n] {
++			if 'a' <= b && b <= 'z' {
++				buffer[i] = b - ('a' - 'A')
++			}
++		}
++		result.Write(buffer[:n])
++		s = s[n:]
++	}
++	return result.String()
+ }
+diff --git a/pkg/bioio/record/sequence_test.go b/pkg/bioio/record/sequence_test.go
+index 290558c..393ee99 100644
+--- a/pkg/bioio/record/sequence_test.go
++++ b/pkg/bioio/record/sequence_test.go
+@@ -1,110 +1,126 @@
+ package record
+ 
+ import (
+-	"reflect"
++	"strings"
+ 	"testing"
+ )
+ 
+ func TestNewSequence(t *testing.T) {
++	for _, tc := range []struct {
++		name    string
++		seq     string
++		want    string
++		molType MolType
++	}{
++		{"Empty", "", "", dna},
++		{"LowerCase", "atgca", "ATGCA", dna},
++		{"SingleType", "aaaaa", "AAAAA", dna},
++		{"MixedCase", "aTGca", "ATGCA", dna},
++		{"DNA_Redundant", "atwgcn", "ATWGCN", dnaRebundant},
++		{"RNA", "augc", "AUGC", rna},
++		{"RNA_Redundant", "akugcn", "AKUGCN", rnaRebundant},
++		{"AminoAcids", "ACDEFG", "ACDEFG", aa},
++		{"AminoAcids_Redundant", "ACDX", "ACDX", aaRebundant},
++		{"DNA_And_RNA", "ATUG", "ATUG", unknown},
++		{"StopSymbol", "mf*", "MF*", unknown},
++		{"WhitespaceAndDigits", "1 acgt", "1 ACGT", unknown},
++		{"LongLowerCase", strings.Repeat("acgtn", 1000), strings.Repeat("ACGTN", 1000), dnaRebundant},
++		// strings.ToUpper changes the length of each of these characters.
++		{"ShorterUppercase", "aſg", "AſG", unknown},
++		{"LongerUppercase", "acɐgt", "ACɐGT", unknown},
++		{"InvalidUTF8", "ac\xffgt", "AC\xffGT", unknown},
++		{"NonASCIILetter", "acég", "ACéG", unknown},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			got := NewSequence(tc.seq)
++			if got.String() != tc.want || got.molType != tc.molType {
++				t.Errorf("NewSequence(%q) = %q, type %d, want %q, type %d", tc.seq, got, got.molType, tc.want, tc.molType)
++			}
++		})
++	}
++}
+ 
+-	tests := []struct {
++// indexedSequence is the implementation of NewSequence before the removal of
++// the position index. It returns the text and the molecule type.
++func indexedSequence(seq string) (string, MolType) {
++	mm := make([]byte, len(seq))
++	copy(mm, strings.ToUpper(seq))
++	positions := map[byte][]int{}
++	for i, m := range mm {
++		positions[m] = append(positions[m], i)
++	}
++	for _, a := range alphabets {
++		all := true
++		for m := range positions {
++			if _, ok := a.letters[m]; !ok {
++				all = false
++			}
++		}
++		if all {
++			return string(mm), a.molType
++		}
++	}
++	return string(mm), unknown
++}
++
++// compareWithIndexed checks that the molecule type did not change, and that the
++// text changed only for non-ASCII input.
++func compareWithIndexed(t *testing.T, seq string) {
++	t.Helper()
++	got := NewSequence(seq)
++	text, molType := indexedSequence(seq)
++	if got.molType != molType {
++		t.Fatalf("NewSequence(%q) has type %d, want %d", seq, got.molType, molType)
++	}
++	ascii := true
++	for i := 0; i < len(seq); i++ {
++		ascii = ascii && seq[i] < 0x80
++	}
++	if ascii && got.String() != text {
++		t.Fatalf("NewSequence(%q) = %q, want %q", seq, got, text)
++	}
++	if !ascii && !strings.EqualFold(got.String(), seq) {
++		t.Fatalf("NewSequence(%q) = %q", seq, got)
++	}
++	if len(got.String()) != len(seq) {
++		t.Fatalf("NewSequence(%q) has length %d, want %d", seq, len(got.String()), len(seq))
++	}
++}
++
++// TestNewSequenceMatchesIndexed compares both implementations for all pairs of
++// bytes after a prefix from each alphabet.
++func TestNewSequenceMatchesIndexed(t *testing.T) {
++	for _, prefix := range []string{"", "ACGT", "ACGTRYN", "ACGU", "ACGURYN", "MFLE", "MFLX", "acgt"} {
++		for first := 0; first < 256; first++ {
++			compareWithIndexed(t, prefix+string([]byte{byte(first)}))
++			for second := 0; second < 256; second++ {
++				compareWithIndexed(t, prefix+string([]byte{byte(first), byte(second)}))
++			}
++		}
++	}
++}
++
++func FuzzNewSequence(f *testing.F) {
++	for _, seed := range []string{"", "atgc", "AUGCN", "MFLXZ*", "aſg", "ɐſ", "\xff\xfe", strings.Repeat("acgtu", 200)} {
++		f.Add(seed)
++	}
++	f.Fuzz(compareWithIndexed)
++}
++
++func TestNewSequenceAllocations(t *testing.T) {
++	for _, tc := range []struct {
+ 		name string
+ 		seq  string
+-		want *Sequence
++		want float64
+ 	}{
+-		{
+-			name: "LowerCase",
+-			seq:  "atgca",
+-			want: &Sequence{
+-				mm:         []byte("ATGCA"),
+-				len:        5,
+-				molType:    dna,
+-				monomerPos: map[byte][]int{'A': {0, 4}, 'T': {1}, 'G': {2}, 'C': {3}},
+-				monomerNum: 4,
+-			},
+-		},
+-		{
+-			name: "SingleType",
+-			seq:  "aaaaa",
+-			want: &Sequence{
+-				mm:         []byte("AAAAA"),
+-				len:        5,
+-				molType:    dna,
+-				monomerPos: map[byte][]int{'A': {0, 1, 2, 3, 4}},
+-				monomerNum: 1,
+-			},
+-		},
+-		{
+-			name: "MixedCase",
+-			seq:  "aTGca",
+-			want: &Sequence{
+-				mm:         []byte("ATGCA"),
+-				len:        5,
+-				molType:    dna,
+-				monomerPos: map[byte][]int{'A': {0, 4}, 'T': {1}, 'G': {2}, 'C': {3}},
+-				monomerNum: 4,
+-			},
+-		},
+-		{
+-			name: "DNA_Redundant",
+-			seq:  "atwgcn",
+-			want: &Sequence{
+-				mm:         []byte("ATWGCN"),
+-				len:        6,
+-				molType:    dnaRebundant,
+-				monomerPos: map[byte][]int{'A': {0}, 'T': {1}, 'W': {2}, 'G': {3}, 'C': {4}, 'N': {5}},
+-				monomerNum: 6,
+-			},
+-		},
+-		{
+-			name: "RNA",
+-			seq:  "augc",
+-			want: &Sequence{
+-				mm:         []byte("AUGC"),
+-				len:        4,
+-				molType:    rna,
+-				monomerPos: map[byte][]int{'A': {0}, 'U': {1}, 'G': {2}, 'C': {3}},
+-				monomerNum: 4,
+-			},
+-		},
+-		{
+-			name: "RNA_Redundant",
+-			seq:  "akugcn",
+-			want: &Sequence{
+-				mm:         []byte("AKUGCN"),
+-				len:        6,
+-				molType:    rnaRebundant,
+-				monomerPos: map[byte][]int{'A': {0}, 'K': {1}, 'U': {2}, 'G': {3}, 'C': {4}, 'N': {5}},
+-				monomerNum: 6,
+-			},
+-		},
+-		{
+-			name: "AminoAcids",
+-			seq:  "ACDEFG",
+-			want: &Sequence{
+-				mm:         []byte("ACDEFG"),
+-				len:        6,
+-				molType:    aa,
+-				monomerPos: map[byte][]int{'A': {0}, 'C': {1}, 'D': {2}, 'E': {3}, 'F': {4}, 'G': {5}},
+-				monomerNum: 6,
+-			},
+-		},
+-		{
+-			name: "AminoAcids_Redundant",
+-			seq:  "ACDX",
+-			want: &Sequence{
+-				mm:         []byte("ACDX"),
+-				len:        4,
+-				molType:    aaRebundant,
+-				monomerPos: map[byte][]int{'A': {0}, 'C': {1}, 'D': {2}, 'X': {3}},
+-				monomerNum: 4,
+-			},
+-		},
+-	}
+-	for _, tt := range tests {
+-		t.Run(tt.name, func(t *testing.T) {
+-			if got := NewSequence(tt.seq); !reflect.DeepEqual(got, tt.want) {
+-				t.Errorf("NewSequence() = %v, want %v", got, tt.want)
++		{"uppercase", strings.Repeat("ACGT", 25000), 1},
++		{"lowercase", strings.Repeat("acgt", 25000), 2},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			var s *Sequence
++			got := testing.AllocsPerRun(10, func() { s = NewSequence(tc.seq) })
++			if got > tc.want || len(s.String()) != len(tc.seq) {
++				t.Errorf("%v allocations, want at most %v", got, tc.want)
+ 			}
+ 		})
+ 	}

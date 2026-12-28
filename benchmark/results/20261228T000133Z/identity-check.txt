@@ -1,0 +1,4 @@
+manifest-translate.tsv: identity columns equal to manifest-tests.tsv
+manifest-shuffled.tsv: identity columns equal to manifest-tests.tsv
+manifest-smoke.tsv: identity columns equal to manifest-tests.tsv
+manifest-measure.tsv: identity columns equal to manifest-tests.tsv

@@ -787,42 +787,46 @@ func fastaParseBytesCases(f fastaFixture) []opCase {
 	}
 }
 
-// fastaDiscardOnlyCases measures fastx without record retention.
-// It is an architectural measurement with no Ribosome counterpart,
-// and it does not support a parser speed comparison.
+// fastaDiscardOnlyCases reads one record at a time and keeps only counts.
+// Both readers validate each base.
 func fastaDiscardOnlyCases(f fastaFixture) []opCase {
 	return []opCase{
-		{Op: "FASTADiscardOnly", Impl: "fastx", Input: f.Name, Mode: modeDiscard, prepare: func() (measuredOp, error) {
-			fixture, err := loadFixture(f)
-			if err != nil {
-				return measuredOp{}, err
-			}
-			path := f.Path
-			return measuredOp{
-				bytes: int64(len(fixture.Data)),
-				check: func() error {
-					records, bases, err := countFastxFile(path)
-					if err != nil {
-						return fmt.Errorf("fastx on %s: %w", f.Name, err)
-					}
-					if records != len(fixture.Records) || bases != fixture.Bases {
-						return fmt.Errorf("fastx on %s: %d records and %d bases, want %d and %d",
-							f.Name, records, bases, len(fixture.Records), fixture.Bases)
-					}
-					return nil
-				},
-				run: func(n int) error {
-					var records, bases int
-					var err error
-					for i := 0; i < n; i++ {
-						if records, bases, err = countFastxFile(path); err != nil {
-							return err
-						}
-					}
-					sinkCount = records + bases
-					return nil
-				},
-			}, nil
-		}},
+		fastaDiscardOnlyCase(f, "ribosome", countRibosomeFile),
+		fastaDiscardOnlyCase(f, "fastx", countFastxFile),
 	}
+}
+
+func fastaDiscardOnlyCase(f fastaFixture, impl string, count func(path string) (records, bases int, err error)) opCase {
+	return opCase{Op: "FASTADiscardOnly", Impl: impl, Input: f.Name, Mode: modeDiscard, prepare: func() (measuredOp, error) {
+		fixture, err := loadFixture(f)
+		if err != nil {
+			return measuredOp{}, err
+		}
+		path := f.Path
+		return measuredOp{
+			bytes: int64(len(fixture.Data)),
+			check: func() error {
+				records, bases, err := count(path)
+				if err != nil {
+					return fmt.Errorf("%s on %s: %w", impl, f.Name, err)
+				}
+				if records != len(fixture.Records) || bases != fixture.Bases {
+					return fmt.Errorf("%s on %s: %d records and %d bases, want %d and %d",
+						impl, f.Name, records, bases, len(fixture.Records), fixture.Bases)
+				}
+				return nil
+			},
+			run: func(n int) error {
+				var records, bases int
+				var err error
+				for i := 0; i < n; i++ {
+					if records, bases, err = count(path); err != nil {
+						return err
+					}
+				}
+				sinkCount = records + bases
+				return nil
+			},
+		}, nil
+	}}
 }

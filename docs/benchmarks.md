@@ -7,7 +7,7 @@ A result applies only to the stated case, input, source revision, and environmen
 ## Scope
 
 The `benchmark` package compares Ribosome with `github.com/shenwei356/bio` v0.18.3, as pinned in `benchmark/go.mod`.
-The package measures eight operation groups:
+The package measures nine operation groups:
 
 1. DNA and RNA constructors.
 2. Complement.
@@ -17,8 +17,9 @@ The package measures eight operation groups:
 6. Translation of all six frames of DNA under NCBI table 1.
 7. FASTA file read with retention of every record.
 8. FASTA parse of preloaded bytes with retention of every record.
+9. FASTA file read of one record at a time, with validation and without retention.
 
-Two more groups measure `bio` only: in-place complement operations and a FASTA read that discards records.
+Two more groups measure `bio` only: in-place complement and in-place reverse complement.
 These groups have no Ribosome counterpart and do not support a comparison.
 
 Complete FASTA-to-protein transformations, FASTA output, CLI runs, and peak memory are outside this package.
@@ -145,7 +146,7 @@ The timed loop contains only the operation, an error check where the API returns
 | `TranslateSixFrames` | Ribosome: six `AppendTranslateFrame` calls on DNA bytes with a prepared `Translator` and a nil `dst`. `bio`: six `Translate` calls with the settings of the `Translate` case. For ambiguous input, `bio` also makes one `RevCom`. | Construction, the string-to-byte conversion, and the compile step of the `Translator`. `bio` compiles its tables at package initialization. |
 | `FASTAReadFile` | File open, read, parse, retention, and close in each iteration. | Reference parse of the fixture. |
 | `FASTAParseBytes` | Parse and retention from a `bytes.Reader` over preloaded file bytes. | File read and reference parse. |
-| `FASTADiscardOnly` | `fastx` only: file open, read, parse, and validation, with only counts kept. | Reference parse. |
+| `FASTADiscardOnly` | File open, read, parse, validation of each base, and close in each iteration, with only counts kept. | Reference parse. |
 
 ### Six frames
 
@@ -178,8 +179,10 @@ The `retain` cases keep equivalent record content: the complete header text afte
 The two internal record representations are different, and their allocation costs are not identical:
 
 - Ribosome `ReadFile` and `ReadFASTAStream` build a `record.Record` for each record.
-  Each record holds an uppercase copy of the sequence, a position index for each symbol, and a molecule type.
-  Ribosome trims line whitespace and does not validate sequence letters.
+  Each record holds an uppercase copy of the sequence and a molecule type. The cost of the molecule type is one table lookup for each base.
+  Ribosome trims line whitespace and does not validate sequence letters in these cases.
+- Each Ribosome call allocates its own 64 KiB input buffer and one sequence buffer that doubles its capacity up to the longest record.
+  `B/op` includes both buffers. For `datasetB-small`, the sequence buffer is the largest part of `B/op`.
 - `fastx` reuses one record value for each `Read` call. The adapter copies the full header with `string(rec.Name)`.
   It copies the sequence with `bytes.ToUpper`, which also matches Ribosome case normalization.
 - `fastx.NewDefaultReader` and `fastx.NewReaderFromIO` take a reader from a `sync.Pool`. A new pooled reader allocates three 10 MiB buffers.
@@ -191,8 +194,15 @@ The two internal record representations are different, and their allocation cost
 
 The benchmarks do not copy Ribosome records in the measured path.
 
-The `FASTADiscardOnly` case is an architectural measurement. It does less work than any `retain` case.
-It does not support a claim that one equivalent parser is faster.
+### FASTA read of one record at a time
+
+The `FASTADiscardOnly` cases read one record at a time and keep only the record count and the base count.
+They do less work than any `retain` case. Do not compare the two modes.
+Both readers validate each base in these cases, but their work is not identical:
+
+- Ribosome uses a `FASTAReader` with `DNAAlphabet`. It validates in one goroutine and allocates its buffers in each iteration.
+- `fastx` guesses the alphabet and validates a record of 65,536 bases or more in parallel. Its large buffers come from the pool.
+- `fastx` also parses the record ID with each `Read` call. In Ribosome, the caller parses the ID on request, and the case does not request it.
 
 ## Correctness checks
 
@@ -227,9 +237,11 @@ Package-level variables with the result types keep the last result of each loop.
 - `TestDocumentedDifferences` establishes each behavior difference in the comparison limits.
 - `TestFASTAAdapters` and `TestFASTAAdapterErrors` check the FASTA adapters with an inline fixture and with failure cases.
 - `TestFASTAAdaptersOnEmptyInput` checks that every FASTA adapter returns no records and no error for empty input.
+- `TestFASTAReaderOnFixtures` reads both fixtures one record at a time and compares each record with the reference parser.
+  It also writes the records with 60 bases in each line. The output must be equal to the fixture file, byte for byte.
 - `TestCompareRecordsDetectsDifferences`, `TestOutputChecksDetectDifferences`, `TestPrepareRejectsInvalidInputs`, and `TestRunCaseFailsBenchmark` establish that the checks fail on wrong output, wrong input, and phase errors.
 
-Under the race detector, `TestCasePreflight` runs the same 90 cases with no skip.
+Under the race detector, `TestCasePreflight` runs the same 92 cases with no skip.
 
 ## Comparison limits
 
@@ -238,26 +250,27 @@ The comparisons have these limits:
 1. `bio` `GC()` counts `S`. The ambiguity inputs exclude `S`.
 2. `bio` translates `---` as `-`, and Ribosome returns `X`. The ambiguity inputs exclude the gap.
 3. `bio` keeps lowercase letters in complement output, and Ribosome returns uppercase letters. The generated inputs are uppercase.
-4. `fastx` validates FASTA sequence letters, and Ribosome does not. Both fixtures contain only valid letters.
-5. Ribosome FASTA records hold symbol position indexes and a molecule type. `fastx` records do not. The `retain` cases include this difference.
+4. In the `retain` cases, `fastx` validates FASTA sequence letters, and Ribosome does not. In the `discard` cases, both validate. Both fixtures contain only valid letters.
+5. Ribosome FASTA records hold a molecule type. `fastx` records do not. The `retain` cases include this difference.
 6. `bio` validates input of 65,536 bytes or more with at most `runtime.NumCPU()` goroutines. The `NewDNA` and `NewRNA` large cases and all `fastx` dataset cases use parallel validation.
 7. `bio` complement operations split input of 1,000,000 bytes or more across `runtime.NumCPU()` goroutines. Only the large complement cases reach this size.
    The `-cpu` setting changes GOMAXPROCS, but not the goroutine count of limits 6 and 7.
-8. The `fastx` allocation results exclude the pooled reader buffers. A program that reads one file pays this cost once.
-9. The in-place and discard-only cases have no Ribosome counterpart.
+8. The `fastx` allocation results exclude the pooled reader buffers of about 31 MB. A program that reads one file pays this cost once. Ribosome has no buffer pool.
+9. The in-place cases have no Ribosome counterpart.
 10. The `Translate` cases use the derived RNA bytes for both libraries. The `TranslateSixFrames` cases use the DNA bytes.
 11. The `Translate` cases measure one complete call. Ribosome compiles its codon table in each call, and `bio` finds a prepared table by ID.
     The `TranslateSixFrames` cases use a prepared table in both libraries. A caller that compiles a new `Translator` for each sequence adds about 0.7 µs.
 12. The `bio` reverse frames are not correct for ambiguity symbols and `U`. The ambiguity cases of `TranslateSixFrames` use `RevCom` instead.
 13. All samples of a case come from one process. The spread does not show differences between processes or between binaries.
 
-Two effects show limit 13 in the current run:
+Two effects show limit 13 in the recorded runs:
 
 - The `Translate` time for `amb-medium` in Ribosome depends on the position of the code in the binary.
-  In 12 alternating processes, the binary before the byte tables took 32.0 µs, and a binary with the byte tables took 36.4 µs.
+  It was 27.7, 34.6, and 33.6 µs in the last three runs, and the translation loop is the same in all of them.
+  An earlier check used 12 alternating processes. The binary without the byte tables took 32.0 µs, and a binary with the byte tables took 36.4 µs.
   A third binary had the old source text of the translation loop at the new code addresses. It took 36.8 µs.
-- The `NewDNA` and `NewRNA` times of `bio` at 10,000 bases are 6.2 to 6.3 µs in the current run and 4.8 to 4.9 µs in the previous run.
-  The `bio` source is the same. In six alternating processes, two other binaries took 4.7 to 4.8 µs, and the binary with the current source took 6.3 µs.
+- The `NewDNA` and `NewRNA` times of `bio` at 10,000 bases are 6.2 to 6.4 µs in the last two runs. They were 4.8 to 4.9 µs in the run before.
+  The `bio` source is the same. In six alternating processes, two other binaries took 4.7 to 4.8 µs.
   The current run therefore shows the slower `bio` level. The ratio to Ribosome is 2.6× at this level and 2.0× at the faster level.
 
 Do not read a difference of this size in these cases as a change of the algorithm.
@@ -350,8 +363,18 @@ go -C benchmark test -count=1 -run '^$' -bench '^BenchmarkGCContent$' -benchtime
 
 For each recorded run, this list gives the result directory, the date, the commit, and the dirty state:
 
-- Current run, `benchmark/results/20261227T233553Z/`: 2026-12-27, 23:35 UTC, commit `575be9c`, measured source dirty.
-  This run compares Ribosome with `bio` v0.18.3. It is the first run with the byte tables and the six-frame cases.
+- Current run, `benchmark/results/20261228T000133Z/`: 2026-12-28, 00:01 UTC, commit `4f54b65`, measured source dirty.
+  This run compares Ribosome with `bio` v0.18.3. It is the first run with the record reader and the Ribosome `FASTADiscardOnly` cases.
+  The measured source is the commit plus `measured.patch` and eight untracked files in `source.sha256`, all in `pkg/bioio/`:
+  `fasta_reader.go`, `fasta_writer.go`, `example_test.go`, `fasta_bench_test.go`, `fasta_reader_test.go`, `fasta_reference_test.go`, `fasta_writer_test.go`, and `file_test.go`.
+  The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
+  It used `BENCHTIME=500ms`, `COUNT=6`, and `CPU=8`, with `GOFLAGS=-mod=readonly`.
+  All 92 cases have 6 samples. The measurement step took 405.973 seconds.
+  The ns/op spread is 10 percent or less in 91 cases. The highest spread is 32.8 percent, in `GCContent/impl=bio/input=amb-small`.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of all historical runs.
+- Historical run, `benchmark/results/20261227T233553Z/`: 2026-12-27, 23:35 UTC, commit `575be9c`, measured source dirty.
+  This run compared Ribosome with `bio` v0.18.3. It was the first run with the byte tables and the six-frame cases.
+  Its Ribosome FASTA results are not current.
   The measured source is the commit plus `measured.patch` and five untracked files in `source.sha256`:
   `frames.go`, `frames_test.go`, `symbols.go`, and `symbols_test.go` in `pkg/sequence/`, and `sixframes_test.go` in `benchmark/`.
   The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
@@ -359,7 +382,7 @@ For each recorded run, this list gives the result directory, the date, the commi
   All 90 cases have 6 samples. The measurement step took 388.479 seconds.
   The ns/op spread is 10 percent or less in 88 cases. The highest spread is 33.3 percent, in `GCContent/impl=bio/input=unamb-small`.
   `summary.md` lists the two cases above 10 percent. Use the median and the range together, not the fastest sample.
-  All five manifests of the run have equal identity columns. These columns also equal the columns of all historical runs.
+  All five manifests of the run have equal identity columns. These columns also equal the columns of all older runs.
 - Historical run, `benchmark/results/20261227T230352Z/`: 2026-12-27, 23:03 UTC, commit `0fbccd6`, measured source dirty.
   This run compared Ribosome with `bio` v0.18.3. It was the first run with the compiled translation table.
   Its Ribosome results for constructors, complement, reverse complement, and GC content are not current.
@@ -391,7 +414,7 @@ For each recorded run, this list gives the result directory, the date, the commi
   `summary.md` lists the 17 cases above 10 percent. Use the median and the range together, not the fastest sample.
   All four manifests of the run have equal identity columns. `identity-check.txt` records the comparisons.
 
-The three runs of 2026-12-27 have the same environment, inputs, and `bio` version. The 34 pairs that they share have the same case boundaries.
-Between the first two runs, only the Ribosome translation source changed. Between the last two, the source of the other sequence operations changed.
+The three runs of 2026-12-27 and the current run have the same environment, inputs, and `bio` version. The 34 pairs that they share have the same case boundaries.
+In time order, each run after the first has one change of the Ribosome source: the translation, the other sequence operations, and the FASTA input.
 Do not attribute a difference between the 2026-10-11 run and a later run to `bio` alone.
 The Go version, the `bio` dependencies, and the benchmark module also changed.

@@ -1,12 +1,15 @@
 package benchmark
 
 import (
+	"bytes"
 	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/dissipative/ribosome/pkg/bioio"
 	"github.com/dissipative/ribosome/pkg/sequence"
 	"github.com/shenwei356/bio/seq"
 )
@@ -362,6 +365,16 @@ func TestDocumentedDifferences(t *testing.T) {
 		if err != nil || len(records) != 2 || records[1].Sequence.String() != "AC!T" {
 			t.Errorf("ribosome: %d records, %v", len(records), err)
 		}
+		path := filepath.Join(t.TempDir(), "invalid.fas")
+		if err := os.WriteFile(path, data, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		if _, _, err := countRibosomeFile(path); !errors.Is(err, bioio.ErrInvalidSymbol) {
+			t.Errorf("ribosome with an alphabet: %v", err)
+		}
+		if _, _, err := countFastxFile(path); err == nil {
+			t.Error("fastx count: no error for an invalid letter")
+		}
 	})
 }
 
@@ -397,6 +410,9 @@ func TestFASTAAdapters(t *testing.T) {
 	if err := checkFastxRead(fixture, fastxBytes, err); err != nil {
 		t.Error(err)
 	}
+	if records, bases, err := countRibosomeFile(path); err != nil || records != 2 || bases != 12 {
+		t.Errorf("ribosome count: %d records, %d bases, %v", records, bases, err)
+	}
 	if records, bases, err := countFastxFile(path); err != nil || records != 2 || bases != 12 {
 		t.Errorf("fastx count: %d records, %d bases, %v", records, bases, err)
 	}
@@ -409,6 +425,9 @@ func TestFASTAAdapterErrors(t *testing.T) {
 	}
 	if _, err := readFastxFile(missing); err == nil {
 		t.Error("fastx: no error for a missing file")
+	}
+	if _, _, err := countRibosomeFile(missing); err == nil {
+		t.Error("ribosome count: no error for a missing file")
 	}
 	if _, _, err := countFastxFile(missing); err == nil {
 		t.Error("fastx count: no error for a missing file")
@@ -435,6 +454,7 @@ func TestFASTAAdaptersOnEmptyInput(t *testing.T) {
 	}{
 		{"ribosome file", func() (int, error) { r, err := readRibosomeFile(path); return len(r), err }},
 		{"ribosome bytes", func() (int, error) { r, err := parseRibosomeBytes(nil); return len(r), err }},
+		{"ribosome count", func() (int, error) { n, _, err := countRibosomeFile(path); return n, err }},
 		{"fastx file", func() (int, error) { r, err := readFastxFile(path); return len(r), err }},
 		{"fastx bytes", func() (int, error) { r, err := parseFastxBytes(nil); return len(r), err }},
 		{"fastx count", func() (int, error) { n, _, err := countFastxFile(path); return n, err }},
@@ -556,6 +576,44 @@ func TestFASTAFixtures(t *testing.T) {
 				if r.ID == "" || r.Seq == "" {
 					t.Errorf("record %d has an empty ID or sequence", i)
 				}
+			}
+		})
+	}
+}
+
+// TestFASTAReaderOnFixtures checks the record reader without case changes.
+// Both files have 60 bases in each complete sequence line, so a writer with
+// this line width must restore the complete file.
+func TestFASTAReaderOnFixtures(t *testing.T) {
+	for _, f := range fastaFixtures {
+		t.Run(f.Name, func(t *testing.T) {
+			fixture, err := loadFixture(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var records []fastaRecord
+			var output bytes.Buffer
+			reader := bioio.NewFASTAReader(bytes.NewReader(fixture.Data))
+			writer := bioio.NewFASTAWriter(&output)
+			writer.SetLineWidth(60)
+			for {
+				r, err := reader.Read()
+				if err == io.EOF {
+					break
+				}
+				if err != nil {
+					t.Fatal(err)
+				}
+				records = append(records, fastaRecord{ID: string(r.Header), Seq: strings.ToUpper(string(r.Sequence))})
+				if err := writer.Write(r); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := compareRecords("ribosome reader", f.Name, records, fixture.Records); err != nil {
+				t.Error(err)
+			}
+			if err := writer.Flush(); err != nil || !bytes.Equal(output.Bytes(), fixture.Data) {
+				t.Errorf("the writer does not restore the file: %d bytes, want %d, %v", output.Len(), len(fixture.Data), err)
 			}
 		})
 	}

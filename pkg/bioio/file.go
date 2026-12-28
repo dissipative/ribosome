@@ -3,6 +3,7 @@ package bioio
 import (
 	"errors"
 	"github.com/dissipative/ribosome/pkg/bioio/record"
+	"io"
 	"os"
 )
 
@@ -30,18 +31,31 @@ func ReadFile(filename string, format Format) ([]record.Record, error) {
 	}
 }
 
+// WriteFile creates or truncates a file and writes all records to it.
+// It returns the first write error, or the error of the file close.
+// After an error, the content of the file is not complete.
 func WriteFile(filename string, format Format, sequences []record.Record) error {
 	file, err := os.Create(filename)
 	if err != nil {
 		return err
 	}
-	defer file.Close()
+	return writeAndClose(file, format, sequences)
+}
 
+func writeAndClose(file io.WriteCloser, format Format, sequences []record.Record) error {
+	err := writeRecords(file, format, sequences)
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	return err
+}
+
+func writeRecords(writer io.Writer, format Format, sequences []record.Record) error {
 	switch format {
 	case Fasta:
-		return writeFASTA(file, sequences)
+		return writeFASTA(writer, sequences)
 	case Genbank:
-		return writeGenbank(file, sequences)
+		return writeGenbank(writer, sequences)
 	default:
 		return errors.New("unknown file format")
 	}

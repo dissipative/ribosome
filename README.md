@@ -78,7 +78,8 @@ err = table.ModifyCodonUsage(map[string]sequence.AminoAcid{
 ```
 
 The [v0.1 contract](docs/v0.1-contract.md) states implemented behavior, compatibility changes, and planned work.
-The FASTA reader retains all records. The main translation CLI remains incomplete.
+`bioio.FASTAReader` returns one FASTA record at a time. `bioio.ReadFile` and `bioio.ReadFASTAStream` keep all records in memory.
+The main translation CLI remains incomplete.
 
 ## Documentation
 
