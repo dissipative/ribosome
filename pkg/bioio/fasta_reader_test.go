@@ -128,6 +128,51 @@ func TestFASTAReaderRemovesOnlyNumbering(t *testing.T) {
 	}
 }
 
+// TestIndexNumberingEqualsByteLoop compares the search in words of eight bytes
+// with a search byte by byte.
+func TestIndexNumberingEqualsByteLoop(t *testing.T) {
+	check := func(text []byte) {
+		want := -1
+		for i, b := range text {
+			if '0' <= b && b <= '9' || bytes.IndexByte([]byte(" \t\n\v\f\r"), b) >= 0 {
+				want = i
+				break
+			}
+		}
+		if got := indexNumbering(text); got != want {
+			t.Fatalf("indexNumbering(%q) = %d, want %d", text, got, want)
+		}
+	}
+
+	// Each byte value at each position of a text.
+	for _, unit := range []string{"ACGTNacgtn", "ACGTn-----"} {
+		for b := 0; b < 256; b++ {
+			for length := 1; length < 75; length++ {
+				text := []byte(strings.Repeat(unit, 8)[:length])
+				for i, symbol := range text {
+					text[i] = byte(b)
+					check(text)
+					text[i] = symbol
+				}
+			}
+		}
+	}
+
+	random := rand.New(rand.NewSource(1))
+	const symbols = "ACGTNacgtn-*.-*.-*.\xff\x80\xb0"
+	for i := 0; i < 100_000; i++ {
+		source := symbols
+		if i%2 == 0 {
+			source += " \t\r\n0123456789"
+		}
+		text := make([]byte, random.Intn(150))
+		for j := range text {
+			text[j] = source[random.Intn(len(source))]
+		}
+		check(text)
+	}
+}
+
 // TestFASTAReaderKeepsOtherText fixes two results at the limits of the rule.
 func TestFASTAReaderKeepsOtherText(t *testing.T) {
 	for _, tc := range []struct{ name, line, want string }{

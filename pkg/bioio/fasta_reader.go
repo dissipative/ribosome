@@ -135,6 +135,10 @@ func (r *FASTAReader) Read() (FASTARecord, error) {
 	if !r.scan() {
 		return FASTARecord{}, r.err
 	}
+	if r.alphabet == nil {
+		// One search in the complete sequence is faster than one for each line.
+		r.sequence = removeNumbering(r.sequence, 0)
+	}
 	return FASTARecord{Header: r.header, Sequence: r.sequence, Line: line}, nil
 }
 
@@ -217,48 +221,90 @@ func appendText(dst, text []byte) []byte {
 	return append(dst, text...)
 }
 
-// appendSymbols appends a sequence line to r.sequence without the ASCII
-// whitespace and the digits inside it. It returns the index of the first byte
-// of r.sequence outside the alphabet, or -1. The line can be a part of the
-// spare capacity of r.sequence.
+// appendSymbols appends a sequence line to r.sequence. With an alphabet, it
+// removes the ASCII whitespace and the digits inside the line, and it returns
+// the index of the first byte of r.sequence outside the alphabet, or -1.
+// Without an alphabet, it keeps these bytes, and Read removes them. The line can
+// be a part of the spare capacity of r.sequence.
 func (r *FASTAReader) appendSymbols(line []byte) int {
 	// An alphabet holds no whitespace and no digit, so one check is
 	// sufficient for a valid line.
-	if r.alphabet != nil && r.invalidSymbol(line) < 0 {
+	if r.invalidSymbol(line) < 0 {
 		r.sequence = appendText(r.sequence, line)
 		return -1
 	}
 
 	start := len(r.sequence)
-	for i := indexNumbering(line); i >= 0; i = indexNumbering(line) {
-		r.sequence = appendText(r.sequence, line[:i])
-		line = line[i+1:]
-	}
-	r.sequence = appendText(r.sequence, line)
+	r.sequence = removeNumbering(appendText(r.sequence, line), start)
 	if i := r.invalidSymbol(r.sequence[start:]); i >= 0 {
 		return start + i
 	}
 	return -1
 }
 
+// removeNumbering removes the ASCII whitespace and the digits of text[start:].
+// It moves the other bytes inside the memory of text.
+func removeNumbering(text []byte, start int) []byte {
+	first := indexNumbering(text[start:])
+	if first < 0 {
+		return text
+	}
+	end := start + first
+	for _, b := range text[end:] {
+		text[end] = b
+		end += int(symbolCount[b])
+	}
+	return text[:end]
+}
+
+// symbolCount is 0 for ASCII whitespace and digits, and 1 for each other byte.
+var symbolCount = func() (count [256]uint8) {
+	for b := range count {
+		if !isNumbering(byte(b)) {
+			count[b] = 1
+		}
+	}
+	return count
+}()
+
 // indexNumbering returns the index of the first ASCII whitespace byte or digit
 // of text, or -1. Such bytes are the line numbers and the block separators of
 // numbered sequence lines.
 func indexNumbering(text []byte) int {
-	// Each ASCII letter has this bit, and no such byte has it. The first loop
-	// therefore passes eight letters of a normal line in one step.
-	const letter = 0x40
-	const letters = 0x4040404040404040
 	i := 0
-	for i+8 <= len(text) && binary.LittleEndian.Uint64(text[i:])&letters == letters {
+	for ; i+32 <= len(text); i += 32 {
+		p := text[i : i+32 : i+32]
+		a, b := binary.LittleEndian.Uint64(p), binary.LittleEndian.Uint64(p[8:])
+		c, d := binary.LittleEndian.Uint64(p[16:]), binary.LittleEndian.Uint64(p[24:])
+		// Each ASCII letter has the bit 0x40, and no whitespace and no digit has
+		// it. One check is therefore sufficient for 32 letters.
+		if a&b&c&d&letterBits != letterBits &&
+			symbolBits(a)&symbolBits(b)&symbolBits(c)&symbolBits(d) != letterBits {
+			break
+		}
+	}
+	for i+8 <= len(text) && symbolBits(binary.LittleEndian.Uint64(text[i:])) == letterBits {
 		i += 8
 	}
+	if n := len(text); n >= 8 && i+8 > n && symbolBits(binary.LittleEndian.Uint64(text[n-8:])) == letterBits {
+		return -1 // The last eight bytes include the remaining text.
+	}
 	for ; i < len(text); i++ {
-		if b := text[i]; b&letter == 0 && isNumbering(b) {
+		if isNumbering(text[i]) {
 			return i
 		}
 	}
 	return -1
+}
+
+// letterBits is the bit 0x40 of each byte of a word.
+const letterBits = 0x4040404040404040
+
+// symbolBits returns the bit 0x40 of each byte of word that has this bit or is
+// one of the bytes 0x28 to 0x2F. These bytes include '*', '-', and '.', and
+// they include no whitespace and no digit.
+func symbolBits(word uint64) uint64 {
+	return (word | word<<1&(word<<3)&^(word<<2)) & letterBits
 }
 
 func isNumbering(b byte) bool {
