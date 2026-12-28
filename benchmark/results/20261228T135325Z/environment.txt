@@ -1,0 +1,30 @@
+date_utc: 20261228T135325Z
+commit: b7e8df251bb5906df90d27354394be7a789e4314
+branch: benchmarks
+measured_source_dirty: no
+go_version: go version go1.27.3 darwin/arm64
+goos: darwin
+goarch: arm64
+cpu_model: Apple M1 Pro
+online_logical_cpus: 8
+benchtime: 500ms
+count: 6
+cpu_setting: 8
+bench_regexp: .
+gomaxprocs_env: unset
+goflags: 
+module_go_versions:
+  github.com/dissipative/ribosome 1.20
+  github.com/dissipative/ribosome/benchmark 1.25.5
+benchmark_module_dependencies:
+  github.com/dissipative/ribosome v0.0.0 => ../
+  github.com/dsnet/compress v0.0.1
+  github.com/elliotwutingfeng/asciiset v1.0.0
+  github.com/klauspost/compress v1.21.0
+  github.com/klauspost/pgzip v1.3.1
+  github.com/pierrec/lz4/v4 v4.1.35
+  github.com/shenwei356/bgzip v0.1.1
+  github.com/shenwei356/bio v0.18.3
+  github.com/shenwei356/util v0.5.7
+  github.com/shenwei356/xopen v0.5.2
+  github.com/ulikunitz/xz v0.5.18
