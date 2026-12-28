@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.27.x' # the newest patch release
+          check-latest: true
+          cache-dependency-path: |
+            go.sum
+            benchmark/go.sum
+      - run: go version
+      # The Makefile holds all checks of both modules. The benchmark step runs
+      # each case one time and has no time limit for a case.
+      - run: make --keep-going check

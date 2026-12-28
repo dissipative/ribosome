@@ -1,0 +1,70 @@
+# Checks of the library module and of the nested benchmark module.
+# CI runs "make check". Use "make docker-check" for the same checks in the
+# official Go image.
+
+GO ?= go
+# The newest patch release of the Go version in go.mod.
+GO_VERSION ?= 1.27.5
+DOCKER ?= docker
+DOCKER_IMAGE ?= golang:$(GO_VERSION)
+# This volume holds the module cache and the build cache of the containers.
+DOCKER_VOLUME ?= ribosome-go
+
+CHECKS := fmt vet test shuffle race build bench-smoke
+
+.DEFAULT_GOAL := help
+.PHONY: help check $(CHECKS) charts docker-check $(addprefix docker-,$(CHECKS)) docker-clean
+
+help: ## Show this text
+	@awk -F ':.*## ' '/^[a-z-]+:.*## / { printf "%-14s %s\n", $$1, $$2 }' $(firstword $(MAKEFILE_LIST))
+	@echo "docker-<check> Run one check in $(DOCKER_IMAGE), for example docker-race"
+
+check: $(CHECKS) ## Run all checks of both modules
+
+fmt: ## Check the format of all Go files with gofmt
+	@files=$$("$$($(GO) env GOROOT)/bin/gofmt" -l *.go benchmark cmd internal pkg) || exit 1; \
+	if [ -n "$$files" ]; then echo "gofmt is necessary for:"; echo "$$files"; exit 1; fi
+
+vet: ## Run go vet
+	$(GO) vet ./...
+	$(GO) -C benchmark vet ./...
+
+test: ## Run all tests
+	$(GO) test -count=1 ./...
+	$(GO) -C benchmark test -count=1 ./...
+
+shuffle: ## Repeat the tests in random order
+	$(GO) test -shuffle=on -count=10 ./pkg/sequence/... ./pkg/sets/...
+	$(GO) -C benchmark test -shuffle=on -count=2 ./...
+
+race: ## Run all tests with the race detector
+	$(GO) test -race -count=1 ./...
+	$(GO) -C benchmark test -race -count=1 ./...
+
+build: ## Build all commands in a temporary directory and run the two examples
+	@dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT && set -ex && \
+	$(GO) build -o "$$dir/" ./cmd/... && \
+	$(GO) -C benchmark build -o "$$dir/" ./cmd/... && \
+	"$$dir/ribosome" translate --transl-table 5 --frame 6 --append-frame --out-file "$$dir/proteins.fas" test/mitochondrions.raw.fas && \
+	"$$dir/example_app" --input=test/mitochondrions.raw.fas --table-id=5 > "$$dir/example.txt"
+
+bench-smoke: ## Run each benchmark case one time, without a time limit
+	$(GO) -C benchmark test -run '^$$' -bench . -benchtime=1x -benchmem .
+
+charts: ## Draw docs/charts from the newest recorded results
+	$(GO) -C benchmark run ./cmd/charts
+
+docker-check: ## Run all checks in the official Go image
+
+# The checkout is read-only in the container, so no file with another owner can
+# appear in it. The Go caches are in the volume. The /go directory of the image
+# is writable for each user, and a new volume gets its permissions.
+docker-check $(addprefix docker-,$(CHECKS)): docker-%:
+	$(DOCKER) run --rm --user "$$(id -u):$$(id -g)" \
+		--volume "$(CURDIR):/src:ro" --workdir /src \
+		--volume "$(DOCKER_VOLUME):/go" --env GOCACHE=/go/build-cache \
+		--env HOME=/tmp --env GOFLAGS=-buildvcs=false \
+		$(DOCKER_IMAGE) make $*
+
+docker-clean: ## Remove the Go caches of the containers
+	$(DOCKER) volume rm --force $(DOCKER_VOLUME)
