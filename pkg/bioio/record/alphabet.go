@@ -1,11 +1,11 @@
 package record
 
-type Alphabet struct {
-	molType MolType
+type alphabet struct {
+	molType molType
 	letters map[byte]struct{}
 }
 
-var alphabets = []Alphabet{
+var alphabets = []alphabet{
 	{
 		molType: dna,
 		letters: map[byte]struct{}{

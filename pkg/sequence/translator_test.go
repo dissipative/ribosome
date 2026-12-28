@@ -138,19 +138,19 @@ func TestTranslatorEditedMaps(t *testing.T) {
 
 	t.Run("nil codon map", func(t *testing.T) { checkTranslation(t, rna, &CodonTable{}) })
 	t.Run("nil ambiguity map", func(t *testing.T) {
-		original := AmbiguousNucleotidesMap
-		t.Cleanup(func() { AmbiguousNucleotidesMap = original })
-		AmbiguousNucleotidesMap = nil
+		original := ambiguousNucleotidesMap
+		t.Cleanup(func() { ambiguousNucleotidesMap = original })
+		ambiguousNucleotidesMap = nil
 		table, _ := GetCodonTable(1)
 		checkTranslation(t, rna, &table)
 	})
 }
 
-// editAmbiguity installs an edited copy of AmbiguousNucleotidesMap for one test.
+// editAmbiguity installs an edited copy of ambiguousNucleotidesMap for one test.
 func editAmbiguity(t *testing.T, set map[Nucleotide][]Nucleotide, remove string) {
 	t.Helper()
-	original := AmbiguousNucleotidesMap
-	t.Cleanup(func() { AmbiguousNucleotidesMap = original })
+	original := ambiguousNucleotidesMap
+	t.Cleanup(func() { ambiguousNucleotidesMap = original })
 	edited := make(map[Nucleotide][]Nucleotide)
 	for symbol, bases := range original {
 		if strings.IndexByte(remove, byte(symbol)) < 0 {
@@ -160,7 +160,7 @@ func editAmbiguity(t *testing.T, set map[Nucleotide][]Nucleotide, remove string)
 	for symbol, bases := range set {
 		edited[symbol] = bases
 	}
-	AmbiguousNucleotidesMap = edited
+	ambiguousNucleotidesMap = edited
 }
 
 func TestNewTranslatorNilTable(t *testing.T) {
@@ -197,19 +197,19 @@ func TestTranslatorSnapshot(t *testing.T) {
 		},
 		{
 			name: "ambiguity entry", rna: "CUY", want: "L", edited: "X",
-			edit: func(*CodonTable) { AmbiguousNucleotidesMap['Y'] = []Nucleotide{'-'} },
+			edit: func(*CodonTable) { ambiguousNucleotidesMap['Y'] = []Nucleotide{'-'} },
 		},
 		{
 			name: "ambiguity base in place", rna: "UUY", want: "F", edited: "X",
-			edit: func(*CodonTable) { AmbiguousNucleotidesMap['Y'][0] = 'G' },
+			edit: func(*CodonTable) { ambiguousNucleotidesMap['Y'][0] = 'G' },
 		},
 		{
 			name: "ambiguity base in place with literal codons", rna: "AAQ", want: "K", edited: "X",
 			prepare: func(c *CodonTable) {
-				AmbiguousNucleotidesMap['Q'] = []Nucleotide{'A', 'T'}
+				ambiguousNucleotidesMap['Q'] = []Nucleotide{'A', 'T'}
 				c.Codons["AAT"] = 'K'
 			},
-			edit: func(*CodonTable) { AmbiguousNucleotidesMap['Q'][0] = 'C' },
+			edit: func(*CodonTable) { ambiguousNucleotidesMap['Q'][0] = 'C' },
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

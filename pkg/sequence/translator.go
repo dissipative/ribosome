@@ -12,9 +12,9 @@ const unresolved AminoAcid = 'X'
 // Translator is a compiled CodonTable. It reads one array entry for each
 // unambiguous codon.
 //
-// NewTranslator copies all data that translation needs from the codon table and
-// from AmbiguousNucleotidesMap. Later edits of these maps do not change the
-// Translator. No method changes a Translator, so concurrent use is safe.
+// NewTranslator copies all data that translation needs from the codon table.
+// Later edits of the table do not change the Translator. No method changes a
+// Translator, so concurrent use is safe.
 //
 // The zero value holds no codons and returns 'X' for each codon.
 type Translator struct {
@@ -24,7 +24,7 @@ type Translator struct {
 	// The index is 16*first + 4*second + third, with A=0, C=1, G=2, and U=3.
 	codons [64]AminoAcid
 	// literal resolves the codons that the arrays cannot describe.
-	// It is nil, unless a caller edited the source maps directly.
+	// It is nil, unless a caller edited CodonTable.Codons directly.
 	literal *codonExpander
 }
 
@@ -74,7 +74,7 @@ func (t *Translator) compile(codonTable *CodonTable) {
 	needsLiteral := false
 
 	t.classes = baseClasses
-	for symbol, bases := range AmbiguousNucleotidesMap {
+	for symbol, bases := range ambiguousNucleotidesMap {
 		set, onlyBases := baseSet(bases)
 		if !onlyBases || symbol >= utf8.RuneSelf {
 			needsLiteral = true
@@ -104,7 +104,7 @@ func (t *Translator) compile(codonTable *CodonTable) {
 	if needsLiteral {
 		t.literal = &codonExpander{
 			codons:    copyCodonMap(codonTable.Codons),
-			ambiguity: copyAmbiguityMap(AmbiguousNucleotidesMap),
+			ambiguity: copyAmbiguityMap(ambiguousNucleotidesMap),
 		}
 	}
 }
@@ -138,7 +138,7 @@ func codonIndex(x, y, z uint8) uint8 {
 // Such a key in CodonTable.Codons is never the target of a lookup.
 func hasAmbiguousSymbol(codon string) bool {
 	for i := 0; i < len(codon); i++ {
-		if _, ok := AmbiguousNucleotidesMap[Nucleotide(codon[i])]; ok {
+		if _, ok := ambiguousNucleotidesMap[Nucleotide(codon[i])]; ok {
 			return true
 		}
 	}

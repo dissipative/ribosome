@@ -1,9 +1,9 @@
 package record
 
-type MolType uint
+type molType uint
 
 const (
-	unknown MolType = iota
+	unknown molType = iota
 	dna
 	dnaRebundant
 	rna

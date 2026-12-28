@@ -13,7 +13,7 @@ func referenceCodon(c *CodonTable, codon string) AminoAcid {
 	possibleBases := make([][]Nucleotide, len(codon))
 	for i := 0; i < len(codon); i++ {
 		base := Nucleotide(codon[i])
-		if variants, isAmbiguous := AmbiguousNucleotidesMap[base]; isAmbiguous {
+		if variants, isAmbiguous := ambiguousNucleotidesMap[base]; isAmbiguous {
 			possibleBases[i] = variants
 		} else {
 			possibleBases[i] = []Nucleotide{base}

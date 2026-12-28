@@ -6,7 +6,7 @@ import "strings"
 // record and separate goroutines can use one Sequence.
 type Sequence struct {
 	text    string
-	molType MolType
+	molType molType
 }
 
 // NewSequence returns a sequence with the ASCII letters of seq in uppercase.
@@ -60,7 +60,7 @@ func newSymbolTable() [256]uint8 {
 
 // firstAlphabet returns the type of the first alphabet that holds all symbols
 // of a sequence. The argument combines their symbolTable entries.
-func firstAlphabet(found uint8) MolType {
+func firstAlphabet(found uint8) molType {
 	for i, a := range alphabets {
 		if found&(1<<i) == 0 {
 			return a.molType

@@ -85,7 +85,7 @@ func TestFrameFixtures(t *testing.T) {
 // TestFramesAllCodons compares each codon of both alphabets under each table.
 // Each codon and its reverse complement occur in frames 1 and -1.
 // The test waits for its parallel subtests, so no other test can edit
-// AmbiguousNucleotidesMap at the same time.
+// ambiguousNucleotidesMap at the same time.
 func TestFramesAllCodons(t *testing.T) {
 	for _, molecule := range molecules {
 		src := allCodons(molecule.symbols)

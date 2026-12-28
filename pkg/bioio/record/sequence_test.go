@@ -10,7 +10,7 @@ func TestNewSequence(t *testing.T) {
 		name    string
 		seq     string
 		want    string
-		molType MolType
+		molType molType
 	}{
 		{"Empty", "", "", dna},
 		{"LowerCase", "atgca", "ATGCA", dna},
@@ -42,7 +42,7 @@ func TestNewSequence(t *testing.T) {
 
 // indexedSequence is the implementation of NewSequence before the removal of
 // the position index. It returns the text and the molecule type.
-func indexedSequence(seq string) (string, MolType) {
+func indexedSequence(seq string) (string, molType) {
 	mm := make([]byte, len(seq))
 	copy(mm, strings.ToUpper(seq))
 	positions := map[byte][]int{}

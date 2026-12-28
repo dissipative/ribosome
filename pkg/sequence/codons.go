@@ -87,9 +87,9 @@ func (c *CodonTable) ModifyCodonUsage(customCodons map[string]AminoAcid) error {
 }
 
 func isValidRNANucleotide(base Nucleotide) bool {
-	_, isAmbiguous := AmbiguousNucleotidesMap[base]
+	_, isAmbiguous := ambiguousNucleotidesMap[base]
 	isBasic := false
-	for _, b := range AmbiguousNucleotidesMap['N'] {
+	for _, b := range ambiguousNucleotidesMap['N'] {
 		if b == base {
 			isBasic = true
 		}
@@ -99,9 +99,9 @@ func isValidRNANucleotide(base Nucleotide) bool {
 }
 
 func isValidAminoAcid(aa AminoAcid) bool {
-	_, isAmbiguous := AmbiguousAminoAcidsMap[aa]
+	_, isAmbiguous := ambiguousAminoAcidsMap[aa]
 	isBasic := false
-	for _, a := range AmbiguousAminoAcidsMap['X'] {
+	for _, a := range ambiguousAminoAcidsMap['X'] {
 		if a == aa {
 			isBasic = true
 		}
@@ -114,7 +114,7 @@ func (c *CodonTable) TranslateCodon(codon string) AminoAcid {
 	if c == nil {
 		return 'X'
 	}
-	expander := codonExpander{codons: c.Codons, ambiguity: AmbiguousNucleotidesMap}
+	expander := codonExpander{codons: c.Codons, ambiguity: ambiguousNucleotidesMap}
 	return expander.translate(codon)
 }
 
