@@ -1,126 +1,159 @@
 # Ribosome
 
+[![CI](https://github.com/dissipative/ribosome/actions/workflows/ci.yml/badge.svg)](https://github.com/dissipative/ribosome/actions/workflows/ci.yml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/dissipative/ribosome.svg)](https://pkg.go.dev/github.com/dissipative/ribosome)
 [![Go Report Card](https://goreportcard.com/badge/github.com/dissipative/ribosome)](https://goreportcard.com/report/github.com/dissipative/ribosome)
 
-The Ribosome package is a Go library designed for efficient transcription and translation of DNA and RNA sequences, inspired by the real processes in living cells. 
-The package provides an easy-to-use API for handling DNA, RNA, and Protein sequences, as well as functionality to work with different genetic code translation tables.
+Ribosome is a Go library and a command for verified translation of DNA and RNA to protein.
+Tests compare each codon of the 27 NCBI genetic code tables, in all six frames, with a separate reference implementation.
+They also compare real genes with the proteins that NCBI publishes.
 
-Disclaimer: Go language is not a popular choice for bioinformatics library such as this and there are much better solutions written in other languages. 
-This library was written just for fun and as proof of concept. 
-
-## Features
-
-- DNA, RNA, and Protein sequence handling
-- Support for ambiguous nucleotides and amino acids
-- Transcription of DNA to RNA
-- Translation of RNA to Protein
-- `ribosome translate`, a command that translates FASTA files to protein FASTA
-- Genetic code translation tables with custom codon usage modification
-- ORF finding in the three forward frames, for one sequence or for many records at the same time
-- GC-content calculation
-- FASTA input and output, one record at a time
-- Partial GenBank input: ID, accession, version, definition, keywords, source, organism, taxonomy, and sequence, without features and references
-- GenBank output of the ID, the definition, and the sequence
+- Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
+- Transcription, reverse complement, GC content, and ORFs in the three forward frames.
+- FASTA input and output, one record at a time.
+- The command `ribosome translate`, from a FASTA file to a protein FASTA file.
+- Partial GenBank input, without features and references. A complete GenBank parser is planned after v0.1.
 
 ## Installation
 
-To install the Ribosome package, use the following command:
-```
-go get github.com/dissipative/ribosome
-```
+Ribosome needs Go 1.27 or later. Go 1.21 and later versions download Go 1.27 automatically, unless `GOTOOLCHAIN=local` is set.
 
-## Command
-
-`ribosome translate` reads DNA or RNA records from a FASTA file or stdin and writes protein FASTA to stdout or a file.
-
-```
-go build -o ribosome ./cmd/ribosome
-./ribosome translate --transl-table 5 --frame 6 --append-frame --out-file proteins.fas genes.fas
+```sh
+go get github.com/dissipative/ribosome@latest                   # the library, in your module
+go install github.com/dissipative/ribosome/cmd/ribosome@latest  # the command
 ```
 
-| Option | Effect | Default |
-| --- | --- | --- |
-| `-T`, `--transl-table` | NCBI genetic code table. | `1` |
-| `-f`, `--frame` | Frames, separated by commas: `1`, `2`, `3`, `-1`, `-2`, `-3`, or `6` for all six frames. | `1` |
-| `-F`, `--append-frame` | Adds the frame to each record ID, for example `seq1_frame=-1`. | off |
-| `-o`, `--out-file` | Output file, or `-` for stdout. | `-` |
-| `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
+In a clone of this repository, `go install ./cmd/ribosome` installs the command.
 
-The command keeps one record in memory, so the peak memory depends on the longest record and not on the file size.
-It stops with exit code 1 at a record with both `T` and `U` or with a symbol outside the IUPAC nucleotide alphabet.
-A codon with a gap, or an ambiguous codon with more than one possible amino acid, gives `X`.
-The command does not read compressed files or FASTQ, and it accepts one input file.
-The [v0.1 contract](docs/v0.1-contract.md#command-ribosome-translate) gives all rules.
+## Library example
 
-In the [recorded comparison](docs/benchmark-overview.md#fasta-to-protein-fasta-against-seqkit) with SeqKit v2.14.0, the outputs are equal and Ribosome has the lower time and peak memory in all measured cases.
-It is 4.2 to 9.3 times faster for random DNA with records of 150 bases or more, and 1.6 to 3.3 times faster for very short records and for records with only `N`.
-SeqKit has more functions, such as compressed input, FASTQ input, and options that trim the protein.
-
-## Usage
-
-The `sequence` package interprets DNA and RNA in the 5-prime to 3-prime direction.
-`Transcribe` replaces `T` with `U` on the coding strand.
-The constructors accept IUPAC ambiguity symbols and `-`, normalize case, and reject other symbols.
+This program translates the six frames of one DNA sequence.
 
 ```go
 package main
 
 import (
-    "fmt"
-    "github.com/dissipative/ribosome/pkg/sequence"
+	"fmt"
+	"log"
+
+	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
 func main() {
-    dna, err := sequence.NewDNASequence("ATGTTTTAA")
-    if err != nil { panic(err) }
-    rna := dna.Transcribe()
-    table, err := sequence.GetCodonTable(1)
-    if err != nil { panic(err) }
-    protein, err := rna.Translate(&table)
-    if err != nil { panic(err) }
-    fmt.Println(dna)
-    fmt.Println(rna)
-    fmt.Println(protein)
+	table, err := sequence.GetCodonTable(1) // the standard genetic code
+	if err != nil {
+		log.Fatal(err)
+	}
+	translator, err := sequence.NewTranslator(&table)
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	dna := []byte("ATGTTTTAA")
+	var protein []byte // one buffer for all frames
+	for _, frame := range []int{1, 2, 3, -1, -2, -3} {
+		protein, err = translator.AppendTranslateFrame(protein[:0], dna, sequence.DNA, frame)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("%2d %s\n", frame, protein)
+	}
 }
 ```
 
 Output:
 
 ```text
-ATGTTTTAA
-AUGUUUUAA
+ 1 MF*
+ 2 CF
+ 3 VL
+-1 LKH
+-2 *N
+-3 KT
+```
+
+The [package documentation](https://pkg.go.dev/github.com/dissipative/ribosome) has more examples, such as `bioio.FASTAReader` and `sets.Set.FindORFs`.
+
+## Command example
+
+```sh
+printf '>gene1 first gene\nATGTTTTAA\n>gene2\nauggcnuag\n' > genes.fas
+ribosome translate --transl-table 1 --frame 1,-1 --append-frame genes.fas
+```
+
+Output:
+
+```text
+>gene1_frame=1 first gene
 MF*
+>gene1_frame=-1 first gene
+LKH
+>gene2_frame=1
+MA*
+>gene2_frame=-1
+LXH
 ```
 
-`dna.ReverseComplement()` returns the opposite strand in the 5-prime to 3-prime direction.
-`sequence.GCContent(dna)` returns a fraction from zero to one.
-`rna.FindORFs(1, &table)` returns complete start-to-stop ORFs, with nested ORFs included.
-`sets.NewRNASet(records).FindORFs(1, &table)` searches many records concurrently and returns one result for each record, in record order.
+The command reads DNA and RNA records. It stops with an error at an invalid symbol.
+`ribosome translate --help` shows all options, and the [contract](docs/v0.1-contract.md#command-ribosome-translate) gives all rules.
 
-## Custom codon tables
+## Measured speed
 
-Each retrieved table owns independent maps.
-`ModifyCodonUsage` accepts uppercase RNA codons and supported amino acids.
-The method changes only `Codons`.
+![Translation speed of Ribosome and bio for ten inputs](docs/charts/library.svg)
 
-```go
-err = table.ModifyCodonUsage(map[string]sequence.AminoAcid{
-    "AUA": 'M',
-})
+`bio` is the Go library of SeqKit, `github.com/shenwei356/bio`. The [recorded run](benchmark/results/20261228T135325Z/summary.md) gives these results:
+
+- From 10,000 bases, Ribosome translates `ACGT` sequences 15 to 19 times faster than `bio` v0.18.3, and highly ambiguous sequences 2.0 to 2.8 times faster.
+- For one frame of 100 bases, `bio` is 2.0 to 2.4 times faster. See [the next section](#where-bio-or-seqkit-is-better).
+
+![Speed and peak memory of ribosome translate and seqkit translate for 14 cases](docs/charts/command.svg)
+
+The [recorded run](benchmark/results/seqkit-20261228T091724Z/summary.md) compares complete processes with SeqKit v2.14.0, with one thread:
+
+- Both commands write equal files in all 14 cases.
+- `ribosome translate` is 1.6 to 9.3 times faster, and its peak memory is 1.5 to 15.5 times lower.
+
+Limits of these results:
+
+- All measurements come from one computer, an Apple M1 Pro with Go 1.27.3.
+- The sequences are random, and the input files are in the file cache. Real data and other computers give other ratios.
+- The results apply only to the measured operations. The [benchmark overview](docs/benchmark-overview.md) has all cases, and [the procedure](docs/benchmarks.md#comparison-limits) lists the comparison limits.
+
+## Where bio or SeqKit is better
+
+- One frame of a short sequence: `RNASequence.Translate` compiles the codon table in each call, and `bio` has prepared tables. For many short sequences, use one `Translator`.
+- One very long FASTA record: `fastx` of `bio` validates it in parallel. For a record of 599,940 bases, it is 5 percent faster than `FASTAReader`.
+- Allocated bytes for FASTA input: `fastx` allocates less in all six measured pairs, because it reuses large buffers.
+- Changes in place: `bio` can complement a sequence without a new output. Ribosome has no such function.
+- General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribosome translate` does one task.
+
+## Design
+
+- **Compiled codon table.** `NewTranslator` converts the codon maps to an array with 64 entries. The translation of an `ACGU` codon reads no map. An ambiguous codon gives an amino acid only if all its expansions agree.
+- **Caller buffers.** `AppendTranslateFrame` appends to a slice of the caller. If the slice has sufficient capacity, the call makes no allocation. The reverse frames read the source from its end, without a copy of the reverse complement.
+- **One record at a time.** `FASTAReader` uses its buffers again for each record. The memory depends on the longest record, not on the file size. A caller must copy a record to keep it.
+- **Contract tests.** The [contract](docs/v0.1-contract.md) states each rule. The tests take their expected results from literal values, reference implementations, and NCBI data, not from the measured code. Fuzz tests cover the sequence operations and the file readers.
+
+## Reproduction
+
+```sh
+make check         # all checks of the library and of the benchmark module
+make docker-check  # the same checks in the official Go image
+sh benchmark/reproduce.sh                        # comparison with bio
+sh benchmark/compare-seqkit.sh /path/to/seqkit   # comparison with SeqKit
+make charts        # new charts from the newest recorded results
 ```
 
-The [v0.1 contract](docs/v0.1-contract.md) states implemented behavior, compatibility changes, and limits.
-`bioio.FASTAReader` returns one FASTA record at a time. `bioio.ReadFile` and `bioio.ReadFASTAStream` keep all records in memory.
-GenBank support is partial. The contract lists the [supported and unsupported fields](docs/v0.1-contract.md#genbank-input-and-output).
+The directory [benchmark/results](benchmark/results) holds the raw samples, the environment, and the source checksums of each recorded run.
 
-## Documentation
+## Documents
 
-For more detailed documentation and examples, please visit the GoDoc page.
+- [Contract of v0.1](docs/v0.1-contract.md): behavior, error rules, and limits of each operation.
+- [Benchmark overview](docs/benchmark-overview.md) and [benchmark procedure](docs/benchmarks.md).
+- [Changelog](CHANGELOG.md): all compatibility changes since the public version of 2023.
 
-## Contributing
-
-Contributions are welcome! If you have suggestions, bug reports, or want to contribute to the code, please open an issue or submit a pull request on the GitHub repository.
+Use a GitHub issue for a question or a fault report.
 
 ## License
 
-The Ribosome package is released under the MIT License. See the LICENSE file for details.
+[MIT License](LICENSE), copyright (c) 2023-2026 Artem Frolov.

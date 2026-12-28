@@ -1,0 +1,101 @@
+# Changelog
+
+## v0.1.0
+
+This is the first release with a version number.
+The list compares it with the public version of 2023-08-18, commit `593b348`, which Go tools show as `v0.0.0-20230817222117-593b3487ef6a`.
+All commits received one author address on 2026-12-28 and therefore have new hashes. In the current history, this commit is `ab7522d`.
+The [v0.1 contract](docs/v0.1-contract.md) gives the current rules.
+
+### Read these two changes first
+
+1. **`DNASequence.Transcribe` reads the coding strand.** It replaces `T` with `U` and keeps all other symbols.
+   `ATGTTTTAA` gives `AUGUUUUAA`. The version of 2023 gave the complement, `UACAAAAUU`, so each translation after `Transcribe` changes.
+   To get the earlier result, use `dna.Complement().Transcribe()`.
+2. **The constructors reject invalid symbols.** `NewDNASequence` accepts `ACGTRYSWKMBDHVN-` and `NewRNASequence` accepts `ACGURYSWKMBDHVN-`, in both cases.
+   The version of 2023 rejected only `U` in DNA and only `T` in RNA. It accepted spaces, digits, `*`, `X`, and all other text.
+   The error gives the position of the first invalid byte.
+
+### Requirements
+
+- Go 1.27 or later. The version of 2023 declared Go 1.20.
+- The module has a new dependency, `github.com/jessevdk/go-flags`, for the command.
+
+### Sequences and codon tables
+
+| Part of `pkg/sequence` | Version of 2023 | v0.1.0 |
+| --- | --- | --- |
+| `Complement` and `ReverseComplement` after a `Transcribe` call | `U` in the place of `T`, for the rest of the process | Correct DNA |
+| `Translate` and `FindORFs` with a nil table | A panic. For fewer than three bases, `ErrTooShortSequence` from `Translate` and no error from `FindORFs`. | `ErrNilCodonTable` |
+| `TranslateCodon` and `ModifyCodonUsage` with a nil receiver | A panic | `X`, and `ErrNilCodonTable` |
+| `GetCodonTable` and `Copy` | The start and stop maps were shared with the package. An edit changed later results. | Each result owns its three maps. |
+| `CodonTables` | The internal tables of the package | Independent copies |
+| `ModifyCodonUsage` with the amino acid `J` | Accepted | An error |
+| `ModifyCodonUsage` with a non-ASCII codon of three bytes, such as `ŁA` | Accepted | An error |
+| `ModifyCodonUsage` with a nil `Codons` map | A panic | Creates the map |
+| Translation of a codon with non-ASCII bytes | A zero byte, or a panic in `TranslateCodon` | `X` |
+| `GCContent` | A generic function | A function with an interface parameter. A call with a type argument, such as `GCContent[DNASequence](dna)`, does not compile. |
+| `AmbiguousNucleotidesMap`, `AmbiguousAminoAcidsMap` | Exported | Removed. A caller edit changed all translations. |
+
+The content of the 27 codon tables did not change.
+The results of `Translate`, `FindORFs`, `Reverse`, and `GCContent` are equal for all ASCII input. This is also true for `Complement` and `ReverseComplement` before a `Transcribe` call.
+
+`RNASequence.FindORFs` now takes linear time. ORFs with the same stop codon share the memory of one protein string.
+
+### ORFs of many records
+
+- `sets.Set.FindORFs` returns `[]RecordORFs`, one result for each record, in record order. It returned `*ORFs`, a type without access to its results. The type `ORFs` does not exist now.
+- Records with equal IDs keep separate results.
+- A record with a symbol outside the RNA alphabet is an error. The version of 2023 rejected only `T`.
+- The error holds the number and the ID of the record. Use `errors.Is(err, sequence.ErrRNAContainsT)`, not `==`.
+- At most `GOMAXPROCS` searches run at the same time. The version of 2023 started one goroutine for each record, but only one search ran at a time.
+
+### Records
+
+- `bioio.Record` is now `record.Record` in the package `pkg/bioio/record`. `bioio.ReadFile`, `bioio.WriteFile`, `sets.NewDNASet`, and `sets.NewRNASet` use the new type.
+- `Record.Sequence` is a `*record.Sequence`, not a `string`. Create it with `record.NewSequence(text)`, and read the text with `String()`.
+- `record.NewSequence` converts ASCII letters to uppercase. `ReadFile` therefore returns uppercase sequences, and `WriteFile` writes them. The version of 2023 kept the case of the source.
+- `bioio.Feature`, `bioio.Reference`, `Record.Features`, and `Record.References` are removed, because no function filled them. A complete GenBank parser is planned after v0.1.
+
+### FASTA files
+
+The table names the errors of `pkg/bioio`. Use `errors.Is` to identify them.
+
+| Case | Version of 2023 | v0.1.0 |
+| --- | --- | --- |
+| Text before the first header | The text entered the first record. | `ErrMissingHeader` |
+| Input without a header | No records and no error | `ErrMissingHeader` |
+| Empty header | The bases entered the next record. | `ErrEmptyHeader` |
+| A line longer than 64 KiB | The error `token too long` | The complete record |
+| Whitespace or digits inside a sequence line | Kept | Removed |
+| `WriteFile` with a record that a reader cannot read back, such as an empty ID, a line feed in the ID, or a space or a digit in the sequence | An incorrect file | `ErrUnwritableRecord` |
+| `WriteFile` with an error of the file close | No error | The error |
+
+### GenBank files
+
+GenBank support stays partial. These results changed:
+
+- `ReadFile` fills `Accession`, `Keywords`, and `Source`.
+- It reads all lines of `DEFINITION`, lines longer than 64 KiB, and a `VERSION` or `ORIGIN` line directly after the taxonomy.
+- Only `LOCUS` in a line is an error, and only `VERSION` gives version 0. Both caused a panic.
+- `VERSION     .` gives version 0. It was an error.
+- `-` and `*` stay in the sequence. Other symbols, such as `?`, are an error. All of them were removed.
+- A keyword in the text of another field, such as `ORIGIN` in a comment, does not start a field.
+- These inputs are now an error: a missing `//`, each record without a sequence, a supported field outside a record, and text without a record.
+- One space separates the words of the taxonomy.
+- Each error for malformed input gives the line number.
+
+The contract has the [complete table](docs/v0.1-contract.md#genbank-compatibility-changes).
+
+### Commands in this repository
+
+- `cmd/example_app` reads the input as the coding strand and prints the longest protein. It read a reversed strand and printed the shortest protein.
+- `cmd/codon_tables_gen` returns a nonzero exit code after each error.
+
+### New
+
+- `ribosome translate`, a command that translates FASTA files to protein FASTA.
+- `sequence.Translator` with `AppendTranslate` and `AppendTranslateFrame`: compiled codon tables, six frames, and caller buffers.
+- `bioio.FASTAReader` and `bioio.FASTAWriter` for one record at a time, and `bioio.ReadFASTAStream`.
+- `sequence.ErrNilCodonTable`, `sequence.ErrInvalidFrame`, `sequence.ErrInvalidMolecule`, and the errors of `pkg/bioio`.
+- The MIT license file, the [contract](docs/v0.1-contract.md), and [recorded benchmarks](docs/benchmark-overview.md).

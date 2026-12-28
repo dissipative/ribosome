@@ -29,9 +29,10 @@ A separate script compares the complete command `ribosome translate` with SeqKit
 
 The `benchmark/` directory is a nested Go module, `github.com/dissipative/ribosome/benchmark`:
 
-- `benchmark/go.mod` declares Go 1.25.5, because `bio` v0.18.3 requires this version.
+- Both modules declare Go 1.27.0. `bio` v0.18.3 requires Go 1.25.5 or later.
+  The recorded runs up to `20261228T135325Z` measured the root module with the declaration `go 1.20`. `environment.txt` gives the declared versions of each run since 2026-12-27.
 - A `replace` directive points to the repository root. The benchmarks therefore measure the library source in the same checkout.
-- The root module declares Go 1.20 and does not require `bio`. A library user does not receive the benchmark dependencies.
+- The root module does not require `bio`. A library user does not receive the benchmark dependencies.
 
 A `go test ./...` command in the repository root does not include the nested module.
 Use `go -C benchmark` for each benchmark command.
@@ -293,22 +294,13 @@ Do not claim a speed change between two runs unless both runs use the same input
 The commands need the module dependencies of both modules in the module cache.
 If the default caches are not writable, set `GOCACHE`, `GOMODCACHE`, and `GOFLAGS=-mod=readonly` for each command.
 
-Run the checks of the root module in the repository root:
+Run all checks of both modules in the repository root:
 
 ```sh
-go test -count=1 ./...
-go test -race -count=1 ./pkg/...
-go vet ./...
+make check
 ```
 
-Run the checks of the benchmark module in the repository root:
-
-```sh
-go -C benchmark test -count=1 ./...
-go -C benchmark test -race -count=1 ./...
-go -C benchmark vet ./...
-go -C benchmark test . -run '^$' -bench . -benchtime=1x -benchmem
-```
+`make help` lists each check. `make docker-check` runs the same checks in the official Go image.
 
 Run the complete baseline procedure:
 
@@ -347,6 +339,14 @@ The measured source paths are:
 - `benchmark/datasets` and `benchmark/reproduce.sh`.
 
 Other local files do not enter the evidence.
+
+The [overview](benchmark-overview.md) and the README show two charts from these results. This command draws them again from the newest run of each script:
+
+```sh
+make charts
+```
+
+`go -C benchmark run ./cmd/charts -library results/<run> -command results/<run>` selects other runs.
 
 The script checks input identity in four separate processes:
 

@@ -17,6 +17,10 @@ A separate run compares the complete command `ribosome translate` with `seqkit t
 The outputs are equal, and Ribosome has the lower time and the lower peak memory in all measured cases.
 See [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqkit).
 
+![Translation speed of Ribosome and bio for ten inputs](charts/library.svg)
+
+![Speed and peak memory of ribosome translate and seqkit translate for 14 cases](charts/command.svg)
+
 The run used Go 1.27.3 on an Apple M1 Pro, darwin/arm64, with eight logical CPUs and `GOMAXPROCS=8`.
 Each case has six samples from 2026-12-28, 13:53 UTC. The benchmark interval was 500 ms.
 The measured source is commit `569b51b` without a change.
