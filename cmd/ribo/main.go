@@ -1,4 +1,4 @@
-// Command ribo transforms nucleotide sequence files.
+// Command ribo translates and measures nucleotide sequence files.
 package main
 
 import (
@@ -7,7 +7,9 @@ import (
 	"os"
 	"runtime/debug"
 
+	"github.com/dissipative/ribosome/cmd/ribo/gc"
 	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
+	"github.com/dissipative/ribosome/cmd/ribo/tables"
 	"github.com/dissipative/ribosome/cmd/ribo/translate"
 )
 
@@ -15,12 +17,14 @@ const usage = `Usage: ribo <command> [options] [arguments]
 
 Commands:
   translate  Translate DNA or RNA FASTA to protein FASTA
+  gc         Write a table with the GC content of each FASTA record
+  tables     List the genetic code tables
 
 Options:
   -h, --help  Show this text
   --version   Show the version
 
-Use "ribo translate --help" for the options of the command.
+Use "ribo <command> --help" for the options of a command.
 `
 
 func main() {
@@ -36,6 +40,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "translate":
 		return translate.Run(args[1:], stdin, stdout, stderr)
+	case "gc":
+		return gc.Run(args[1:], stdin, stdout, stderr)
+	case "tables":
+		return tables.Run(args[1:], stdout, stderr)
 	case "-h", "--help":
 		fmt.Fprint(stderr, usage)
 		return cli.ExitOK

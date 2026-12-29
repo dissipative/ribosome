@@ -3,6 +3,8 @@
 ## Unreleased
 
 - `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option.
+- `ribo gc` writes a table with the length and the GC content of each FASTA record.
+- `ribo tables` lists the genetic code tables, or the start and stop codons of one table. The message for an unknown table names this command.
 - The packages have descriptions in the Go documentation.
 
 ## v0.1.0

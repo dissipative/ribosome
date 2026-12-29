@@ -1,7 +1,11 @@
 # ribo
 
 `ribo` is the command of the [Ribosome](https://github.com/dissipative/ribosome) library.
-`ribo translate` reads DNA or RNA records from a FASTA file and writes their proteins as FASTA.
+- `ribo translate` reads DNA or RNA records from a FASTA file and writes their proteins as FASTA.
+- `ribo gc` writes a table with the GC content of each record.
+- `ribo tables` lists the genetic codes.
+
+The commands `gc` and `tables` are not in v0.1.0.
 
 ## Installation
 
@@ -68,7 +72,39 @@ MGWS*
 LWSSY
 ```
 
-Table 1 is the default. The NCBI page [The Genetic Codes](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi) lists all tables.
+Table 1 is the default. `ribo tables` lists all tables, and `ribo tables 5` shows the start and stop codons of table 5.
+The NCBI page [The Genetic Codes](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi) has the complete tables.
+
+## GC content
+
+```sh
+printf '>a first\nGCGCNNNN\n>b\natgn\n' | ribo gc
+```
+
+Output:
+
+```text
+id	length	gc	other
+a	8	0.500000	4
+b	4	0.250000	1
+```
+
+`gc` is a fraction from 0 to 1. Its denominator is `length`, which includes gaps and ambiguity symbols. `other` is the number of these symbols.
+
+## Start and stop codons
+
+```sh
+ribo tables 5
+```
+
+Output:
+
+```text
+id	5
+name	Invertebrate Mitochondrial
+start	AUA AUC AUG AUU GUG UUG
+stop	UAA UAG
+```
 
 ## Options of ribo translate
 
@@ -92,6 +128,8 @@ Without a file, or with `-`, the command reads stdin. This command reads a compr
 ```sh
 gzip -dc genes.fas.gz | ribo translate --frame 6 --append-frame --out-file proteins.fas
 ```
+
+The only option of `ribo gc` is `--out-file`.
 
 ## Result and errors
 

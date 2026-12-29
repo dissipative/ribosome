@@ -15,10 +15,12 @@ func TestRun(t *testing.T) {
 		wantStderr string
 	}{
 		{"translate", []string{"translate", "-f", "-1"}, 0, ">a\nH\n", ""},
+		{"gc", []string{"gc"}, 0, "id\tlength\tgc\tother\na\t3\t0.333333\t0\n", ""},
+		{"tables", []string{"tables", "1"}, 0, "id\t1\nname\tStandard\nstart\tAUG CUG UUG\nstop\tUAA UAG UGA\n", ""},
 		{"help", []string{"--help"}, 0, "", "Usage: ribo "},
 		{"version", []string{"--version"}, 0, "ribo " + version() + "\n", ""},
 		{"no command", nil, 2, "", "a command is necessary"},
-		{"unknown command", []string{"orf"}, 2, "", `unknown command "orf"`},
+		{"unknown command", []string{"find"}, 2, "", `unknown command "find"`},
 		{"usage error of a command", []string{"translate", "a", "b"}, 2, "", "got 2 file arguments"},
 		{"input error of a command", []string{"translate", "testdata/missing"}, 1, "", "no such file"},
 	}
