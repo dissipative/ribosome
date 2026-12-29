@@ -62,9 +62,9 @@ func allCases() []*testCase {
 		add("read", input.Name, "with validation", oneThread, readers("validate")...).samples = 4
 		add("read", input.Name, "without validation", oneThread, readers("sequence", "count")...).samples = 4
 	}
-	for _, input := range []string{"short-large", "long-large"} {
+	for _, input := range compare.Inputs {
 		for _, frames := range []string{"1", "6"} {
-			add("threads", input, plural(frames, "frame"), nil, translators(frames, 4)[:2]...)
+			add("threads", input.Name, plural(frames, "frame"), nil, parallelTranslators(frames)...)
 		}
 	}
 	for _, input := range compare.Inputs {
@@ -144,6 +144,23 @@ func translators(frames string, threads int) []tool {
 			forms: []form{completeFrames},
 		},
 	}
+}
+
+// parallelTranslators returns Ribosome without the option --threads, which is
+// one thread, then Ribosome with this option, and SeqKit with four threads.
+func parallelTranslators(frames string) []tool {
+	tools := translators(frames, 4)
+	ribosome, seqkit := tools[0], tools[1]
+	tools = []tool{ribosome}
+	for _, threads := range []string{"2", "4", "max"} {
+		t := ribosome
+		t.name = "ribosome --threads=" + threads
+		t.command = func(input, output string) []string {
+			return append(ribosome.command(input, output), "--threads="+threads)
+		}
+		tools = append(tools, t)
+	}
+	return append(tools, seqkit)
 }
 
 // transeq has two definitions of the reverse frames. The option -alternative

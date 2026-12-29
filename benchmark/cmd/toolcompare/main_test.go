@@ -116,8 +116,30 @@ func TestCases(t *testing.T) {
 			t.Errorf("%s: %d tools, first tool %s, title %q", c.name(), len(c.tools), c.tools[0].name, titles[c.table])
 		}
 	}
-	if len(names) != 48 {
-		t.Errorf("got %d cases, want 48", len(names))
+	if len(names) != 58 {
+		t.Errorf("got %d cases, want 58", len(names))
+	}
+}
+
+// Without the option, the first tool uses one thread. All commands are equal
+// except for the number of threads.
+func TestParallelTranslators(t *testing.T) {
+	const common = "ribo translate --transl-table=1 --frame=6 --append-frame --line-width=60 --out-file=out in"
+	want := []struct{ name, command string }{
+		{"ribosome", common},
+		{"ribosome --threads=2", common + " --threads=2"},
+		{"ribosome --threads=4", common + " --threads=4"},
+		{"ribosome --threads=max", common + " --threads=max"},
+		{"seqkit", strings.Replace(common, "ribo ", "seqkit ", 1) + " --allow-unknown-codon --threads=4"},
+	}
+	got := parallelTranslators("6")
+	if len(got) != len(want) {
+		t.Fatalf("got %d tools, want %d", len(got), len(want))
+	}
+	for i, w := range want {
+		if command := strings.Join(got[i].command("in", "out"), " "); got[i].name != w.name || command != w.command {
+			t.Errorf("got %q with the command %q, want %q with %q", got[i].name, command, w.name, w.command)
+		}
 	}
 }
 

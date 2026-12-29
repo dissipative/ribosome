@@ -517,6 +517,7 @@ The program `benchmark/cmd/toolcompare` runs in the container and does these ste
 
 No two measurements run at the same time. The inputs and the outputs are in a memory file system, so the times do not include a disk.
 In the cases with one thread, Go programs use `GOMAXPROCS=1`, SeqKit uses `--threads=1`, numpy uses `OPENBLAS_NUM_THREADS=1`, and orfipy uses `--single-mode`. The other tools have no threads.
+In the cases with more threads, `GOMAXPROCS` has no value. `ribo translate` runs without `--threads`, which is one thread, and with the values 2, 4, and `max`. SeqKit uses `--threads=4`.
 
 The small C program `benchmark/tools/measure.c` starts and measures each tool.
 On Linux, the peak memory of a new process starts at the memory of the process that calls `exec`. A Go parent of 20 MB hides the peak of a tool that uses 3 MB. The C program is small and does not hide it.

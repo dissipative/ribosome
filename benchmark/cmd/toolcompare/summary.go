@@ -14,7 +14,7 @@ var titles = map[string]string{
 	"translate": "FASTA to protein FASTA, one thread",
 	"revcomp":   "Reverse complement of FASTA, one thread",
 	"read":      "FASTA read, one thread",
-	"threads":   "FASTA to protein FASTA, SeqKit with 4 threads and Ribosome without a limit",
+	"threads":   "FASTA to protein FASTA, Ribosome with 1 or more threads and SeqKit with 4 threads",
 	"orfs":      "ORF search in the forward strand, one thread",
 	// The peak memory is the value of the largest process of orfipy.
 	"orfs-parallel": "ORF search in the forward strand, without a limit for threads and processes",
