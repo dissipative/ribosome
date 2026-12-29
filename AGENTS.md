@@ -22,8 +22,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 - `pkg/bioio/record/` contains record metadata and sequence storage.
 - `pkg/sets/` contains record collections and concurrent ORF lookup.
 - `internal/parser/` contains the parser for the NCBI genetic code file `gc.prt`.
-- `cmd/ribo/` contains the CLI `ribo` and its `translate` subcommand.
-- `cmd/example_app/` contains the example application.
+- `cmd/ribo/` contains the CLI `ribo` with the commands `translate`, `gc`, `orf`, and `tables`.
 - `cmd/codon_tables_gen/` contains the generator for NCBI genetic code tables.
 - `benchmark/` contains performance comparisons and datasets in a nested Go module.
 
@@ -49,7 +48,7 @@ DNA and RNA sequences represent the 5-prime to 3-prime direction.
 Named errors include `ErrTooShortSequence`, `ErrRNAContainsT`, and `ErrNilCodonTable`.
 
 `FASTAReader` returns one record for each `Read` call. `ReadFASTAStream` retains all records before return.
-The CLI `translate` subcommand reads one FASTA file or stdin and writes protein FASTA.
+The CLI commands `translate`, `gc`, and `orf` read one FASTA file or stdin.
 The public API contract is in `docs/v0.1-contract.md`.
 
 Read the relevant operation contract before an API change.
@@ -115,7 +114,7 @@ Run the example with the repository fixture.
 
 ```bash
 rtk go build -o /private/tmp/ribo ./cmd/ribo/
-rtk go run ./cmd/example_app --input=test/mitochondrions.raw.fas --table-id=5
+rtk go run ./cmd/ribo orf --transl-table 5 test/mitochondrions.raw.fas
 ```
 
 If default caches are unavailable, use writable temporary caches and readonly module mode.

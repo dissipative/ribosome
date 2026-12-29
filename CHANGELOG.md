@@ -3,9 +3,11 @@
 ## Unreleased
 
 - `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option.
+- `ribo orf` finds the ORFs of each FASTA record in six frames, and it writes proteins or a table with the positions.
 - `ribo gc` writes a table with the length and the GC content of each FASTA record.
 - `ribo tables` lists the genetic code tables, or the start and stop codons of one table. The message for an unknown table names this command.
 - The packages have descriptions in the Go documentation.
+- `cmd/example_app` is removed. `ribo orf`, `ribo gc`, and `ribo tables` do its work. It read GenBank files too, and `bioio.ReadFile` still reads them.
 
 ## v0.1.0
 

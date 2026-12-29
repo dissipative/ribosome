@@ -68,12 +68,14 @@ race: ## Run all tests with the race detector
 	$(GO) test -race -count=1 ./...
 	$(GO) -C benchmark test -race -count=1 ./...
 
-build: ## Build all commands in a temporary directory and run the two examples
+build: ## Build all commands in a temporary directory and run ribo
 	@dir=$$(mktemp -d) && trap 'rm -rf "$$dir"' EXIT && set -ex && \
 	$(GO) build -o "$$dir/" ./cmd/... && \
 	$(GO) -C benchmark build -o "$$dir/" ./cmd/... && \
 	"$$dir/ribo" translate --transl-table 5 --frame 6 --append-frame --out-file "$$dir/proteins.fas" test/mitochondrions.raw.fas && \
-	"$$dir/example_app" --input=test/mitochondrions.raw.fas --table-id=5 > "$$dir/example.txt"
+	"$$dir/ribo" orf --transl-table 5 --out-file "$$dir/orfs.fas" test/mitochondrions.raw.fas && \
+	"$$dir/ribo" gc --out-file "$$dir/gc.tsv" test/mitochondrions.raw.fas && \
+	"$$dir/ribo" tables > "$$dir/tables.tsv"
 
 bench-smoke: ## Run each benchmark case one time, without a time limit
 	$(GO) -C benchmark test -run '^$$' -bench . -benchtime=1x -benchmem .
