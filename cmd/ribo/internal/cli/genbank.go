@@ -38,15 +38,15 @@ func (r *genbankReader) Read() (bioio.FASTARecord, error) {
 // the period at its end.
 func appendHeader(dst []byte, r record.Record) []byte {
 	switch {
-	case r.Accession == "":
+	case r.Metadata.Accession == "":
 		dst = append(dst, r.ID...)
-	case r.Version == 0:
-		dst = append(dst, r.Accession...)
+	case r.Metadata.Version == 0:
+		dst = append(dst, r.Metadata.Accession...)
 	default:
-		dst = fmt.Appendf(dst, "%s.%d", r.Accession, r.Version)
+		dst = fmt.Appendf(dst, "%s.%d", r.Metadata.Accession, r.Metadata.Version)
 	}
-	if r.Description != "" {
-		dst = append(append(dst, ' '), r.Description...)
+	if r.Metadata.Description != "" {
+		dst = append(append(dst, ' '), r.Metadata.Description...)
 	}
 	return dst
 }
@@ -54,8 +54,8 @@ func appendHeader(dst []byte, r record.Record) []byte {
 // checkNucleotides returns an error for a record that is not complete DNA or RNA.
 func checkNucleotides(r record.Record, symbols []byte) error {
 	switch {
-	case r.Locus.Unit == record.AminoAcids:
-		return fmt.Errorf("the unit %s in LOCUS is for a protein, not for DNA or RNA", r.Locus.Unit)
+	case r.Metadata.Locus.Unit == record.AminoAcids:
+		return fmt.Errorf("the unit %s in LOCUS is for a protein, not for DNA or RNA", r.Metadata.Locus.Unit)
 	case len(symbols) == 0:
 		return errOnlyContig // A GenbankReader accepts no other record without a sequence.
 	}

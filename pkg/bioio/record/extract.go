@@ -63,7 +63,7 @@ func (r Record) appendSegments(dst []segment, l Location) ([]segment, error) {
 	switch {
 	case l.Accession != "":
 		return nil, unresolvedError(l, "the bases are in another record")
-	case l.Complement && r.Locus.Unit == AminoAcids:
+	case l.Complement && r.locus().Unit == AminoAcids:
 		return nil, unresolvedError(l, "a protein has no opposite strand")
 	case l.Kind == Join && len(l.Parts) > 0:
 		for _, part := range l.Parts {
@@ -99,7 +99,7 @@ func (r Record) appendSpan(dst []segment, l Location) ([]segment, error) {
 		return nil, unresolvedError(l, fmt.Sprintf("the sequence has %d bases", length))
 	case l.Start < l.End:
 		return append(dst, segment{start: l.Start, end: l.End, startMark: l.StartMark, endMark: l.EndMark}), nil
-	case r.Locus.Topology == Linear:
+	case r.locus().Topology == Linear:
 		return nil, unresolvedError(l, "the span crosses the origin of a linear molecule")
 	default:
 		return append(dst, segment{start: l.Start, end: length, startMark: l.StartMark}, segment{end: l.End, endMark: l.EndMark}), nil

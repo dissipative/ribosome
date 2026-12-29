@@ -64,11 +64,16 @@ func (w *GenbankWriter) writeSequence(symbols string) {
 // formatGenbank returns the text of a record before its sequence. It returns an
 // error if a GenbankReader does not read an equal record from the output.
 func formatGenbank(r record.Record) (string, error) {
+	metadata := record.Metadata{} // a copy, because the record of the caller must not change
+	if r.Metadata != nil {
+		metadata = *r.Metadata
+	}
+	r.Metadata = &metadata
 	if err := checkGenbankSequence(r); err != nil {
 		return "", err
 	}
-	if length := len(r.Sequence.String()); length > 0 && r.Locus.Unit != "" {
-		r.Locus.Length = length
+	if length := len(r.Sequence.String()); length > 0 && metadata.Locus.Unit != "" {
+		metadata.Locus.Length = length
 	}
 	head := genbankHead(r)
 
@@ -99,7 +104,7 @@ func checkGenbankSequence(r record.Record) error {
 		return errors.New("the sequence is nil")
 	}
 	symbols := r.Sequence.String()
-	if symbols == "" && r.Contig == "" {
+	if symbols == "" && r.Metadata.Contig == "" {
 		return errors.New("no sequence and no Contig")
 	}
 	for i := 0; i < len(symbols); i++ {
@@ -111,10 +116,15 @@ func checkGenbankSequence(r record.Record) error {
 }
 
 // compareValues reports whether two parts of a record are equal. If not, path is
-// the first different field, for example .Features[2].Key. An empty slice is
+// the first different field, for example .Metadata.Features[2].Key. An empty slice is
 // equal to nil.
 func compareValues(a, b reflect.Value) (path string, equal bool) {
 	switch a.Kind() {
+	case reflect.Pointer:
+		if a.IsNil() || b.IsNil() {
+			return "", a.IsNil() == b.IsNil()
+		}
+		return compareValues(a.Elem(), b.Elem())
 	case reflect.Struct:
 		for i := range a.NumField() {
 			if path, equal := compareValues(a.Field(i), b.Field(i)); !equal {

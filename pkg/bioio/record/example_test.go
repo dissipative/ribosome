@@ -28,7 +28,7 @@ ORIGIN
 	if err != nil {
 		panic(err)
 	}
-	for _, feature := range r.Features {
+	for _, feature := range r.Metadata.Features {
 		if feature.Key != "CDS" {
 			continue
 		}

@@ -95,8 +95,9 @@ func (p *genbankParser) startRecord(number int, text string) *GenbankError {
 	if len(words) == 1 {
 		return &GenbankError{Line: number, Err: ErrMissingLocusName}
 	}
-	p.current, p.start = &record.Record{ID: words[1], Locus: parseLocus(words[2:])}, number
-	p.features.linear = p.current.Locus.Topology == record.Linear
+	metadata := &record.Metadata{Locus: parseLocus(words[2:])}
+	p.current, p.start = &record.Record{ID: words[1], Metadata: metadata}, number
+	p.features.linear = metadata.Locus.Topology == record.Linear
 	return nil
 }
 
@@ -132,7 +133,7 @@ func (p *genbankParser) startField(number int, keyword, rest string, indent, wid
 	switch keyword {
 	case "ORIGIN":
 		p.inSequence = true
-		p.current.Origin = rest
+		p.current.Metadata.Origin = rest
 		return nil
 	case "FEATURES":
 		p.inFeatures = true
@@ -168,25 +169,26 @@ func (p *genbankParser) endField() *GenbankError {
 	if p.inFeatures {
 		p.inFeatures = false
 		features, err := p.features.end()
-		p.current.Features = append(p.current.Features, features...)
+		p.current.Metadata.Features = append(p.current.Metadata.Features, features...)
 		return err
 	}
 	if !p.isOpen {
 		return nil
 	}
 	p.isOpen = false
+	metadata := p.current.Metadata
 	if store := genbankFields[p.field.keyword]; store != nil {
-		if err := store(p.current, p.field); err != nil {
+		if err := store(metadata, p.field); err != nil {
 			return &GenbankError{Line: p.field.number, Err: err}
 		}
 		return nil
 	}
 	other := record.Field{Keyword: p.field.keyword, Text: p.field.block()}
 	if !p.inReference {
-		p.current.Other = append(p.current.Other, other)
+		metadata.Other = append(metadata.Other, other)
 		return nil
 	}
-	reference := &p.current.References[len(p.current.References)-1]
+	reference := &metadata.References[len(metadata.References)-1]
 	if store := referenceFields[p.field.keyword]; store != nil {
 		store(reference, p.field.words())
 	} else {
@@ -221,7 +223,7 @@ func (p *genbankParser) endRecord(number int) (done bool, err *GenbankError) {
 	if err := p.endField(); err != nil {
 		return false, err
 	}
-	if p.sequence.Len() == 0 && p.current.Contig == "" {
+	if p.sequence.Len() == 0 && p.current.Metadata.Contig == "" {
 		return false, &GenbankError{Line: number, Err: ErrMissingSequence}
 	}
 	p.current.Sequence = record.NewSequence(p.sequence.String())

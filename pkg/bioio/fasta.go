@@ -12,21 +12,17 @@ import (
 // are uppercase. An error returns no records.
 // Use a FASTAReader to read one record at a time.
 func ReadFASTAStream(reader io.Reader) ([]record.Record, error) {
-	var sequences []record.Record
 	fasta := NewFASTAReader(reader)
-	for {
+	return readRecords(func() (record.Record, error) {
 		rec, err := fasta.Read()
-		if err == io.EOF {
-			return sequences, nil
-		}
 		if err != nil {
-			return nil, err
+			return record.Record{}, err
 		}
-		sequences = append(sequences, record.Record{
+		return record.Record{
 			ID:       string(rec.Header),
 			Sequence: record.NewSequence(string(rec.Sequence)),
-		})
-	}
+		}, nil
+	})
 }
 
 func writeFASTA(writer io.Writer, sequences []record.Record) error {

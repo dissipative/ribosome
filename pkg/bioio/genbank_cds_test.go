@@ -19,7 +19,7 @@ func TestTranslateCDSPublicRecords(t *testing.T) {
 	} {
 		r := readOneGenbank(t, tc.file)
 		count, joins, complements := 0, 0, 0
-		for _, f := range r.Features {
+		for _, f := range r.Metadata.Features {
 			if f.Key != "CDS" {
 				continue
 			}
@@ -53,7 +53,7 @@ func TestTranslateCDSPublicRecords(t *testing.T) {
 	}
 
 	protein := readOneGenbank(t, "NP_000509.1.gp")
-	for _, f := range protein.Features {
+	for _, f := range protein.Metadata.Features {
 		if _, err := protein.TranslateCDS(f); !errors.Is(err, record.ErrInvalidCDS) {
 			t.Errorf("%s of a protein: got error %v", f.Key, err)
 		}
@@ -64,7 +64,7 @@ func TestTranslateCDSPublicRecords(t *testing.T) {
 // text that a Python script made from the lines after ORIGIN.
 func TestExtractPublicRecords(t *testing.T) {
 	human := readOneGenbank(t, "NC_012920.1.gb")
-	loop := human.Features[1]
+	loop := human.Metadata.Features[1]
 	bases, err := human.Extract(loop.Location)
 	if loop.Key != "D-loop" || err != nil || len(bases) != 1122 || !strings.HasPrefix(bases, "TGTGGGGGGTGTCTTTGGGG") || !strings.HasSuffix(bases, "TCTGCTTCCCCATGAAAGAA") {
 		t.Errorf("%s %s: got %d bases %s and error %v", loop.Key, loop.Location, len(bases), bases, err)

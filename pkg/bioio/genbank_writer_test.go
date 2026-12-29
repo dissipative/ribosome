@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -22,46 +23,59 @@ func checkGenbankCycle(r record.Record) error {
 	}
 	text := output.String()
 	again, err := readGenbank(&output)
-	if length := len(r.Sequence.String()); length > 0 && r.Locus.Unit != "" {
-		r.Locus.Length = length // The writer corrects the stated length.
-	}
-	if err != nil || len(again) != 1 || !reflect.DeepEqual(again[0], r) {
-		return fmt.Errorf("after a write and read cycle: %+v and error %v, want %+v, text:\n%s", again, err, r, text)
+	if want := readBack(r); err != nil || len(again) != 1 || !reflect.DeepEqual(again[0], want) {
+		return fmt.Errorf("after a write and read cycle: %+v and error %v, want %+v, text:\n%s", again, err, want, text)
 	}
 	return nil
+}
+
+// readBack returns the record that a reader must return after a write of r. The
+// writer corrects the stated length, and the metadata of a reader is never nil.
+func readBack(r record.Record) record.Record {
+	metadata := record.Metadata{}
+	if r.Metadata != nil {
+		metadata = *r.Metadata
+	}
+	if length := len(r.Sequence.String()); length > 0 && metadata.Locus.Unit != "" {
+		metadata.Locus.Length = length
+	}
+	r.Metadata = &metadata
+	return r
 }
 
 // completeRecord has a value in each field.
 func completeRecord() record.Record {
 	quoted := func(name, value string) record.Qualifier { return record.Qualifier{Name: name, Value: value} }
 	return record.Record{
-		ID: "AB000001", Accession: "AB000001", Version: 2, GI: "123", SecondaryAccessions: []string{"AB3", "AB5-AB9"}, Region: "5..75",
-		Locus:       record.Locus{Length: 9, Unit: record.BasePairs, Strands: record.DoubleStranded, Molecule: "DNA", Topology: record.Circular, Division: "INV", Date: "22-SEP-2009"},
-		Description: "Parnassius mnemosyne mitochondrial partial COI gene for cytochrome oxidase subunit I.",
-		DBLinks:     []string{"BioProject: PRJNA1", "Sequence Read Archive: SRR1, SRR2"}, Keywords: []string{"COI gene", "RefSeq"},
-		Source: "mitochondrion Parnassius mnemosyne", Organism: "Parnassius mnemosyne",
-		Taxonomy: "Eukaryota; Metazoa; Ecdysozoa; Arthropoda; Hexapoda; Insecta; Pterygota; Neoptera.",
-		References: []record.Reference{
-			{Number: 1, Range: "bases 1 to 75", Authors: []string{"Roemer,T.", "Madden,K.", "Snyder,M."}, Consortium: "iBOL", Title: "A title", Journal: "Yeast 10",
-				Medline: "95176709", PubMed: "7871890", Remark: "Erratum", Other: []record.Field{{Keyword: "STATUS", Text: "new\n  text"}}},
-			{Number: 2, Range: "sites"}, {Number: 3}, {Range: "unnumbered"}, {Authors: []string{"Roemer,T."}},
-		},
-		Comments: []string{"##Start##\n\nKey    :: value", "  indented"},
-		Other:    []record.Field{{Text: "text after LOCUS"}, {Keyword: "TITLE", Text: "first\nsecond"}, {Keyword: "SEGMENT", Text: "1 of 2"}},
-		Features: []record.Feature{
-			{Key: "source", Location: record.Location{End: 75}, Qualifiers: []record.Qualifier{quoted("organism", "Parnassius mnemosyne"), {Name: "pseudo", Form: record.NoValue}}},
-			{Key: "a_very_long_feature_key", Location: record.Location{Start: 6, End: 7}},
-			{Key: "CDS", Location: record.Location{Kind: record.Join, Complement: true, Parts: []record.Location{
-				{End: 5, StartMark: record.Before}, {Start: 1000000, End: 1000010}, {Start: 2000000, End: 2000010}, {Kind: record.Site, Start: 7, End: 7}}},
-				Qualifiers: []record.Qualifier{
-					{Name: "codon_start", Value: "2", Form: record.Unquoted}, quoted("db_xref", "a:1"), quoted("db_xref", "b:2"), quoted("empty", ""),
-					quoted("note", `a "quoted" word, and a text that needs more than one line of the file`),
-					{Name: "transl_except", Value: "(pos:join(100001..100002,200001..200002),aa:Met,and,more)", Form: record.Unquoted},
-					quoted("translation", strings.Repeat("MFLKV", 21)+"W"),
-				}},
-		},
-		Contig: "join(AB000002.1:1..1000000,gap(100),AB000003.1:1..2000000,AB000004.1:1..3000000)",
-		Origin: "1 bp upstream of EcoRI site", Sequence: record.NewSequence(strings.Repeat("acgtn", 15)),
+		ID: "AB000001", Metadata: &record.Metadata{
+			Accession: "AB000001", Version: 2, GI: "123", SecondaryAccessions: []string{"AB3", "AB5-AB9"}, Region: "5..75",
+			Locus:       record.Locus{Length: 9, Unit: record.BasePairs, Strands: record.DoubleStranded, Molecule: "DNA", Topology: record.Circular, Division: "INV", Date: "22-SEP-2009"},
+			Description: "Parnassius mnemosyne mitochondrial partial COI gene for cytochrome oxidase subunit I.",
+			DBLinks:     []string{"BioProject: PRJNA1", "Sequence Read Archive: SRR1, SRR2"}, Keywords: []string{"COI gene", "RefSeq"},
+			Source: "mitochondrion Parnassius mnemosyne", Organism: "Parnassius mnemosyne",
+			Taxonomy: "Eukaryota; Metazoa; Ecdysozoa; Arthropoda; Hexapoda; Insecta; Pterygota; Neoptera.",
+			References: []record.Reference{
+				{Number: 1, Range: "bases 1 to 75", Authors: []string{"Roemer,T.", "Madden,K.", "Snyder,M."}, Consortium: "iBOL", Title: "A title", Journal: "Yeast 10",
+					Medline: "95176709", PubMed: "7871890", Remark: "Erratum", Other: []record.Field{{Keyword: "STATUS", Text: "new\n  text"}}},
+				{Number: 2, Range: "sites"}, {Number: 3}, {Range: "unnumbered"}, {Authors: []string{"Roemer,T."}},
+			},
+			Comments: []string{"##Start##\n\nKey    :: value", "  indented"},
+			Other:    []record.Field{{Text: "text after LOCUS"}, {Keyword: "TITLE", Text: "first\nsecond"}, {Keyword: "SEGMENT", Text: "1 of 2"}},
+			Features: []record.Feature{
+				{Key: "source", Location: record.Location{End: 75}, Qualifiers: []record.Qualifier{quoted("organism", "Parnassius mnemosyne"), {Name: "pseudo", Form: record.NoValue}}},
+				{Key: "a_very_long_feature_key", Location: record.Location{Start: 6, End: 7}},
+				{Key: "CDS", Location: record.Location{Kind: record.Join, Complement: true, Parts: []record.Location{
+					{End: 5, StartMark: record.Before}, {Start: 1000000, End: 1000010}, {Start: 2000000, End: 2000010}, {Kind: record.Site, Start: 7, End: 7}}},
+					Qualifiers: []record.Qualifier{
+						{Name: "codon_start", Value: "2", Form: record.Unquoted}, quoted("db_xref", "a:1"), quoted("db_xref", "b:2"), quoted("empty", ""),
+						quoted("note", `a "quoted" word, and a text that needs more than one line of the file`),
+						{Name: "transl_except", Value: "(pos:join(100001..100002,200001..200002),aa:Met,and,more)", Form: record.Unquoted},
+						quoted("translation", strings.Repeat("MFLKV", 21)+"W"),
+					}},
+			},
+			Contig: "join(AB000002.1:1..1000000,gap(100),AB000003.1:1..2000000,AB000004.1:1..3000000)",
+			Origin: "1 bp upstream of EcoRI site",
+		}, Sequence: record.NewSequence(strings.Repeat("acgtn", 15)),
 	}
 }
 
@@ -132,7 +146,7 @@ ORIGIN      1 bp upstream of EcoRI site
 func TestGenbankWriterText(t *testing.T) {
 	var output bytes.Buffer
 	writer := NewGenbankWriter(&output)
-	small := record.Record{ID: "a", Version: 3, Sequence: record.NewSequence("MF-*")}
+	small := record.Record{ID: "a", Metadata: &record.Metadata{Version: 3}, Sequence: record.NewSequence("MF-*")}
 	if err := errors.Join(writer.Write(completeRecord()), writer.Write(small), writer.Flush()); err != nil {
 		t.Fatal(err)
 	}
@@ -149,11 +163,29 @@ func TestGenbankWriterText(t *testing.T) {
 		}
 	}
 	// Each field of the complete record has a value, so the comparison covers it.
-	complete := reflect.ValueOf(completeRecord())
-	for i := range complete.NumField() {
-		if complete.Field(i).IsZero() {
-			t.Errorf("%s has no value", complete.Type().Field(i).Name)
+	for _, part := range []any{completeRecord(), *completeRecord().Metadata} {
+		complete := reflect.ValueOf(part)
+		for i := range complete.NumField() {
+			if complete.Field(i).IsZero() {
+				t.Errorf("%s has no value", complete.Type().Field(i).Name)
+			}
 		}
+	}
+}
+
+// TestGenbankWriterKeepsRecord checks that a write does not change the record of
+// the caller, because copies of a record share the metadata.
+func TestGenbankWriterKeepsRecord(t *testing.T) {
+	fasta := record.Record{ID: "a", Sequence: record.NewSequence("ACGT")}
+	complete := completeRecord() // Its stated length is not the length of the sequence.
+	if err := writeGenbank(io.Discard, []record.Record{complete, fasta}); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(complete, completeRecord()) || fasta.Metadata != nil {
+		t.Errorf("after a write: %+v and %+v", complete.Metadata, fasta.Metadata)
+	}
+	if err := checkGenbankCycle(fasta); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -211,7 +243,7 @@ func TestGenbankWriterUnusualRecords(t *testing.T) {
 func TestGenbankWriterLongName(t *testing.T) {
 	name := strings.TrimSpace(strings.Repeat("words ", 20))
 	var output bytes.Buffer
-	if err := writeGenbank(&output, []record.Record{{ID: "A", Organism: name, Sequence: record.NewSequence("ACGT")}}); err != nil {
+	if err := writeGenbank(&output, []record.Record{{ID: "A", Metadata: &record.Metadata{Organism: name}, Sequence: record.NewSequence("ACGT")}}); err != nil {
 		t.Fatal(err)
 	}
 	if want := "KEYWORDS    .\n  ORGANISM  " + name + "\nORIGIN"; !strings.Contains(output.String(), want) {
@@ -243,11 +275,11 @@ func TestGenbankWriterContig(t *testing.T) {
 func TestGenbankWriterLineLength(t *testing.T) {
 	words, long := strings.TrimSpace(strings.Repeat("some words of a text ", 20)), strings.Repeat("x", 90)
 	r := completeRecord()
-	r.Description, r.Source, r.Region = words, words, ""
-	r.Keywords, r.DBLinks = []string{words, words}, []string{"a: " + words}
-	r.References[0].Title, r.References[0].Range, r.References[0].Authors = words, words, strings.Split(words, " ")
-	r.Features[0].Qualifiers[0].Value = words
-	r.References[1].Title, r.Features[1].Qualifiers = words+" "+long+" "+words, []record.Qualifier{{Name: "note", Value: long + " " + words + " " + long}}
+	r.Metadata.Description, r.Metadata.Source, r.Metadata.Region = words, words, ""
+	r.Metadata.Keywords, r.Metadata.DBLinks = []string{words, words}, []string{"a: " + words}
+	r.Metadata.References[0].Title, r.Metadata.References[0].Range, r.Metadata.References[0].Authors = words, words, strings.Split(words, " ")
+	r.Metadata.Features[0].Qualifiers[0].Value = words
+	r.Metadata.References[1].Title, r.Metadata.Features[1].Qualifiers = words+" "+long+" "+words, []record.Qualifier{{Name: "note", Value: long + " " + words + " " + long}}
 	var output bytes.Buffer
 	if err := writeGenbank(&output, []record.Record{r}); err != nil {
 		t.Fatal(err)

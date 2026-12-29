@@ -85,8 +85,8 @@ ORIGIN
 		if err != nil {
 			panic(err)
 		}
-		fmt.Println(r.ID, r.Locus.Topology)
-		for _, feature := range r.Features {
+		fmt.Println(r.ID, r.Metadata.Locus.Topology)
+		for _, feature := range r.Metadata.Features {
 			name, _ := feature.Value("gene")
 			at := feature.Location
 			fmt.Println(name, at, r.Sequence.String()[at.Start:at.End], feature.Values("db_xref"))
@@ -104,11 +104,13 @@ func ExampleGenbankWriter() {
 		panic(err)
 	}
 	r := record.Record{
-		ID:       "AB1",
-		Locus:    record.Locus{Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "INV", Date: "22-SEP-2009"},
-		Origin:   "1 bp upstream of EcoRI site.",
+		ID: "AB1",
+		Metadata: &record.Metadata{
+			Locus:    record.Locus{Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "INV", Date: "22-SEP-2009"},
+			Origin:   "1 bp upstream of EcoRI site.",
+			Features: []record.Feature{{Key: "gene", Location: location, Qualifiers: []record.Qualifier{{Name: "gene", Value: "COI"}}}},
+		},
 		Sequence: record.NewSequence("aatggcctgaaa"),
-		Features: []record.Feature{{Key: "gene", Location: location, Qualifiers: []record.Qualifier{{Name: "gene", Value: "COI"}}}},
 	}
 	writer := bioio.NewGenbankWriter(os.Stdout)
 	if err := writer.Write(r); err != nil {

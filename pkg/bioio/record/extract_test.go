@@ -39,8 +39,8 @@ func TestExtract(t *testing.T) {
 		{"complement(1..15)", "ACGTRYSWKMBDHVN", "NBDHVKMWSRYACGT"},
 		{"complement(1..4)", "A-U*", "---T"},
 	} {
-		r := Record{Sequence: NewSequence(tc.bases)}
-		for _, r.Locus.Topology = range []Topology{Circular, ""} {
+		r := Record{Metadata: &Metadata{}, Sequence: NewSequence(tc.bases)}
+		for _, r.Metadata.Locus.Topology = range []Topology{Circular, ""} {
 			if got, err := r.Extract(mustParse(t, tc.location)); err != nil || got != tc.want {
 				t.Errorf("%s: got %s and error %v, want %s", tc.location, got, err, tc.want)
 			}
@@ -50,7 +50,7 @@ func TestExtract(t *testing.T) {
 
 func TestExtractErrors(t *testing.T) {
 	const prefix = "location without bases of this record: "
-	linear := Record{Locus: Locus{Topology: Linear}, Sequence: NewSequence("AACCGGTTAC")}
+	linear := Record{Metadata: &Metadata{Locus: Locus{Topology: Linear}}, Sequence: NewSequence("AACCGGTTAC")}
 	for _, tc := range []struct {
 		name     string
 		record   Record
@@ -75,14 +75,14 @@ func TestExtractErrors(t *testing.T) {
 		{"origin of a linear molecule", linear, mustParse(t, "9..2"), "9..2: the span crosses the origin of a linear molecule"},
 		{"empty sequence", Record{Sequence: NewSequence("")}, mustParse(t, "1..2"), "1..2: the sequence has 0 bases"},
 		{"nil sequence", Record{}, mustParse(t, "1..2"), "1..2: the sequence has 0 bases"},
-		{"opposite strand of a protein", Record{Locus: Locus{Unit: AminoAcids}, Sequence: linear.Sequence}, mustParse(t, "complement(1..2)"), "complement(1..2): a protein has no opposite strand"},
+		{"opposite strand of a protein", Record{Metadata: &Metadata{Locus: Locus{Unit: AminoAcids}}, Sequence: linear.Sequence}, mustParse(t, "complement(1..2)"), "complement(1..2): a protein has no opposite strand"},
 	} {
 		got, err := tc.record.Extract(tc.location)
 		if got != "" || !errors.Is(err, ErrUnresolvedLocation) || err.Error() != prefix+tc.want {
 			t.Errorf("%s: got %q and error %v, want %s", tc.name, got, err, prefix+tc.want)
 		}
 	}
-	protein := Record{Locus: Locus{Unit: AminoAcids}, Sequence: NewSequence("MKLV")}
+	protein := Record{Metadata: &Metadata{Locus: Locus{Unit: AminoAcids}}, Sequence: NewSequence("MKLV")}
 	if got, err := protein.Extract(mustParse(t, "2..3")); err != nil || got != "KL" {
 		t.Errorf("protein: got %q and error %v", got, err)
 	}

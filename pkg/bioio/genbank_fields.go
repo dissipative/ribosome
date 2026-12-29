@@ -10,22 +10,25 @@ import (
 
 // genbankFields holds the function that stores each known field of a record.
 // FEATURES and ORIGIN have their own lines, so the parser does not call theirs.
-var genbankFields = map[string]func(*record.Record, genbankField) error{
-	"DEFINITION": func(r *record.Record, f genbankField) error { r.Description = f.words(); return nil },
+var genbankFields = map[string]func(*record.Metadata, genbankField) error{
+	"DEFINITION": func(m *record.Metadata, f genbankField) error { m.Description = f.words(); return nil },
 	"ACCESSION":  storeAccession,
 	"VERSION":    storeVersion,
 	"DBLINK":     storeDBLink,
-	"KEYWORDS":   func(r *record.Record, f genbankField) error { r.Keywords = parseGenbankKeywords(f.words()); return nil },
-	"SOURCE":     func(r *record.Record, f genbankField) error { r.Source = f.words(); return nil },
-	"ORGANISM":   storeOrganism,
-	"REFERENCE":  storeReferenceStart,
-	"COMMENT":    func(r *record.Record, f genbankField) error { r.Comments = append(r.Comments, f.block()); return nil },
-	"CONTIG": func(r *record.Record, f genbankField) error {
-		r.Contig = strings.ReplaceAll(f.words(), " ", "")
+	"KEYWORDS": func(m *record.Metadata, f genbankField) error {
+		m.Keywords = parseGenbankKeywords(f.words())
 		return nil
 	},
-	"FEATURES": func(*record.Record, genbankField) error { return nil },
-	"ORIGIN":   func(*record.Record, genbankField) error { return nil },
+	"SOURCE":    func(m *record.Metadata, f genbankField) error { m.Source = f.words(); return nil },
+	"ORGANISM":  storeOrganism,
+	"REFERENCE": storeReferenceStart,
+	"COMMENT":   func(m *record.Metadata, f genbankField) error { m.Comments = append(m.Comments, f.block()); return nil },
+	"CONTIG": func(m *record.Metadata, f genbankField) error {
+		m.Contig = strings.ReplaceAll(f.words(), " ", "")
+		return nil
+	},
+	"FEATURES": func(*record.Metadata, genbankField) error { return nil },
+	"ORIGIN":   func(*record.Metadata, genbankField) error { return nil },
 }
 
 // referenceFields holds the function that stores each known field of a reference.
@@ -64,23 +67,23 @@ func (f genbankField) block() string {
 
 // storeAccession reads "U1 U2 U3 REGION: 5..8". The first number is the primary
 // one. The placeholder "." gives no number.
-func storeAccession(r *record.Record, f genbankField) error {
+func storeAccession(m *record.Metadata, f genbankField) error {
 	numbers, region, _ := strings.Cut(f.words(), "REGION:")
-	r.Region = strings.ReplaceAll(region, " ", "")
+	m.Region = strings.ReplaceAll(region, " ", "")
 	words := strings.Fields(numbers)
 	if len(words) == 0 || words[0] == "." {
 		return nil
 	}
-	r.Accession = words[0]
+	m.Accession = words[0]
 	if len(words) > 1 {
-		r.SecondaryAccessions = words[1:]
+		m.SecondaryAccessions = words[1:]
 	}
 	return nil
 }
 
 // storeVersion reads "U1.7  GI:123". The number after the first period is the
 // version. A field without a number, or with the placeholder ".", gives 0.
-func storeVersion(r *record.Record, f genbankField) error {
+func storeVersion(m *record.Metadata, f genbankField) error {
 	words := strings.Fields(f.words())
 	if len(words) == 0 {
 		return nil
@@ -90,22 +93,22 @@ func storeVersion(r *record.Record, f genbankField) error {
 		if err != nil {
 			return fmt.Errorf("%w: %w", ErrInvalidVersion, err)
 		}
-		r.Version = version
+		m.Version = version
 	}
 	words = words[1:]
 	if len(words) > 0 && strings.HasPrefix(words[0], "GI:") {
-		r.GI = words[0][len("GI:"):]
+		m.GI = words[0][len("GI:"):]
 		words = words[1:]
 	}
 	if len(words) > 0 {
-		r.Other = append(r.Other, record.Field{Keyword: "VERSION", Text: strings.Join(words, " ")})
+		m.Other = append(m.Other, record.Field{Keyword: "VERSION", Text: strings.Join(words, " ")})
 	}
 	return nil
 }
 
 // storeDBLink makes one item for each line with a colon. Other lines continue the
 // item before them.
-func storeDBLink(r *record.Record, f genbankField) error {
+func storeDBLink(m *record.Metadata, f genbankField) error {
 	first := 0
 	for i := range f.lines {
 		isEnd := i+1 == len(f.lines) || strings.Contains(f.lines[i+1].text, ":")
@@ -113,7 +116,7 @@ func storeDBLink(r *record.Record, f genbankField) error {
 			continue
 		}
 		if text := joinWords(f.lines[first : i+1]); text != "" {
-			r.DBLinks = append(r.DBLinks, text)
+			m.DBLinks = append(m.DBLinks, text)
 		}
 		first = i + 1
 	}
@@ -140,7 +143,7 @@ const genbankWidth = 79
 // certain rule for a name with more than one line. A line continues the name if it
 // has no semicolon, if another line follows, and if its first word did not fit in
 // the line before it.
-func storeOrganism(r *record.Record, f genbankField) error {
+func storeOrganism(m *record.Metadata, f genbankField) error {
 	lines := f.lines
 	for len(lines) > 0 && lines[len(lines)-1].text == "" {
 		lines = lines[:len(lines)-1]
@@ -153,13 +156,13 @@ func storeOrganism(r *record.Record, f genbankField) error {
 		}
 	}
 	names = min(names, len(lines))
-	r.Organism, r.Taxonomy = joinWords(lines[:names]), joinWords(lines[names:])
+	m.Organism, m.Taxonomy = joinWords(lines[:names]), joinWords(lines[names:])
 	return nil
 }
 
 // storeReferenceStart reads "1  (bases 1 to 649)". A text without a number stays
 // complete in Range.
-func storeReferenceStart(r *record.Record, f genbankField) error {
+func storeReferenceStart(m *record.Metadata, f genbankField) error {
 	text := f.words()
 	word, rest := cutWord(text)
 	number, err := strconv.Atoi(word)
@@ -169,7 +172,7 @@ func storeReferenceStart(r *record.Record, f genbankField) error {
 	if strings.HasPrefix(rest, "(") && strings.HasSuffix(rest, ")") {
 		rest = rest[1 : len(rest)-1]
 	}
-	r.References = append(r.References, record.Reference{Number: number, Range: rest})
+	m.References = append(m.References, record.Reference{Number: number, Range: rest})
 	return nil
 }
 

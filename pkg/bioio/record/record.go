@@ -1,24 +1,27 @@
 package record
 
-// Record is one record of a sequence file. FASTA input sets only ID and
-// Sequence. A field that the file does not hold is empty.
+// Record is one record of a sequence file. It is small, so a program can hold and
+// copy many records. Copies of a record share its Sequence and its Metadata.
 type Record struct {
-	ID          string
-	Accession   string // The primary accession number, without the version.
-	Version     int
-	Organism    string
-	Taxonomy    string
-	Keywords    []string
-	Source      string
-	Description string
-	Sequence    *Sequence
+	ID       string
+	Sequence *Sequence
+	Metadata *Metadata // nil for FASTA input, and never nil for GenBank input
+}
 
-	// The fields below come only from GenBank files.
-
+// Metadata holds the fields of a GenBank record, except its name and its sequence. A
+// field that the file does not hold is empty.
+type Metadata struct {
 	Locus               Locus
+	Accession           string   // The primary accession number, without the version.
 	SecondaryAccessions []string // A range such as AE000111-AE000510 is one item.
-	Region              string   // The part of a longer record, for example 5..8 or complement(5..8).
-	GI                  string   // The old sequence number of NCBI.
+	Version             int
+	Region              string // The part of a longer record, for example 5..8 or complement(5..8).
+	GI                  string // The old sequence number of NCBI.
+	Description         string
+	Keywords            []string
+	Source              string
+	Organism            string
+	Taxonomy            string
 	DBLinks             []string // For example "BioProject: PRJNA927338".
 	References          []Reference
 	Comments            []string // With the line breaks of the source.
@@ -26,6 +29,14 @@ type Record struct {
 	Contig              string  // The records that make the sequence, without whitespace.
 	Origin              string  // The text after ORIGIN.
 	Other               []Field // All other fields, in the order of the source.
+}
+
+// locus returns the line LOCUS, or an empty Locus for a record without metadata.
+func (r Record) locus() Locus {
+	if r.Metadata == nil {
+		return Locus{}
+	}
+	return r.Metadata.Locus
 }
 
 // Locus is the content of the line LOCUS after the name.
@@ -79,7 +90,7 @@ type Reference struct {
 	Other      []Field
 }
 
-// Field is a field that has no field of its own in Record or Reference.
+// Field is a field that has no field of its own in Metadata or Reference.
 type Field struct {
 	Keyword string
 	Text    string // With the line breaks of the source.

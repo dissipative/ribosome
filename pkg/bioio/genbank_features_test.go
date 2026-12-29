@@ -23,7 +23,10 @@ func readFeatures(locus, table string) ([]record.Feature, error) {
 		}
 	}
 	r, err := NewGenbankReader(strings.NewReader(text.String() + "ORIGIN\n        1 acgt\n//\n")).Read()
-	return r.Features, err
+	if err != nil {
+		return nil, err
+	}
+	return r.Metadata.Features, nil
 }
 
 func TestGenbankFeatures(t *testing.T) {

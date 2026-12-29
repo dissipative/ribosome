@@ -122,16 +122,5 @@ func (r *GenbankReader) endInput(parser *genbankParser) error {
 
 // readGenbank reads all records. An error returns no records.
 func readGenbank(input io.Reader) ([]record.Record, error) {
-	reader := NewGenbankReader(input)
-	var records []record.Record
-	for {
-		next, err := reader.Read()
-		if err == io.EOF {
-			return records, nil
-		}
-		if err != nil {
-			return nil, err
-		}
-		records = append(records, next)
-	}
+	return readRecords(NewGenbankReader(input).Read)
 }

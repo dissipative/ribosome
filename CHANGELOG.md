@@ -3,19 +3,29 @@
 ## v0.2.0
 
 This release adds complete GenBank input and output, the translation of CDS features, three commands, and a thread option.
-All public declarations of v0.1.0 are still present. `bioio.ReadFile` and `bioio.WriteFile` give a different result for some GenBank records, as the list shows.
+`bioio.ReadFile` and `bioio.WriteFile` give a different result for some GenBank records, as the list shows.
+
+### Read this change first
+
+**The GenBank fields of a record are now in `Record.Metadata`.** This applies to `Accession`, `Version`, `Keywords`, `Source`, `Organism`, `Taxonomy`, and `Description`.
+Write `r.Metadata.Organism` in place of `r.Organism`. All other public declarations of v0.1.0 are still present.
+`Metadata` is a pointer, and it is nil for FASTA input. A FASTA record therefore needs no memory for these fields: it has 32 bytes, and it had 136 bytes in v0.1.0.
+The contract gives [the rules](docs/contract.md#records-and-their-metadata).
+
+### Changes
 
 - `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option.
 - `ribo orf` finds the ORFs of each record in six frames, and it writes proteins or a table with the positions.
 - `ribo gc` writes a table with the length and the GC content of each record.
 - `ribo translate`, `ribo orf`, and `ribo gc` also read GenBank files. The option `-i`, `--in-format` selects the format. With the default `auto`, `LOCUS` as the first word selects GenBank. Version v0.1.0 returned an error for such input.
 - `ribo tables` lists the genetic code tables, or the start and stop codons of one table. The message for an unknown table names this command.
-- `bioio.GenbankReader` reads one GenBank record at a time, with all fields. `Line` gives the line of the record. `record.Record` has new fields for features, references, comments, and other data, and `record.ParseLocation` reads a location. An error for malformed input is a `*bioio.GenbankError` with the line number and the record ID.
+- `bioio.GenbankReader` reads one GenBank record at a time, with all fields. `Line` gives the line of the record. `record.Metadata` also has fields for features, references, comments, and other data, and `record.ParseLocation` reads a location. An error for malformed input is a `*bioio.GenbankError` with the line number and the record ID.
 - `bioio.GenbankWriter` writes one GenBank record at a time, with all fields. A reader returns an equal record from its output. For a record without such a form, it returns `ErrUnwritableRecord` and writes nothing.
 - `bioio.WriteFile` with the format `Genbank` writes all fields. Version v0.1.0 wrote only the ID, the description, and the sequence. It now returns `ErrUnwritableRecord` for a record that a reader cannot read back, also for a nil sequence, which caused a panic.
 - The text of `bioio.ErrUnwritableRecord` is now `record has no equal form in the file format`. It named only FASTA.
 - `record.Record.Extract` returns the bases of a location, and `record.Record.TranslateCDS` returns the protein of a CDS feature in the form of `/translation`. The contract gives [the rules](docs/contract.md#bases-and-proteins-of-features).
 - `bioio.ReadFile` returns an error for a damaged GenBank feature table. Version v0.1.0 ignored the table. The contract lists [all changes](docs/contract.md#genbank-changes-after-v010).
+- `bioio.ReadFile` and `bioio.ReadFASTAStream` make the array of the records one time, at the end of the input. Before, the array grew, and each step copied all earlier records.
 - The contract is now in `docs/contract.md`, a name without a version.
 - The packages have descriptions in the Go documentation.
 - `cmd/example_app` is removed. `ribo orf`, `ribo gc`, and `ribo tables` do its work, also for GenBank files.

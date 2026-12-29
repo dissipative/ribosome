@@ -26,8 +26,10 @@ func TestGenbankLocus(t *testing.T) {
 		"  bp x aa": {},
 	} {
 		r, err := NewGenbankReader(strings.NewReader("LOCUS       A" + text + "\nORIGIN\n        1 acgt\n//\n")).Read()
-		if err != nil || r.Locus != want || r.ID != "A" {
-			t.Errorf("%q: got %+v and error %v, want %+v", text, r.Locus, err, want)
+		if err != nil {
+			t.Errorf("%q: %v", text, err)
+		} else if r.Metadata.Locus != want || r.ID != "A" {
+			t.Errorf("%q: got %+v, want %+v", text, r.Metadata.Locus, want)
 		}
 	}
 }
@@ -45,8 +47,10 @@ func TestGenbankOrganism(t *testing.T) {
 		{"blank line at the end", "  ORGANISM  " + name + "\n" + line("Viruses.") + "\n", name, "Viruses."},
 	} {
 		r, err := readGenbankText(t, "SOURCE      x\n"+tc.fields)
-		if err != nil || r.Organism != tc.organism || r.Taxonomy != tc.taxonomy || r.Source != "x" {
-			t.Errorf("%s: got %q and %q, error %v", tc.title, r.Organism, r.Taxonomy, err)
+		if err != nil {
+			t.Errorf("%s: %v", tc.title, err)
+		} else if m := r.Metadata; m.Organism != tc.organism || m.Taxonomy != tc.taxonomy || m.Source != "x" {
+			t.Errorf("%s: got %q and %q", tc.title, m.Organism, m.Taxonomy)
 		}
 	}
 }
@@ -81,11 +85,14 @@ SEGMENT     1 of 2
 		{Number: 3, Range: "sites"},
 		{Range: "unnumbered text"},
 	}
-	if err != nil || !reflect.DeepEqual(r.References, want) {
-		t.Errorf("got %+v and error %v, want %+v", r.References, err, want)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if want := []record.Field{{Keyword: "BASE COUNT", Text: "1 a   2 c"}, {Keyword: "SEGMENT", Text: "1 of 2"}}; !reflect.DeepEqual(r.Other, want) {
-		t.Errorf("got %q, want %q", r.Other, want)
+	if !reflect.DeepEqual(r.Metadata.References, want) {
+		t.Errorf("got %+v, want %+v", r.Metadata.References, want)
+	}
+	if want := []record.Field{{Keyword: "BASE COUNT", Text: "1 a   2 c"}, {Keyword: "SEGMENT", Text: "1 of 2"}}; !reflect.DeepEqual(r.Metadata.Other, want) {
+		t.Errorf("got %q, want %q", r.Metadata.Other, want)
 	}
 }
 
@@ -109,10 +116,14 @@ CONTIG      join(X1.1:1..5,
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := record.Record{ID: "A", Version: 2, GI: "55", Contig: "join(X1.1:1..5,gap(10))", Sequence: record.NewSequence("ACGT"),
+	want := record.Record{ID: "A", Metadata: &record.Metadata{
+		Version:  2,
+		GI:       "55",
+		Contig:   "join(X1.1:1..5,gap(10))",
 		DBLinks:  []string{"BioProject: PRJ1", "Sequence Read Archive: SRR1, SRR2, SRR3"},
 		Comments: []string{"##Start##\nKey        :: value\n\n  indented", "second"},
-		Other:    []record.Field{{Text: "text after LOCUS"}, {Keyword: "TITLE", Text: "in the first column\nand more"}, {Keyword: "VERSION", Text: "extra"}}}
+		Other:    []record.Field{{Text: "text after LOCUS"}, {Keyword: "TITLE", Text: "in the first column\nand more"}, {Keyword: "VERSION", Text: "extra"}},
+	}, Sequence: record.NewSequence("ACGT")}
 	if !reflect.DeepEqual(r, want) {
 		t.Errorf("got %+v, want %+v", r, want)
 	}

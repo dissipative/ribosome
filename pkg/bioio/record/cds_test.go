@@ -91,7 +91,7 @@ func TestTranslateCDS(t *testing.T) {
 
 		{"qualifiers without an effect", "ATGTTTTAA", "1..9", list("pseudo", "pseudogene=unitary", "exception=RNA editing", "translation=AAAA"), "MF"},
 	} {
-		r := Record{Locus: Locus{Unit: BasePairs, Molecule: "mRNA"}, Sequence: NewSequence(tc.bases)}
+		r := Record{Metadata: &Metadata{Locus: Locus{Unit: BasePairs, Molecule: "mRNA"}}, Sequence: NewSequence(tc.bases)}
 		if got, err := r.TranslateCDS(cds(t, tc.location, tc.qualifiers...)); err != nil || string(got) != tc.want {
 			t.Errorf("%s: got %s and error %v, want %s", tc.name, got, err, tc.want)
 		}
@@ -117,7 +117,7 @@ func TestTranslateCDSAminoAcids(t *testing.T) {
 func TestTranslateCDSErrors(t *testing.T) {
 	const prefix = "invalid coding sequence: "
 	r := Record{Sequence: NewSequence("ATGTTTTAA")}
-	protein := Record{Locus: Locus{Unit: AminoAcids}, Sequence: NewSequence("MKLV")}
+	protein := Record{Metadata: &Metadata{Locus: Locus{Unit: AminoAcids}}, Sequence: NewSequence("MKLV")}
 	for _, tc := range []struct {
 		name    string
 		record  Record

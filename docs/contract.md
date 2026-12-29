@@ -355,6 +355,37 @@ Each record of a `FASTAReader` with only ASCII symbols and without `>` in its se
 `WriteFile` creates or truncates the file, writes all records without line breaks in a sequence, and closes the file.
 It returns the first write error, or the error of the file close. After an error, the file is not complete.
 
+## Records and their metadata
+
+A `record.Record` has three fields:
+
+| Field | Content | FASTA input | GenBank input |
+| --- | --- | --- | --- |
+| `ID` | The name of the record | The complete header text | The name in `LOCUS` |
+| `Sequence` | A pointer to the immutable sequence | Not nil | Not nil |
+| `Metadata` | A pointer to all other fields | Nil | Not nil |
+
+On a 64-bit system, a record has 32 bytes, and the metadata is a separate part of the memory. A program can therefore hold many FASTA records without memory for empty GenBank fields.
+`Set.FindORFs` does not read the metadata.
+
+Check that `Metadata` is not nil before you read a field, if the record can come from FASTA input:
+
+```go
+if r.Metadata != nil {
+	fmt.Println(r.Metadata.Organism)
+}
+```
+
+Copies of a record share one `Sequence` and one `Metadata`. A change of a metadata field is therefore visible in all copies. To change only one copy, first copy the struct:
+
+```go
+metadata := *r.Metadata
+metadata.Organism = "Homo sapiens"
+r.Metadata = &metadata
+```
+
+`Record.Extract`, `Record.TranslateCDS`, and `GenbankWriter.Write` accept a record with nil metadata. They use empty fields for it, and they do not change the record.
+
 ## GenBank input: one record at a time
 
 `NewGenbankReader(io.Reader)` returns a `*GenbankReader`. Each `Read` call returns one `record.Record` or one error, and `io.EOF` after the last record.
@@ -363,7 +394,9 @@ The caller owns each record, and later calls do not change it. The caller also o
 The memory depends on the longest record, not on the input size. A line has no length limit. One goroutine at a time can use a reader.
 `ReadFile` with the format `Genbank` uses this reader and keeps all records in memory.
 
-| GenBank line | Field of `record.Record` | Rule |
+`ID` and `Sequence` are fields of `record.Record`. All other fields of the table are in its [`Metadata`](#records-and-their-metadata), which is not nil for each record of this reader.
+
+| GenBank line | Field | Rule |
 | --- | --- | --- |
 | `LOCUS` | `ID`, `Locus` | The first word is the ID. The reader finds the length, the unit, the strands, the molecule, the topology, the division, and the date by their form, not by their column. It ignores other words. |
 | `DEFINITION` | `Description` | The text of all lines. One space separates the words. |
@@ -530,7 +563,7 @@ An output error is final. Each later `Write` or `Flush` call returns it.
 
 ### Write and read cycle
 
-A `GenbankReader` reads an equal record from the output of each `Write` call without an error. An empty slice comes back as nil.
+A `GenbankReader` reads an equal record from the output of each `Write` call without an error. An empty slice comes back as nil, and nil `Metadata` comes back as `Metadata` with empty fields.
 There is one exception: `Locus.Length` comes back as the length of the sequence. For a record without a sequence, the writer writes the stated length.
 
 `Write` returns `ErrUnwritableRecord` and writes no part of the record if the reader cannot read an equal record back. The error text names the first field that is different.
@@ -565,7 +598,11 @@ The text of the output can differ from the text of the source. The cycle does no
 
 ### GenBank changes after v0.1.0
 
-Version v0.1.0 read only `ID`, `Accession`, `Version`, `Keywords`, `Source`, `Organism`, `Taxonomy`, `Description`, and `Sequence`. Their rules did not change, except in these cases:
+These fields of `record.Record` moved to `record.Metadata`: `Accession`, `Version`, `Keywords`, `Source`, `Organism`, `Taxonomy`, and `Description`.
+A program for v0.1.0 that uses one of them does not compile. Write `r.Metadata.Organism` in place of `r.Organism`.
+In v0.1.0, each FASTA record held these seven fields without a value. They used 112 of its 136 bytes.
+
+Version v0.1.0 read only these fields, `ID`, and `Sequence`. Their rules did not change, except in these cases:
 
 | Input | v0.1.0 | Current result |
 | --- | --- | --- |
@@ -835,7 +872,7 @@ These exported names of earlier versions do not exist now. No code in this repos
 | `pkg/bioio/record` | `Alphabet`, `MolType` | Now unexported. They had no exported field, constant, or function, so a caller had no use for them. |
 | `pkg/bioio/record` | `Feature`, `Reference`, `Record.Features`, `Record.References` | Removed until a reader fills them. An empty value looked like a file without features or references. |
 
-From v0.2.0, `GenbankReader` fills new fields with the names `Record.Features` and `Record.References`.
+From v0.2.0, `GenbankReader` fills the fields `Metadata.Features` and `Metadata.References`.
 Their types are different: the earlier `Feature.Qualifiers` held only one value for each name, but GenBank features repeat names such as `/db_xref`.
 The table for ORF results of `pkg/sets` is in [ORF compatibility changes](#orf-compatibility-changes).
 

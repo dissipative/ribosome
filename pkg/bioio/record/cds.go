@@ -39,7 +39,7 @@ func (r Record) TranslateCDS(f Feature) (sequence.ProteinSequence, error) {
 }
 
 func (r Record) translateCDS(f Feature) ([]byte, error) {
-	if r.Locus.Unit == AminoAcids {
+	if r.locus().Unit == AminoAcids {
 		return nil, errors.New("the record is a protein")
 	}
 	segments, err := r.appendSegments(nil, f.Location)

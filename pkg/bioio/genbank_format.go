@@ -20,41 +20,42 @@ type genbankText struct{ strings.Builder }
 
 // genbankHead returns the text of a record from LOCUS to ORIGIN. It omits empty
 // fields, except ACCESSION and KEYWORDS. It does not check the values.
+// The metadata must not be nil.
 func genbankHead(r record.Record) string {
-	t := &genbankText{}
-	t.WriteString(locusLine(r.ID, r.Locus) + "\n")
-	other := r.Other
+	t, m := &genbankText{}, r.Metadata
+	t.WriteString(locusLine(r.ID, m.Locus) + "\n")
+	other := m.Other
 	if len(other) > 0 && other[0].Keyword == "" {
 		// Text without a keyword is possible only after LOCUS.
 		t.addBlock("", other[0].Text)
 		other = other[1:]
 	}
-	t.addWords("DEFINITION", r.Description)
-	t.addWords("ACCESSION", accessionText(r))
+	t.addWords("DEFINITION", m.Description)
+	t.addWords("ACCESSION", accessionText(m))
 	t.addWords("VERSION", versionText(r))
-	t.addDBLinks(r.DBLinks)
+	t.addDBLinks(m.DBLinks)
 	for _, f := range other {
 		if f.Keyword == "VERSION" { // more words in that field
-			t.addWords("VERSION", ". GI:"+r.GI+" "+f.Text)
+			t.addWords("VERSION", ". GI:"+m.GI+" "+f.Text)
 			continue
 		}
 		t.addBlock(f.Keyword, f.Text)
 	}
-	t.addWords("KEYWORDS", strings.Join(r.Keywords, "; ")+".")
-	t.addWords("SOURCE", r.Source)
-	t.addOrganism(r.Organism, r.Taxonomy)
-	for _, reference := range r.References {
+	t.addWords("KEYWORDS", strings.Join(m.Keywords, "; ")+".")
+	t.addWords("SOURCE", m.Source)
+	t.addOrganism(m.Organism, m.Taxonomy)
+	for _, reference := range m.References {
 		t.addReference(reference)
 	}
-	for _, comment := range r.Comments {
+	for _, comment := range m.Comments {
 		t.addBlock("COMMENT", comment)
 	}
-	t.addFeatures(r.Features)
-	if r.Contig != "" {
-		t.add("CONTIG", fieldIndent, wrap(r.Contig, genbankWidth-fieldIndent, atCommas(r.Contig)))
+	t.addFeatures(m.Features)
+	if m.Contig != "" {
+		t.add("CONTIG", fieldIndent, wrap(m.Contig, genbankWidth-fieldIndent, atCommas(m.Contig)))
 	}
-	if r.Origin != "" || r.Sequence.String() != "" {
-		t.add("ORIGIN", fieldIndent, []string{r.Origin})
+	if m.Origin != "" || r.Sequence.String() != "" {
+		t.add("ORIGIN", fieldIndent, []string{m.Origin})
 	}
 	return t.String()
 }
@@ -106,14 +107,14 @@ func locusLine(id string, l record.Locus) string {
 	return strings.TrimRight(line, " ")
 }
 
-func accessionText(r record.Record) string {
-	words := []string{r.Accession}
-	if r.Accession == "" {
+func accessionText(m *record.Metadata) string {
+	words := []string{m.Accession}
+	if m.Accession == "" {
 		words[0] = "."
 	}
-	words = append(words, r.SecondaryAccessions...)
-	if r.Region != "" {
-		words = append(words, "REGION: "+r.Region)
+	words = append(words, m.SecondaryAccessions...)
+	if m.Region != "" {
+		words = append(words, "REGION: "+m.Region)
 	}
 	return strings.Join(words, " ")
 }
@@ -122,20 +123,21 @@ func accessionText(r record.Record) string {
 // version and a GI number. The reader takes the number after the first period, so
 // the name before it has no period.
 func versionText(r record.Record) string {
-	name := r.Accession
+	m := r.Metadata
+	name := m.Accession
 	if name == "" {
 		name = r.ID
 	}
 	name, _, _ = strings.Cut(name, ".")
-	if r.Version != 0 {
-		name += "." + strconv.Itoa(r.Version)
+	if m.Version != 0 {
+		name += "." + strconv.Itoa(m.Version)
 	}
 	switch {
-	case r.GI != "" && name == "":
-		return ".  GI:" + r.GI
-	case r.GI != "":
-		return name + "  GI:" + r.GI
-	case r.Version != 0:
+	case m.GI != "" && name == "":
+		return ".  GI:" + m.GI
+	case m.GI != "":
+		return name + "  GI:" + m.GI
+	case m.Version != 0:
 		return name
 	default:
 		return ""
@@ -176,7 +178,7 @@ func (t *genbankText) addOrganism(name, taxonomy string) {
 	for _, line := range lines {
 		field.lines = append(field.lines, fieldLine{line, fieldIndent + len(line)})
 	}
-	var again record.Record
+	var again record.Metadata
 	if storeOrganism(&again, field); again.Organism != name || again.Taxonomy != taxonomy {
 		lines = []string{name, taxonomy}
 		if taxonomy == "" {

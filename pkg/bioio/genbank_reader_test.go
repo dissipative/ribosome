@@ -82,11 +82,11 @@ func TestGenbankFeaturesMatchBiopython(t *testing.T) {
 		name, _, _ := strings.Cut(lines.Text(), " ")
 		r := readOneGenbank(t, name)
 		h, qualifiers := sha256.New(), 0
-		for _, f := range r.Features {
+		for _, f := range r.Metadata.Features {
 			io.WriteString(h, featureText(f))
 			qualifiers += len(f.Qualifiers)
 		}
-		if got := fmt.Sprintf("%s %d %d %x", name, len(r.Features), qualifiers, h.Sum(nil)); got != lines.Text() {
+		if got := fmt.Sprintf("%s %d %d %x", name, len(r.Metadata.Features), qualifiers, h.Sum(nil)); got != lines.Text() {
 			t.Errorf("got  %s\nwant %s", got, lines.Text())
 		}
 	}
@@ -119,11 +119,11 @@ func TestGenbankLocationsMatchSource(t *testing.T) {
 				open = false
 			}
 		}
-		if len(locations) != len(r.Features) {
-			t.Fatalf("%s: %d locations, want %d", file, len(locations), len(r.Features))
+		if len(locations) != len(r.Metadata.Features) {
+			t.Fatalf("%s: %d locations, want %d", file, len(locations), len(r.Metadata.Features))
 		}
 		for i, want := range locations {
-			if got := r.Features[i].Location.String(); got != want {
+			if got := r.Metadata.Features[i].Location.String(); got != want {
 				t.Errorf("%s: got %s, want %s", file, got, want)
 			}
 		}
@@ -132,26 +132,26 @@ func TestGenbankLocationsMatchSource(t *testing.T) {
 
 func TestReadGenbankPublicRecords(t *testing.T) {
 	yeast := readOneGenbank(t, "U49845.1.gb")
-	if want := (record.Locus{Length: 5028, Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "PLN", Date: "29-OCT-2018"}); yeast.Locus != want {
-		t.Errorf("yeast: got %+v, want %+v", yeast.Locus, want)
+	if want := (record.Locus{Length: 5028, Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "PLN", Date: "29-OCT-2018"}); yeast.Metadata.Locus != want {
+		t.Errorf("yeast: got %+v, want %+v", yeast.Metadata.Locus, want)
 	}
-	if yeast.ID != "SCU49845" || yeast.Accession != "U49845" || yeast.Version != 1 || len(yeast.Sequence.String()) != 5028 || len(yeast.References) != 2 {
-		t.Errorf("yeast: %s %s %d, %d references", yeast.ID, yeast.Accession, yeast.Version, len(yeast.References))
+	if yeast.ID != "SCU49845" || yeast.Metadata.Accession != "U49845" || yeast.Metadata.Version != 1 || len(yeast.Sequence.String()) != 5028 || len(yeast.Metadata.References) != 2 {
+		t.Errorf("yeast: %s %s %d, %d references", yeast.ID, yeast.Metadata.Accession, yeast.Metadata.Version, len(yeast.Metadata.References))
 	}
 	if want := (record.Reference{Number: 1, Range: "bases 1 to 5028", Authors: []string{"Roemer,T.", "Madden,K.", "Chang,J.", "Snyder,M."},
-		Title: "Selection of axial growth sites in yeast requires Axl2p, a novel plasma membrane glycoprotein", Journal: "Genes Dev. 10 (7), 777-793 (1996)", PubMed: "8846915"}); !reflect.DeepEqual(yeast.References[0], want) {
-		t.Errorf("yeast: got %+v, want %+v", yeast.References[0], want)
+		Title: "Selection of axial growth sites in yeast requires Axl2p, a novel plasma membrane glycoprotein", Journal: "Genes Dev. 10 (7), 777-793 (1996)", PubMed: "8846915"}); !reflect.DeepEqual(yeast.Metadata.References[0], want) {
+		t.Errorf("yeast: got %+v, want %+v", yeast.Metadata.References[0], want)
 	}
 
 	human := readOneGenbank(t, "NC_012920.1.gb")
-	if human.Locus.Topology != record.Circular || !reflect.DeepEqual(human.DBLinks, []string{"BioProject: PRJNA927338"}) {
-		t.Errorf("human: %+v, %q", human.Locus, human.DBLinks)
+	if human.Metadata.Locus.Topology != record.Circular || !reflect.DeepEqual(human.Metadata.DBLinks, []string{"BioProject: PRJNA927338"}) {
+		t.Errorf("human: %+v, %q", human.Metadata.Locus, human.Metadata.DBLinks)
 	}
-	if got := human.Features[1]; got.Key != "D-loop" || got.Location.String() != "complement(join(16024..16569,1..576))" {
+	if got := human.Metadata.Features[1]; got.Key != "D-loop" || got.Location.String() != "complement(join(16024..16569,1..576))" {
 		t.Errorf("human: got %s %s", got.Key, got.Location)
 	}
 	exceptions := 0
-	for _, f := range human.Features {
+	for _, f := range human.Metadata.Features {
 		if value, ok := f.Value("transl_except"); ok {
 			exceptions++
 			if !strings.HasPrefix(value, "(pos:") || !strings.HasSuffix(value, ",aa:TERM)") {
@@ -164,16 +164,16 @@ func TestReadGenbankPublicRecords(t *testing.T) {
 	}
 
 	contig := readOneGenbank(t, "KI270302.1.gb")
-	if contig.Contig != "join(ABBA01135914.1:1..2274)" || contig.Sequence == nil || contig.Sequence.String() != "" || contig.Locus.Length != 2274 {
-		t.Errorf("contig: %q, %v, %+v", contig.Contig, contig.Sequence, contig.Locus)
+	if contig.Metadata.Contig != "join(ABBA01135914.1:1..2274)" || contig.Sequence == nil || contig.Sequence.String() != "" || contig.Metadata.Locus.Length != 2274 {
+		t.Errorf("contig: %q, %v, %+v", contig.Metadata.Contig, contig.Sequence, contig.Metadata.Locus)
 	}
 
 	protein := readOneGenbank(t, "NP_000509.1.gp")
-	if protein.Locus.Unit != record.AminoAcids || protein.Locus.Length != 147 || !strings.HasPrefix(protein.Sequence.String(), "MVHLTPEEK") || len(protein.References) != 10 {
-		t.Errorf("protein: %+v, %d references", protein.Locus, len(protein.References))
+	if protein.Metadata.Locus.Unit != record.AminoAcids || protein.Metadata.Locus.Length != 147 || !strings.HasPrefix(protein.Sequence.String(), "MVHLTPEEK") || len(protein.Metadata.References) != 10 {
+		t.Errorf("protein: %+v, %d references", protein.Metadata.Locus, len(protein.Metadata.References))
 	}
-	if want := []record.Field{{Keyword: "DBSOURCE", Text: "REFSEQ: accession NM_000518.5"}}; !reflect.DeepEqual(protein.Other, want) {
-		t.Errorf("protein: got %q, want %q", protein.Other, want)
+	if want := []record.Field{{Keyword: "DBSOURCE", Text: "REFSEQ: accession NM_000518.5"}}; !reflect.DeepEqual(protein.Metadata.Other, want) {
+		t.Errorf("protein: got %q, want %q", protein.Metadata.Other, want)
 	}
 }
 
@@ -185,7 +185,7 @@ func TestGenbankReaderRecords(t *testing.T) {
 		t.Fatal(err)
 	}
 	second, err := reader.Read()
-	if err != nil || first.ID != "A" || first.Sequence.String() != "AC" || first.Comments != nil || second.ID != "B" || second.Sequence.String() != "GT" {
+	if err != nil || first.ID != "A" || first.Sequence.String() != "AC" || first.Metadata.Comments != nil || second.ID != "B" || second.Sequence.String() != "GT" {
 		t.Errorf("got %+v, %+v, and error %v", first, second, err)
 	}
 	for range 2 {

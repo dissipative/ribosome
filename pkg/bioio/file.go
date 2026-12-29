@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"slices"
 
 	"github.com/dissipative/ribosome/pkg/bioio/record"
 )
@@ -38,6 +39,31 @@ func ReadFile(filename string, format Format) ([]record.Record, error) {
 		return readGenbank(file)
 	default:
 		return nil, errors.New("unknown file format")
+	}
+}
+
+// readRecords returns the records of read, up to io.EOF. An error returns no records.
+//
+// The number of records is known only at the end. readRecords collects the records in
+// blocks, and then it makes the array of the result one time. A single array that
+// grows would copy all earlier records each time that it is full.
+func readRecords(read func() (record.Record, error)) ([]record.Record, error) {
+	const firstBlock, maxBlock = 16, 1024
+	var blocks [][]record.Record
+	block := make([]record.Record, 0, firstBlock)
+	for {
+		next, err := read()
+		if err == io.EOF {
+			return slices.Concat(append(blocks, block)...), nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if len(block) == cap(block) {
+			blocks = append(blocks, block)
+			block = make([]record.Record, 0, min(2*cap(block), maxBlock))
+		}
+		block = append(block, next)
 	}
 }
 

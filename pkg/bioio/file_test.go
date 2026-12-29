@@ -47,15 +47,43 @@ func TestWriteFileOutput(t *testing.T) {
 }
 
 func TestWriteFileGenbank(t *testing.T) {
-	complete := completeRecord()
-	complete.Locus.Length = len(complete.Sequence.String())
-	records := []record.Record{complete, {ID: "b", Sequence: record.NewSequence("MF")}, complete}
+	complete, small := completeRecord(), record.Record{ID: "b", Sequence: record.NewSequence("MF")}
+	records := []record.Record{complete, small, complete}
+	want := []record.Record{readBack(complete), readBack(small), readBack(complete)}
 	path := filepath.Join(t.TempDir(), "output.gb")
 	if err := WriteFile(path, Genbank, records); err != nil {
 		t.Fatal(err)
 	}
-	if again, err := ReadFile(path, Genbank); err != nil || !reflect.DeepEqual(again, records) {
-		t.Errorf("got %+v and error %v, want %+v", again, err, records)
+	if again, err := ReadFile(path, Genbank); err != nil || !reflect.DeepEqual(again, want) {
+		t.Errorf("got %+v and error %v, want %+v", again, err, want)
+	}
+}
+
+// TestReadFileManyRecords reads counts at the limits of the blocks of readRecords.
+func TestReadFileManyRecords(t *testing.T) {
+	for _, count := range []int{0, 1, 15, 16, 17, 47, 48, 49, 1008, 2031, 2032, 2033, 3057, 5000} {
+		var fasta, genbank strings.Builder
+		for i := range count {
+			fmt.Fprintf(&fasta, ">r%d\nACGT\n", i)
+			fmt.Fprintf(&genbank, "LOCUS       r%d\nORIGIN\n        1 acgt\n//\n", i)
+		}
+		fastaRecords, fastaErr := ReadFASTAStream(strings.NewReader(fasta.String()))
+		genbankRecords, genbankErr := readGenbank(strings.NewReader(genbank.String()))
+		if fastaErr != nil || genbankErr != nil || len(fastaRecords) != count || len(genbankRecords) != count {
+			t.Fatalf("%d records: got %d and %d, errors %v and %v", count, len(fastaRecords), len(genbankRecords), fastaErr, genbankErr)
+		}
+		if count == 0 && (fastaRecords != nil || genbankRecords != nil) {
+			t.Error("the result for no records is not nil")
+		}
+		for i := range count {
+			id := fmt.Sprintf("r%d", i)
+			if f := fastaRecords[i]; f.ID != id || f.Sequence.String() != "ACGT" || f.Metadata != nil {
+				t.Fatalf("%d records: FASTA record %d is %+v", count, i, f)
+			}
+			if g := genbankRecords[i]; g.ID != id || g.Sequence.String() != "ACGT" || g.Metadata == nil {
+				t.Fatalf("%d records: GenBank record %d is %+v", count, i, g)
+			}
+		}
 	}
 }
 
