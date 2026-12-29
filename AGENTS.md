@@ -19,7 +19,7 @@ Core operations include transcription, translation, ORF lookup, reverse compleme
 
 - `pkg/sequence/` contains sequence types, operations, and genetic code tables.
 - `pkg/bioio/` reads and writes FASTA and GenBank files.
-- `pkg/bioio/record/` contains record metadata and sequence storage.
+- `pkg/bioio/record/` contains record metadata, sequence storage, and features. It also translates CDS features.
 - `pkg/sets/` contains record collections and concurrent ORF lookup.
 - `internal/parser/` contains the parser for the NCBI genetic code file `gc.prt`.
 - `cmd/ribo/` contains the CLI `ribo` with the commands `translate`, `gc`, `orf`, and `tables`.
@@ -48,7 +48,7 @@ DNA and RNA sequences represent the 5-prime to 3-prime direction.
 Named errors include `ErrTooShortSequence`, `ErrRNAContainsT`, and `ErrNilCodonTable`.
 
 `FASTAReader` returns one record for each `Read` call. `ReadFASTAStream` retains all records before return.
-The CLI commands `translate`, `gc`, and `orf` read one FASTA file or stdin.
+The CLI commands `translate`, `gc`, and `orf` read one FASTA or GenBank file, or stdin.
 The public API contract is in `docs/v0.1-contract.md`.
 
 Read the relevant operation contract before an API change.
