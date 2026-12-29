@@ -13,6 +13,7 @@ import (
 	"testing"
 	"testing/iotest"
 
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/pkg/bioio"
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
@@ -79,7 +80,7 @@ func TestOutput(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			code, stdout, stderr := runText(strings.Fields(tc.args), tc.input)
-			if code != ExitOK || stderr != "" {
+			if code != cli.ExitOK || stderr != "" {
 				t.Fatalf("exit code %d, stderr %q", code, stderr)
 			}
 			if stdout != tc.want {
@@ -125,7 +126,7 @@ func TestOutputMatchesLibrary(t *testing.T) {
 			}
 
 			code, stdout, stderr := runText([]string{"-f", "6", "-F", "-w", "0", "-T", fmt.Sprint(id), mitochondria}, "")
-			if code != ExitOK || stderr != "" {
+			if code != cli.ExitOK || stderr != "" {
 				t.Fatalf("exit code %d, stderr %q", code, stderr)
 			}
 			if stdout != want.String() {
@@ -143,7 +144,7 @@ func TestPublishedProteins(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, stdout, stderr := runText([]string{"-T", "5", "-f", "2", "-w", "70", coiGenes}, "")
-	if code != ExitOK || stderr != "" {
+	if code != cli.ExitOK || stderr != "" {
 		t.Fatalf("exit code %d, stderr %q", code, stderr)
 	}
 	got, want := withoutHeaders(stdout), withoutHeaders(string(published))
@@ -173,31 +174,31 @@ func TestErrors(t *testing.T) {
 		wantCode   int
 		wantStderr string
 	}{
-		{"unknown option", []string{"--clean"}, "", ExitUsage, "unknown flag `clean'"},
-		{"two files", []string{"a.fas", "b.fas"}, "", ExitUsage, "got 2 file arguments"},
-		{"missing option value", []string{"-T"}, "", ExitUsage, "expected argument for flag `-T"},
-		{"table is not a number", []string{"-T", "x"}, "", ExitUsage, "invalid argument for flag `-T, --transl-table' (expected int)"},
-		{"unknown table", []string{"-T", "7"}, "", ExitUsage, "codon table no. 7 not found"},
-		{"frame zero", []string{"-f", "0"}, "", ExitUsage, `"0" is not a frame`},
-		{"frame above the range", []string{"-f", "1,4"}, "", ExitUsage, `"4" is not a frame`},
-		{"empty frame", []string{"-f", "1,"}, "", ExitUsage, `"" is not a frame`},
-		{"repeated frame", []string{"-f", "6,-1"}, "", ExitUsage, "frame -1 is selected more than one time"},
-		{"negative line width", []string{"-w", "-1"}, "", ExitUsage, "the line width -1 is negative"},
-		{"negative thread count", []string{"-j", "-1"}, "", ExitUsage, `"-1" is not a positive number or max`},
-		{"zero threads", []string{"--threads=0"}, "", ExitUsage, `"0" is not a positive number or max`},
-		{"unknown thread count", []string{"--threads=all"}, "", ExitUsage, `"all" is not a positive number or max`},
+		{"unknown option", []string{"--clean"}, "", cli.ExitUsage, "unknown flag `clean'"},
+		{"two files", []string{"a.fas", "b.fas"}, "", cli.ExitUsage, "got 2 file arguments"},
+		{"missing option value", []string{"-T"}, "", cli.ExitUsage, "expected argument for flag `-T"},
+		{"table is not a number", []string{"-T", "x"}, "", cli.ExitUsage, "invalid argument for flag `-T, --transl-table' (expected int)"},
+		{"unknown table", []string{"-T", "7"}, "", cli.ExitUsage, `codon table no. 7 not found, and "ribo tables" lists all tables`},
+		{"frame zero", []string{"-f", "0"}, "", cli.ExitUsage, `"0" is not a frame`},
+		{"frame above the range", []string{"-f", "1,4"}, "", cli.ExitUsage, `"4" is not a frame`},
+		{"empty frame", []string{"-f", "1,"}, "", cli.ExitUsage, `"" is not a frame`},
+		{"repeated frame", []string{"-f", "6,-1"}, "", cli.ExitUsage, "frame -1 is selected more than one time"},
+		{"negative line width", []string{"-w", "-1"}, "", cli.ExitUsage, "the line width -1 is negative"},
+		{"negative thread count", []string{"-j", "-1"}, "", cli.ExitUsage, `"-1" is not a positive number or max`},
+		{"zero threads", []string{"--threads=0"}, "", cli.ExitUsage, `"0" is not a positive number or max`},
+		{"unknown thread count", []string{"--threads=all"}, "", cli.ExitUsage, `"all" is not a positive number or max`},
 
-		{"missing input file", []string{missing}, "", ExitFailure, "no such file or directory"},
-		{"input directory", []string{t.TempDir()}, "", ExitFailure, "is a directory"},
-		{"text before the first header", nil, "\nATG\n", ExitFailure, "line 2: text before the first header"},
-		{"empty header", nil, ">\nATG\n", ExitFailure, "line 1: empty header"},
-		{"invalid symbol", nil, ">a x\nATG\nAT*\n", ExitFailure, `line 3: record "a": invalid symbol at byte 5 of the sequence: '*'`},
-		{"protein input", nil, ">a\nMKLV\n", ExitFailure, `line 2: record "a": invalid symbol at byte 2 of the sequence: 'L'`},
+		{"missing input file", []string{missing}, "", cli.ExitFailure, "no such file or directory"},
+		{"input directory", []string{t.TempDir()}, "", cli.ExitFailure, "is a directory"},
+		{"text before the first header", nil, "\nATG\n", cli.ExitFailure, "line 2: text before the first header"},
+		{"empty header", nil, ">\nATG\n", cli.ExitFailure, "line 1: empty header"},
+		{"invalid symbol", nil, ">a x\nATG\nAT*\n", cli.ExitFailure, `line 3: record "a": invalid symbol at byte 5 of the sequence: '*'`},
+		{"protein input", nil, ">a\nMKLV\n", cli.ExitFailure, `line 2: record "a": invalid symbol at byte 2 of the sequence: 'L'`},
 
-		{"T and U", nil, "\n>a x\nATG\nAUG\n", ExitFailure, `line 2: record "a": the sequence contains both T and U`},
-		{"t and u", nil, ">a\natgu\n", ExitFailure, `line 1: record "a": the sequence contains both T and U`},
+		{"T and U", nil, "\n>a x\nATG\nAUG\n", cli.ExitFailure, `line 2: record "a": the sequence contains both T and U`},
+		{"t and u", nil, ">a\natgu\n", cli.ExitFailure, `line 1: record "a": the sequence contains both T and U`},
 
-		{"missing output directory", []string{"-o", missing}, ">a\nATG\n", ExitFailure, "no such file or directory"},
+		{"missing output directory", []string{"-o", missing}, ">a\nATG\n", cli.ExitFailure, "no such file or directory"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -217,7 +218,7 @@ func TestErrors(t *testing.T) {
 
 func TestHelp(t *testing.T) {
 	code, stdout, stderr := runText([]string{"--help"}, "")
-	if code != ExitOK || stdout != "" {
+	if code != cli.ExitOK || stdout != "" {
 		t.Errorf("exit code %d, stdout %q", code, stdout)
 	}
 	for _, option := range []string{"--transl-table", "--frame", "--append-frame", "--out-file", "--line-width", "--threads"} {
@@ -248,7 +249,7 @@ func TestOutputBeforeError(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			code, stdout, stderr := runText([]string{"-w", "0"}, input+invalid+">next\nATG\n")
-			if code != ExitFailure || stderr == "" {
+			if code != cli.ExitFailure || stderr == "" {
 				t.Errorf("exit code %d, stderr %q", code, stderr)
 			}
 			if stdout != output {
@@ -267,8 +268,8 @@ func TestSourceError(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			input := io.MultiReader(strings.NewReader(tc.input), iotest.ErrReader(cause))
-			if code := Run(nil, input, &stdout, &stderr); code != ExitFailure {
-				t.Errorf("exit code %d, want %d", code, ExitFailure)
+			if code := Run(nil, input, &stdout, &stderr); code != cli.ExitFailure {
+				t.Errorf("exit code %d, want %d", code, cli.ExitFailure)
 			}
 			if stdout.String() != tc.wantStdout || stderr.String() != tc.wantStderr {
 				t.Errorf("stdout %q, stderr %q", stdout.String(), stderr.String())
@@ -306,8 +307,8 @@ func TestWriteError(t *testing.T) {
 				var stderr bytes.Buffer
 				code := Run(nil, strings.NewReader(text), &limitedWriter{output.left, output.err}, &stderr)
 				want := fmt.Sprintf("ribo translate: %v\n", output.err)
-				if code != ExitFailure || stderr.String() != want {
-					t.Errorf("exit code %d, stderr %q, want %d and %q", code, stderr.String(), ExitFailure, want)
+				if code != cli.ExitFailure || stderr.String() != want {
+					t.Errorf("exit code %d, stderr %q, want %d and %q", code, stderr.String(), cli.ExitFailure, want)
 				}
 			})
 		}
@@ -318,8 +319,8 @@ func TestWriteError(t *testing.T) {
 // input after an output error.
 func TestWriteErrorStopsInput(t *testing.T) {
 	input := &repeatedRecord{record: ">a\n" + strings.Repeat("ATG", 1000) + "\n", count: 10_000}
-	if code := Run(nil, input, &limitedWriter{0, syscall.ENOSPC}, io.Discard); code != ExitFailure {
-		t.Errorf("exit code %d, want %d", code, ExitFailure)
+	if code := Run(nil, input, &limitedWriter{0, syscall.ENOSPC}, io.Discard); code != cli.ExitFailure {
+		t.Errorf("exit code %d, want %d", code, cli.ExitFailure)
 	}
 	if input.count < 9_000 {
 		t.Errorf("the command read %d of 10,000 records after the error", 10_000-input.count)
@@ -347,13 +348,13 @@ func TestFiles(t *testing.T) {
 
 	// The file argument has priority over stdin, and -o leaves stdout empty.
 	code, stdout, stderr := runText([]string{"-o", output, input}, ">stdin\nTTT\n")
-	if code != ExitOK || stdout != "" || stderr != "" {
+	if code != cli.ExitOK || stdout != "" || stderr != "" {
 		t.Errorf("exit code %d, stdout %q, stderr %q", code, stdout, stderr)
 	}
 	check(output, ">a\nM\n")
 
 	code, stdout, _ = runText([]string{input}, "")
-	if code != ExitOK || stdout != ">a\nM\n" {
+	if code != cli.ExitOK || stdout != ">a\nM\n" {
 		t.Errorf("exit code %d, stdout %q", code, stdout)
 	}
 
@@ -363,7 +364,7 @@ func TestFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, _, stderr = runText([]string{"--out-file", link, input}, "")
-	if code != ExitFailure || !strings.Contains(stderr, "is the input and the output") {
+	if code != cli.ExitFailure || !strings.Contains(stderr, "is the input and the output") {
 		t.Errorf("exit code %d, stderr %q", code, stderr)
 	}
 	check(input, ">a\nATG\n")
@@ -374,8 +375,8 @@ func TestFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stdin.Close()
-	if code := Run([]string{"-o", input}, stdin, io.Discard, io.Discard); code != ExitFailure {
-		t.Errorf("exit code %d, want %d", code, ExitFailure)
+	if code := Run([]string{"-o", input}, stdin, io.Discard, io.Discard); code != cli.ExitFailure {
+		t.Errorf("exit code %d, want %d", code, cli.ExitFailure)
 	}
 	check(input, ">a\nATG\n")
 }
@@ -406,7 +407,7 @@ func TestMemory(t *testing.T) {
 	allocated := func(count int) uint64 {
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
-		if code := Run([]string{"-f", "6", "-F"}, &repeatedRecord{record: record, count: count}, io.Discard, io.Discard); code != ExitOK {
+		if code := Run([]string{"-f", "6", "-F"}, &repeatedRecord{record: record, count: count}, io.Discard, io.Discard); code != cli.ExitOK {
 			t.Fatalf("exit code %d", code)
 		}
 		runtime.ReadMemStats(&after)

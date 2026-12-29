@@ -13,6 +13,8 @@ import (
 	"testing"
 	"testing/iotest"
 	"time"
+
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 )
 
 // threadCounts are the worker counts of the tests. They do not depend on
@@ -339,7 +341,7 @@ func TestThreadsOption(t *testing.T) {
 		_, want, _ := runText([]string{"-f", "6", "-F"}, input)
 		for _, threads := range []string{"1", "2", "64", "max"} {
 			code, stdout, stderr := runText([]string{"--threads", threads, "-f", "6", "-F"}, input)
-			if code != ExitOK || stdout != want || stderr != "" {
+			if code != cli.ExitOK || stdout != want || stderr != "" {
 				t.Errorf("%s, --threads %s: exit code %d, %d bytes, stderr %q, want %d bytes", name, threads, code, len(stdout), stderr, len(want))
 			}
 		}

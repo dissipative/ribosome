@@ -7,6 +7,7 @@ import (
 	"os"
 	"runtime/debug"
 
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/cmd/ribo/translate"
 )
 
@@ -30,20 +31,20 @@ func main() {
 func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprintf(stderr, "ribo: a command is necessary\n\n%s", usage)
-		return translate.ExitUsage
+		return cli.ExitUsage
 	}
 	switch args[0] {
 	case "translate":
 		return translate.Run(args[1:], stdin, stdout, stderr)
 	case "-h", "--help":
 		fmt.Fprint(stderr, usage)
-		return translate.ExitOK
+		return cli.ExitOK
 	case "--version":
 		fmt.Fprintf(stdout, "ribo %s\n", version())
-		return translate.ExitOK
+		return cli.ExitOK
 	default:
 		fmt.Fprintf(stderr, "ribo: unknown command %q\n\n%s", args[0], usage)
-		return translate.ExitUsage
+		return cli.ExitUsage
 	}
 }
 

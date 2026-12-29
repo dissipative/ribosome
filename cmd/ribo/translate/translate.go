@@ -3,24 +3,15 @@ package translate
 
 import (
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
-	"os"
 	"runtime"
 	"strconv"
 	"strings"
 
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/pkg/bioio"
 	"github.com/dissipative/ribosome/pkg/sequence"
-	"github.com/jessevdk/go-flags"
-)
-
-// Exit codes of the command.
-const (
-	ExitOK      = 0
-	ExitFailure = 1 // input, translation, or output error
-	ExitUsage   = 2 // invalid option or argument
 )
 
 const description = `Translate each DNA or RNA record of a FASTA file to protein FASTA.
@@ -32,7 +23,7 @@ After an error, the output holds the records before the invalid record.
 
 Exit codes: 0 success, 1 input or output error, 2 usage error.`
 
-var errMixedBases = errors.New("the sequence contains both T and U")
+var command = cli.Command{Name: "ribo translate", Usage: "[options] [file]", Description: description}
 
 type options struct {
 	Table       int         `short:"T" long:"transl-table" value-name:"ID" default:"1" description:"NCBI genetic code table"`
@@ -109,36 +100,21 @@ func (l *frameList) UnmarshalFlag(value string) error {
 // diagnostics go to stderr.
 func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	opts, file, err := parse(args)
-	var flagError *flags.Error
-	if errors.As(err, &flagError) && flagError.Type == flags.ErrHelp {
-		fmt.Fprintln(stderr, err)
-		return ExitOK
-	}
-	if err != nil {
-		fmt.Fprintf(stderr, "ribo translate: %v\nUse \"ribo translate --help\" for the options.\n", err)
-		return ExitUsage
-	}
-
-	if err := execute(opts, file, stdin, stdout); err != nil {
-		fmt.Fprintf(stderr, "ribo translate: %v\n", err)
-		return ExitFailure
-	}
-	return ExitOK
+	return command.Run(err, stderr, func() error {
+		return cli.Transform(file, opts.OutFile, stdin, stdout, func(r io.Reader, w io.Writer) error {
+			return translate(opts, r, w)
+		})
+	})
 }
 
 // parse returns the valid options and the input file name.
 func parse(args []string) (opts options, file string, err error) {
-	parser := flags.NewParser(&opts, flags.HelpFlag|flags.PassDoubleDash)
-	parser.Name = "ribo translate"
-	parser.Usage = "[options] [file]"
-	parser.LongDescription = description
-
-	files, err := parser.ParseArgs(args)
+	files, err := command.Parse(args, &opts)
 	if err != nil {
 		return opts, "", err
 	}
-	if len(files) > 1 {
-		return opts, "", fmt.Errorf("got %d file arguments, want one or none", len(files))
+	if file, err = cli.InputFile(files); err != nil {
+		return opts, "", err
 	}
 	if opts.LineWidth < 0 {
 		return opts, "", fmt.Errorf("the line width %d is negative", opts.LineWidth)
@@ -151,63 +127,17 @@ func parse(args []string) (opts options, file string, err error) {
 		}
 		selected[frame] = true
 	}
-	if _, err := sequence.GetCodonTable(sequence.TableID(opts.Table)); err != nil {
+	if _, err := cli.CodonTable(opts.Table); err != nil {
 		return opts, "", err
 	}
-	if len(files) == 0 {
-		return opts, "-", nil
-	}
-	return opts, files[0], nil
-}
-
-// execute opens the files that the arguments name and translates the input.
-func execute(opts options, file string, stdin io.Reader, stdout io.Writer) error {
-	input := stdin
-	if file != "-" {
-		f, err := os.Open(file)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		input = f
-	}
-	if opts.OutFile == "-" {
-		return translate(opts, input, stdout)
-	}
-
-	if isSameFile(input, opts.OutFile) {
-		return fmt.Errorf("%s is the input and the output", opts.OutFile)
-	}
-	// os.Create also needs read access, and /dev/stdout or a shell substitution
-	// such as >(gzip) can refuse it.
-	output, err := os.OpenFile(opts.OutFile, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o666)
-	if err != nil {
-		return err
-	}
-	err = translate(opts, input, output)
-	if closeErr := output.Close(); err == nil {
-		err = closeErr
-	}
-	return err
-}
-
-// isSameFile reports whether input is the regular file with the given name.
-// The creation of such an output file deletes the input.
-func isSameFile(input io.Reader, name string) bool {
-	in, ok := input.(*os.File)
-	if !ok {
-		return false
-	}
-	inInfo, inErr := in.Stat()
-	outInfo, outErr := os.Stat(name)
-	return inErr == nil && outErr == nil && inInfo.Mode().IsRegular() && os.SameFile(inInfo, outInfo)
+	return opts, file, nil
 }
 
 // translate writes the selected frames of each record of r to w. Its memory
 // depends on the longest record. After an error, it still writes the complete
 // records before the error.
 func translate(opts options, r io.Reader, w io.Writer) error {
-	table, err := sequence.GetCodonTable(sequence.TableID(opts.Table))
+	table, err := cli.CodonTable(opts.Table)
 	if err != nil {
 		return err
 	}
@@ -219,8 +149,7 @@ func translate(opts options, r io.Reader, w io.Writer) error {
 	if opts.limits.workers > 1 {
 		r, parallel = checkSize(r, opts.limits.startSize)
 	}
-	reader := bioio.NewFASTAReader(r)
-	reader.SetAlphabet(bioio.DNAAlphabet + "U")
+	reader := cli.NewReader(r)
 	if parallel {
 		// The reader and the writer also need CPU time.
 		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(opts.limits.cpus))
@@ -236,21 +165,17 @@ func translate(opts options, r io.Reader, w io.Writer) error {
 	return err
 }
 
-func translateRecords(opts options, translator *sequence.Translator, reader *bioio.FASTAReader, writer *bioio.FASTAWriter) error {
+func translateRecords(opts options, translator *sequence.Translator, reader *cli.Reader, writer *bioio.FASTAWriter) error {
 	var header, protein []byte // buffers for all records
-	var previousID []byte
-	previousLine := 0
 	for {
 		record, err := reader.Read()
 		if err == io.EOF {
 			return nil
 		}
 		if err != nil {
-			return readError(err, previousLine, previousID)
+			return err
 		}
-		previousID, previousLine = append(previousID[:0], record.ID()...), record.Line
-
-		molecule, err := detectMolecule(record)
+		molecule, err := cli.Molecule(record)
 		if err != nil {
 			return err
 		}
@@ -269,32 +194,6 @@ func translateRecords(opts options, translator *sequence.Translator, reader *bio
 			}
 		}
 	}
-}
-
-// readError adds the position of the previous record to an error of the source.
-// An error for malformed input holds its own position.
-func readError(err error, previousLine int, previousID []byte) error {
-	var malformed *bioio.FASTAError
-	if previousLine > 0 && !errors.As(err, &malformed) {
-		return fmt.Errorf("read after line %d, record %q: %w", previousLine, previousID, err)
-	}
-	return err
-}
-
-// detectMolecule returns RNA for a record with U. A record without T and
-// U gives the same protein as DNA and as RNA.
-func detectMolecule(record bioio.FASTARecord) (sequence.Molecule, error) {
-	if !contains(record.Sequence, 'U', 'u') {
-		return sequence.DNA, nil
-	}
-	if contains(record.Sequence, 'T', 't') {
-		return 0, &bioio.FASTAError{Line: record.Line, ID: string(record.ID()), Err: errMixedBases}
-	}
-	return sequence.RNA, nil
-}
-
-func contains(symbols []byte, upper, lower byte) bool {
-	return bytes.IndexByte(symbols, upper) >= 0 || bytes.IndexByte(symbols, lower) >= 0
 }
 
 // appendFrameHeader appends the header of a record to dst, with the frame

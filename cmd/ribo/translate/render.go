@@ -3,6 +3,7 @@ package translate
 import (
 	"bufio"
 
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/pkg/bioio"
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
@@ -31,7 +32,7 @@ func (p *pipeline) appendUnit(dst []byte, u *unit) ([]byte, error) {
 		return p.appendPart(dst, u.records[0], u.molecule, u.frame, u.from, u.to)
 	}
 	for _, record := range u.records {
-		molecule, err := detectMolecule(record)
+		molecule, err := cli.Molecule(record)
 		if err != nil {
 			return dst, err
 		}

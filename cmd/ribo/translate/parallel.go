@@ -7,6 +7,7 @@ import (
 	"io"
 	"sync"
 
+	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/pkg/bioio"
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
@@ -62,7 +63,7 @@ type unit struct {
 type pipeline struct {
 	opts       options
 	translator *sequence.Translator
-	reader     *bioio.FASTAReader
+	reader     *cli.Reader
 
 	batches []batch
 	next    int         // index of the next batch
@@ -96,7 +97,7 @@ func (r failedReader) Read([]byte) (int, error) { return 0, r.err }
 // translateParallel is the parallel form of the serial translation. Its output
 // and its error are equal for each input. It returns after the first error, and
 // the reader can then still wait for its source.
-func translateParallel(opts options, translator *sequence.Translator, reader *bioio.FASTAReader, w io.Writer) error {
+func translateParallel(opts options, translator *sequence.Translator, reader *cli.Reader, w io.Writer) error {
 	units := unitCount * opts.limits.workers
 	p := &pipeline{
 		opts: opts, translator: translator, reader: reader,
@@ -148,8 +149,6 @@ func (p *pipeline) read() {
 }
 
 func (p *pipeline) readRecords() error {
-	var previousID []byte
-	previousLine := 0
 	b := p.nextBatch(batchSize)
 	for {
 		record, err := p.reader.Read()
@@ -158,10 +157,8 @@ func (p *pipeline) readRecords() error {
 			if err == io.EOF {
 				return nil
 			}
-			return readError(err, previousLine, previousID)
+			return err
 		}
-		previousID, previousLine = append(previousID[:0], record.ID()...), record.Line
-
 		length := len(record.Header) + len(record.Sequence)
 		if len(b.text)+length <= cap(b.text) {
 			b.add(record)
@@ -272,7 +269,7 @@ func (p *pipeline) splitBatch(b *batch) error {
 // sendLong sends one record in parts of its frames. An invalid record gives no
 // output, so the check of its bases is complete before the first part.
 func (p *pipeline) sendLong(b *batch, record []bioio.FASTARecord) error {
-	molecule, err := detectMolecule(record[0])
+	molecule, err := cli.Molecule(record[0])
 	if err != nil {
 		return err
 	}
