@@ -141,6 +141,7 @@ func TestTranslateCDSErrors(t *testing.T) {
 		{"exception with four bases", r, cds(t, "1..9", "transl_except=(pos:4..7,aa:Sec)"), "/transl_except=(pos:4..7,aa:Sec): a codon has at most three bases"},
 		{"unknown amino acid", r, cds(t, "1..9", "transl_except=(pos:4..6,aa:Foo)"), "/transl_except=(pos:4..6,aa:Foo): unknown amino acid \"Foo\""},
 		{"exception without an amino acid", r, cds(t, "1..9", "transl_except=(pos:4..6,aa:)"), "/transl_except=(pos:4..6,aa:): unknown amino acid \"\""},
+		{"exception without the first parenthesis", r, cds(t, "1..9", "transl_except=pos:4..6,aa:Sec)"), "/transl_except=pos:4..6,aa:Sec): the form is not (pos:location,aa:amino_acid)"},
 		{"exception without the last parenthesis", r, cds(t, "1..9", "transl_except=(pos:4..6,aa:Sec"), "/transl_except=(pos:4..6,aa:Sec: the form is not (pos:location,aa:amino_acid)"},
 		{"exception without aa", r, cds(t, "1..9", "transl_except=(pos:4..6)"), "/transl_except=(pos:4..6): the form is not (pos:location,aa:amino_acid)"},
 		{"exception between two codons", r, cds(t, "1..9", "transl_except=(pos:4..6,aa:Sec)", "transl_except=(pos:5..7,aa:Sec)"), "/transl_except=(pos:5..7,aa:Sec) does not name a codon of the feature"},
