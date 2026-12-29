@@ -153,19 +153,28 @@ func referenceParseFASTA(data []byte) ([]fastaRecord, error) {
 		if len(records) == 0 {
 			return nil, fmt.Errorf("reference FASTA: line %d has sequence text before the first header", i+1)
 		}
-		for j := 0; j < len(line); j++ {
-			c := line[j]
-			if c >= 'a' && c <= 'z' {
-				c -= 'a' - 'A'
-			}
-			if c < 'A' || c > 'Z' {
-				return nil, fmt.Errorf("reference FASTA: line %d has unsupported sequence byte %q", i+1, line[j])
-			}
-			sequence = append(sequence, c)
+		var err error
+		if sequence, err = appendReferenceBases(sequence, line); err != nil {
+			return nil, fmt.Errorf("reference FASTA: line %d has %w", i+1, err)
 		}
 	}
 	if len(records) > 0 {
 		records[len(records)-1].Seq = string(sequence)
 	}
 	return records, nil
+}
+
+// appendReferenceBases appends the letters of a sequence line in uppercase.
+func appendReferenceBases(dst []byte, line string) ([]byte, error) {
+	for i := 0; i < len(line); i++ {
+		c := line[i]
+		if c >= 'a' && c <= 'z' {
+			c -= 'a' - 'A'
+		}
+		if c < 'A' || c > 'Z' {
+			return nil, fmt.Errorf("unsupported sequence byte %q", line[i])
+		}
+		dst = append(dst, c)
+	}
+	return dst, nil
 }

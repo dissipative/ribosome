@@ -13,6 +13,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -50,51 +51,37 @@ func main() {
 	}
 }
 
+// settings are the measured thread settings.
+var settings = []setting{
+	{name: "one thread", single: true, threads: 1},
+	{name: "SeqKit default, 4 threads", threads: 4, inputs: "short-large long-large"},
+}
+
+func (s setting) measures(input string) bool {
+	return s.inputs == "" || strings.Contains(" "+s.inputs+" ", " "+input+" ")
+}
+
+// comparison is one run of the program.
+type comparison struct {
+	commands map[string]string // the path of each command
+	work     string            // directory for inputs and sequence outputs
+	count    int
+	expected map[string]string // output checksum for each input and frame option
+	raw      io.Writer         // one line for each sample
+}
+
 func compareCommands(ribosome, seqkit, work, out string, count int) error {
-	settings := []setting{
-		{name: "one thread", single: true, threads: 1},
-		{name: "SeqKit default, 4 threads", threads: 4, inputs: "short-large long-large"},
-	}
+	c := &comparison{commands: map[string]string{"ribosome": ribosome, "seqkit": seqkit}, work: work, count: count, expected: map[string]string{}}
 
 	fmt.Println("== generate inputs")
-	manifest := "input\talphabet\trecords\tbases\tlongest_record\tbytes\tseed\tgeneration_rule\tsha256\n"
-	for _, spec := range compare.Inputs {
-		info, err := compare.Generate(filepath.Join(work, spec.Name+".fas"), spec)
-		if err != nil {
-			return err
-		}
-		manifest += fmt.Sprintf("%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",
-			spec.Name, spec.Alphabet, spec.Records, info.Bases, info.Longest, info.Bytes, spec.Seed(), compare.GenerationRule, info.SHA256)
-	}
-	if err := os.WriteFile(filepath.Join(out, "inputs.tsv"), []byte(manifest), 0o644); err != nil {
+	if err := compare.WriteInputs(work, out, compare.Inputs); err != nil {
 		return err
 	}
 
 	fmt.Println("== compare the complete outputs")
-	commands := map[string]string{"ribosome": ribosome, "seqkit": seqkit}
-	output := filepath.Join(work, "protein.fas")
-	expected := map[string]string{} // output checksum for each input and frame option
-	outputs := "input\tframes\tribosome_bytes\tribosome_sha256\tseqkit_bytes\tseqkit_sha256\n"
-	for _, spec := range compare.Inputs {
-		for _, frames := range []string{"1", "6"} {
-			var sums, sizes [2]string
-			for i, name := range []string{"ribosome", "seqkit"} {
-				args := arguments(name, frames, 1, filepath.Join(work, spec.Name+".fas"), output)
-				if _, err := run(commands[name], args, true); err != nil {
-					return err
-				}
-				sum, size, err := compare.Checksum(output)
-				if err != nil {
-					return err
-				}
-				sums[i], sizes[i] = sum, strconv.FormatInt(size, 10)
-			}
-			outputs += strings.Join([]string{spec.Name, frames, sizes[0], sums[0], sizes[1], sums[1]}, "\t") + "\n"
-			if sums[0] != sums[1] {
-				return fmt.Errorf("input %s, frames %s: the outputs are different", spec.Name, frames)
-			}
-			expected[spec.Name+frames] = sums[0]
-		}
+	outputs, err := c.checkOutputs()
+	if err != nil {
+		return err
 	}
 	if err := os.WriteFile(filepath.Join(out, "outputs.tsv"), []byte(outputs), 0o644); err != nil {
 		return err
@@ -105,44 +92,93 @@ func compareCommands(ribosome, seqkit, work, out string, count int) error {
 		return err
 	}
 	defer raw.Close()
-	fmt.Fprintln(raw, "threads\tinput\tframes\tsample\tposition\tcommand\twall_s\tuser_s\tsys_s\tpeak_rss_bytes")
+	c.raw = raw
+	cases, err := c.measure()
+	if err != nil {
+		return err
+	}
+	return errors.Join(raw.Close(), os.WriteFile(filepath.Join(out, "summary.md"), []byte(summarize(cases)), 0o644))
+}
+
+func (c *comparison) input(name string) string { return filepath.Join(c.work, name+".fas") }
+
+func (c *comparison) output() string { return filepath.Join(c.work, "protein.fas") }
+
+// checkOutputs runs both commands one time for each case, compares the outputs,
+// and returns a table with their checksums.
+func (c *comparison) checkOutputs() (string, error) {
+	table := "input\tframes\tribosome_bytes\tribosome_sha256\tseqkit_bytes\tseqkit_sha256\n"
+	for _, spec := range compare.Inputs {
+		for _, frames := range []string{"1", "6"} {
+			var sums, sizes [2]string
+			for i, name := range []string{"ribosome", "seqkit"} {
+				if _, err := run(c.commands[name], arguments(name, frames, 1, c.input(spec.Name), c.output()), true); err != nil {
+					return "", err
+				}
+				sum, size, err := compare.Checksum(c.output())
+				if err != nil {
+					return "", err
+				}
+				sums[i], sizes[i] = sum, strconv.FormatInt(size, 10)
+			}
+			table += strings.Join([]string{spec.Name, frames, sizes[0], sums[0], sizes[1], sums[1]}, "\t") + "\n"
+			if sums[0] != sums[1] {
+				return "", fmt.Errorf("input %s, frames %s: the outputs are different", spec.Name, frames)
+			}
+			c.expected[spec.Name+frames] = sums[0]
+		}
+	}
+	return table, nil
+}
+
+// measure runs all timed cases.
+func (c *comparison) measure() ([]*result, error) {
+	fmt.Fprintln(c.raw, "threads\tinput\tframes\tsample\tposition\tcommand\twall_s\tuser_s\tsys_s\tpeak_rss_bytes")
 	var cases []*result
 	for _, s := range settings {
 		fmt.Println("== measure:", s.name)
 		for _, spec := range compare.Inputs {
-			if s.inputs != "" && !strings.Contains(" "+s.inputs+" ", " "+spec.Name+" ") {
+			if !s.measures(spec.Name) {
 				continue
 			}
 			for _, frames := range []string{"1", "6"} {
-				c := &result{setting: s.name, input: spec.Name, frames: frames, usage: map[string][]usage{}}
-				cases = append(cases, c)
-				for sample := 1; sample <= count; sample++ {
-					order := []string{"ribosome", "seqkit"}
-					if sample%2 == 0 {
-						order[0], order[1] = order[1], order[0]
-					}
-					for position, name := range order {
-						// Each run creates its output file. The check of the output is not timed.
-						if err := os.Remove(output); err != nil {
-							return err
-						}
-						args := arguments(name, frames, s.threads, filepath.Join(work, spec.Name+".fas"), output)
-						u, err := run(commands[name], args, s.single)
-						if err != nil {
-							return err
-						}
-						if sum, _, err := compare.Checksum(output); err != nil || sum != expected[spec.Name+frames] {
-							return fmt.Errorf("%s, input %s, frames %s: wrong output in a timed run (error %v)", name, spec.Name, frames, err)
-						}
-						c.usage[name] = append(c.usage[name], u)
-						fmt.Fprintf(raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", s.name, spec.Name, frames,
-							sample, position+1, name, u.wall.Seconds(), u.user.Seconds(), u.system.Seconds(), u.peak)
-					}
+				r := &result{setting: s.name, input: spec.Name, frames: frames, usage: map[string][]usage{}}
+				cases = append(cases, r)
+				if err := c.measureCase(s, r); err != nil {
+					return nil, err
 				}
 			}
 		}
 	}
-	return errors.Join(raw.Close(), os.WriteFile(filepath.Join(out, "summary.md"), []byte(summarize(cases)), 0o644))
+	return cases, nil
+}
+
+// measureCase adds all samples of one case to r. The order of the commands
+// alternates.
+func (c *comparison) measureCase(s setting, r *result) error {
+	for sample := 1; sample <= c.count; sample++ {
+		order := []string{"ribosome", "seqkit"}
+		if sample%2 == 0 {
+			order[0], order[1] = order[1], order[0]
+		}
+		for position, name := range order {
+			// Each run creates its output file. The check of the output is not timed.
+			if err := os.Remove(c.output()); err != nil {
+				return err
+			}
+			u, err := run(c.commands[name], arguments(name, r.frames, s.threads, c.input(r.input), c.output()), s.single)
+			if err != nil {
+				return err
+			}
+			if sum, _, err := compare.Checksum(c.output()); err != nil || sum != c.expected[r.input+r.frames] {
+				return fmt.Errorf("%s, input %s, frames %s: wrong output in a timed run (error %v)", name, r.input, r.frames, err)
+			}
+			r.usage[name] = append(r.usage[name], u)
+			fmt.Fprintf(c.raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", s.name, r.input, r.frames,
+				sample, position+1, name, u.wall.Seconds(), u.user.Seconds(), u.system.Seconds(), u.peak)
+		}
+	}
+	return nil
 }
 
 // arguments returns equal settings for both commands. Ribosome always gives X

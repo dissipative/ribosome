@@ -14,6 +14,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -56,29 +57,10 @@ func (c *testCase) name() string {
 }
 
 func run(work, out string, count int, selected *regexp.Regexp, checkOnly bool) error {
-	var cases []*testCase
-	used := map[string]bool{}
-	for _, c := range allCases() {
-		if selected.MatchString(c.name()) {
-			cases = append(cases, c)
-			used[c.input] = true
-		}
-	}
+	cases, inputs := selectCases(selected)
 
 	fmt.Println("== generate inputs")
-	manifest := "input\talphabet\trecords\tbases\tlongest_record\tbytes\tseed\tgeneration_rule\tsha256\n"
-	for _, spec := range append([]compare.Input{startInput}, compare.Inputs...) {
-		if !used[spec.Name] {
-			continue
-		}
-		info, err := compare.Generate(filepath.Join(work, spec.Name+".fas"), spec)
-		if err != nil {
-			return err
-		}
-		manifest += fmt.Sprintf("%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",
-			spec.Name, spec.Alphabet, spec.Records, info.Bases, info.Longest, info.Bytes, spec.Seed(), compare.GenerationRule, info.SHA256)
-	}
-	if err := os.WriteFile(filepath.Join(out, "inputs.tsv"), []byte(manifest), 0o644); err != nil {
+	if err := compare.WriteInputs(work, out, inputs); err != nil {
 		return err
 	}
 
@@ -89,54 +71,13 @@ func run(work, out string, count int, selected *regexp.Regexp, checkOnly bool) e
 
 	fmt.Println("== check the complete outputs")
 	outputs := "case\ttool\toutput_bytes\toutput_sha256\tnormalized_sha256\n"
-	expected := map[string]string{} // checksum of the checked output
-	output := filepath.Join(work, "output")
+	expected := map[string]string{} // checksum of the checked output of each case and tool
 	for _, c := range cases {
-		records, err := readIndex(filepath.Join(work, c.input+".fas"))
+		rows, err := checkCase(work, c, expected)
 		if err != nil {
 			return err
 		}
-		normalized := map[string]string{} // one checksum for each content form
-		for _, t := range c.tools {
-			key := c.name() + "/" + t.name
-			if _, err := measure(work, c, t, output); err != nil {
-				return err
-			}
-			sum, size, err := compare.Checksum(output)
-			if err != nil {
-				return err
-			}
-			expected[key] = sum
-			if t.mixed {
-				if expected[key], err = t.forms[0].normalize(records, output); err != nil {
-					return fmt.Errorf("%s: %w", key, err)
-				}
-			}
-			for _, form := range t.forms {
-				content, err := form.normalize(records, output)
-				if err != nil {
-					return fmt.Errorf("%s: %w", key, err)
-				}
-				outputs += fmt.Sprintf("%s\t%s\t%d\t%s\t%s:%s\n", c.name(), t.name, size, sum, form.name, content)
-				if want, ok := normalized[form.name]; ok && content != want {
-					return fmt.Errorf("%s: the content differs from the content of %s", key, c.tools[0].name)
-				}
-				normalized[form.name] = content
-			}
-			if t.hash == nil {
-				continue
-			}
-			file := filepath.Join(work, c.input+".fas")
-			want, err := contentHash(file)
-			if err != nil {
-				return err
-			}
-			args := t.hash(file)
-			if got, err := exec.Command(args[0], args[1:]...).CombinedOutput(); err != nil || string(got) != want {
-				return fmt.Errorf("%s: the checksum of the content is %q, want %q, error %v", key, got, want, err)
-			}
-			outputs += fmt.Sprintf("%s\t%s\t-\t-\tcontent of all records:%s", c.name(), t.name, want)
-		}
+		outputs += rows
 	}
 	if err := os.WriteFile(filepath.Join(out, "outputs.tsv"), []byte(outputs), 0o644); err != nil || checkOnly {
 		return err
@@ -150,32 +91,130 @@ func run(work, out string, count int, selected *regexp.Regexp, checkOnly bool) e
 	fmt.Fprintln(raw, "table\tinput\twork\tsample\tposition\ttool\twall_s\tuser_s\tsys_s\tpeak_rss_bytes")
 	for _, c := range cases {
 		fmt.Println("== measure:", c.name())
-		c.usage = map[string][]usage{}
-		for sample := 0; sample < count*c.samples; sample++ {
-			// Each sample starts with the next tool, so the position changes.
-			for position := range c.tools {
-				t := c.tools[(sample+position)%len(c.tools)]
-				if err := os.Remove(output); err != nil {
-					return err
-				}
-				u, err := measure(work, c, t, output)
-				if err != nil {
-					return err
-				}
-				sum, _, err := compare.Checksum(output)
-				if t.mixed {
-					sum, err = t.forms[0].normalize(nil, output)
-				}
-				if err != nil || sum != expected[c.name()+"/"+t.name] {
-					return fmt.Errorf("%s/%s: wrong output in a timed run (error %v)", c.name(), t.name, err)
-				}
-				c.usage[t.name] = append(c.usage[t.name], u)
-				fmt.Fprintf(raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", c.table, c.input, c.work,
-					sample+1, position+1, t.name, u.wall.Seconds(), u.user.Seconds(), u.system.Seconds(), u.peak)
-			}
+		if err := measureCase(work, c, count*c.samples, expected, raw); err != nil {
+			return err
 		}
 	}
 	return errors.Join(raw.Close(), os.WriteFile(filepath.Join(out, "summary.md"), []byte(summarize(cases)), 0o644))
+}
+
+// selectCases returns the cases whose name matches, and their inputs.
+func selectCases(selected *regexp.Regexp) (cases []*testCase, inputs []compare.Input) {
+	used := map[string]bool{}
+	for _, c := range allCases() {
+		if selected.MatchString(c.name()) {
+			cases = append(cases, c)
+			used[c.input] = true
+		}
+	}
+	for _, spec := range append([]compare.Input{startInput}, compare.Inputs...) {
+		if used[spec.Name] {
+			inputs = append(inputs, spec)
+		}
+	}
+	return cases, inputs
+}
+
+// checkCase runs each tool of a case one time and compares the contents of the
+// outputs. It adds the checksum of each output to expected and returns the rows
+// of the output table.
+func checkCase(work string, c *testCase, expected map[string]string) (string, error) {
+	records, err := readIndex(filepath.Join(work, c.input+".fas"))
+	if err != nil {
+		return "", err
+	}
+	rows := ""
+	normalized := map[string]string{} // one checksum for each content form
+	for _, t := range c.tools {
+		row, err := checkTool(work, c, t, records, normalized, expected)
+		if err != nil {
+			return "", fmt.Errorf("%s/%s: %w", c.name(), t.name, err)
+		}
+		rows += row
+	}
+	return rows, nil
+}
+
+func checkTool(work string, c *testCase, t tool, records []inputRecord, normalized, expected map[string]string) (string, error) {
+	output := filepath.Join(work, "output")
+	if _, err := measure(work, c, t, output); err != nil {
+		return "", err
+	}
+	sum, size, err := compare.Checksum(output)
+	if err != nil {
+		return "", err
+	}
+	rows := ""
+	for _, form := range t.forms {
+		content, err := form.normalize(records, output)
+		if err != nil {
+			return "", err
+		}
+		rows += fmt.Sprintf("%s\t%s\t%d\t%s\t%s:%s\n", c.name(), t.name, size, sum, form.name, content)
+		if want, ok := normalized[form.name]; ok && content != want {
+			return "", fmt.Errorf("the content differs from the content of %s", c.tools[0].name)
+		}
+		normalized[form.name] = content
+	}
+	key := c.name() + "/" + t.name
+	if expected[key] = sum; t.mixed {
+		expected[key] = normalized[t.forms[0].name]
+	}
+	if t.hash == nil {
+		return rows, nil
+	}
+	want, err := checkHash(t, filepath.Join(work, c.input+".fas"))
+	return rows + fmt.Sprintf("%s\t%s\t-\t-\tcontent of all records:%s", c.name(), t.name, want), err
+}
+
+// checkHash compares the checksum that the tool gives for the records of a file
+// with the checksum of a separate reader.
+func checkHash(t tool, file string) (string, error) {
+	want, err := contentHash(file)
+	if err != nil {
+		return "", err
+	}
+	args := t.hash(file)
+	if got, err := exec.Command(args[0], args[1:]...).CombinedOutput(); err != nil || string(got) != want {
+		return "", fmt.Errorf("the checksum of the content is %q, want %q, error %v", got, want, err)
+	}
+	return want, nil
+}
+
+// measureCase adds the samples of all tools to c and writes them to raw.
+func measureCase(work string, c *testCase, samples int, expected map[string]string, raw io.Writer) error {
+	output := filepath.Join(work, "output")
+	c.usage = map[string][]usage{}
+	for sample := range samples {
+		// Each sample starts with the next tool, so the position changes.
+		for position := range c.tools {
+			t := c.tools[(sample+position)%len(c.tools)]
+			if err := os.Remove(output); err != nil {
+				return err
+			}
+			u, err := measure(work, c, t, output)
+			if err != nil {
+				return err
+			}
+			if sum, err := outputSum(t, output); err != nil || sum != expected[c.name()+"/"+t.name] {
+				return fmt.Errorf("%s/%s: wrong output in a timed run (error %v)", c.name(), t.name, err)
+			}
+			c.usage[t.name] = append(c.usage[t.name], u)
+			fmt.Fprintf(raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", c.table, c.input, c.work,
+				sample+1, position+1, t.name, u.wall.Seconds(), u.user.Seconds(), u.system.Seconds(), u.peak)
+		}
+	}
+	return nil
+}
+
+// outputSum returns the checksum of an output. If the order of its records can
+// change, it is the checksum of the normalized content.
+func outputSum(t tool, output string) (string, error) {
+	if t.mixed {
+		return t.forms[0].normalize(nil, output)
+	}
+	sum, _, err := compare.Checksum(output)
+	return sum, err
 }
 
 // usage is the cost of one process.

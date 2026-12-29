@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 )
 
 const baseSeed uint64 = 20261228
@@ -86,6 +87,21 @@ func Generate(name string, spec Input) (Info, error) {
 	}
 	info.Bytes, info.SHA256 = stat.Size(), hex.EncodeToString(h.Sum(nil))
 	return info, f.Close()
+}
+
+// WriteInputs generates the files of specs in the directory work. It writes the
+// content and the checksum of each file to inputs.tsv in the directory out.
+func WriteInputs(work, out string, specs []Input) error {
+	manifest := "input\talphabet\trecords\tbases\tlongest_record\tbytes\tseed\tgeneration_rule\tsha256\n"
+	for _, spec := range specs {
+		info, err := Generate(filepath.Join(work, spec.Name+".fas"), spec)
+		if err != nil {
+			return err
+		}
+		manifest += fmt.Sprintf("%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",
+			spec.Name, spec.Alphabet, spec.Records, info.Bases, info.Longest, info.Bytes, spec.Seed(), GenerationRule, info.SHA256)
+	}
+	return os.WriteFile(filepath.Join(out, "inputs.tsv"), []byte(manifest), 0o644)
 }
 
 // splitMix64 is the generator of benchmark/sequences.go. Its output does not
