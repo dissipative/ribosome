@@ -89,6 +89,8 @@ func TestReadGenbank(t *testing.T) {
 			expectedSeq: []record.Record{
 				{
 					ID:          "TEST123",
+					Locus:       record.Locus{Length: 20, Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "UNA", Date: "01-JAN-1980"},
+					GI:          "123456",
 					Accession:   "TEST123",
 					Source:      "synthetic construct",
 					Version:     1,
@@ -99,6 +101,8 @@ func TestReadGenbank(t *testing.T) {
 				},
 				{
 					ID:          "TEST456",
+					Locus:       record.Locus{Length: 20, Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "UNA", Date: "01-JAN-1980"},
+					GI:          "123456",
 					Accession:   "TEST456",
 					Source:      "synthetic construct",
 					Version:     1,
@@ -115,6 +119,8 @@ func TestReadGenbank(t *testing.T) {
 			expectedSeq: []record.Record{
 				{
 					ID:          "TESTPROT",
+					Locus:       record.Locus{Length: 10, Unit: record.AminoAcids, Topology: record.Linear, Division: "UNA", Date: "01-JAN-1980"},
+					GI:          "123457",
 					Accession:   "TESTPROT",
 					Source:      "synthetic construct",
 					Version:     1,
@@ -194,7 +200,7 @@ func TestReadGenbankFields(t *testing.T) {
 			record.Record{ID: "AB1", Organism: "Homo sapiens", Description: "text", Sequence: acgt}},
 		{"supported fields without a field between them",
 			"LOCUS       AB1\nDEFINITION  text\n  ORGANISM  Homo sapiens\n            Eukaryota.\nVERSION     AB1.7\n            not a taxonomy\n" + origin,
-			record.Record{ID: "AB1", Version: 7, Organism: "Homo sapiens", Taxonomy: "Eukaryota.", Description: "text", Sequence: acgt}},
+			record.Record{ID: "AB1", Version: 7, Organism: "Homo sapiens", Taxonomy: "Eukaryota.", Description: "text", Sequence: acgt, Other: []record.Field{{Keyword: "VERSION", Text: "not a taxonomy"}}}},
 		{"DEFINITION with three lines",
 			"LOCUS       AB1\nDEFINITION  Saccharomyces cerevisiae TCP1-beta gene, partial cds, and Axl2p\n" +
 				"            (AXL2) and Rev7p (REV7) genes,\n            complete cds.\nACCESSION   AB1\n" + origin,
@@ -204,14 +210,14 @@ func TestReadGenbankFields(t *testing.T) {
 			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
 		{"taxonomy with two lines",
 			"LOCUS       AB1\n  ORGANISM  Homo sapiens\n            Eukaryota; Metazoa;\n            Chordata.\nREFERENCE   1\n  AUTHORS   A,B.\n" + origin,
-			record.Record{ID: "AB1", Organism: "Homo sapiens", Taxonomy: "Eukaryota; Metazoa; Chordata.", Sequence: acgt}},
+			record.Record{ID: "AB1", Organism: "Homo sapiens", Taxonomy: "Eukaryota; Metazoa; Chordata.", Sequence: acgt, References: []record.Reference{{Number: 1, Authors: []string{"A,B."}}}}},
 		{"keywords in the text of other fields",
 			"LOCUS       AB1\nDEFINITION  text\n            VERSION X.9\nCOMMENT     text\n            ORIGIN of the text\n            DEFINITION\n            LOCUS\n" + origin,
-			record.Record{ID: "AB1", Description: "text VERSION X.9", Sequence: acgt}},
+			record.Record{ID: "AB1", Description: "text VERSION X.9", Sequence: acgt, Comments: []string{"text\nORIGIN of the text\nDEFINITION\nLOCUS"}}},
 		{"ACCESSION with secondary numbers",
 			"LOCUS       AB1\nACCESSION   AB2 AB3\n            AB4\n" + origin,
-			record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
-		{"ACCESSION with a region", "LOCUS       AB1\nACCESSION   AB2 REGION: 5..8\n" + origin, record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
+			record.Record{ID: "AB1", Accession: "AB2", SecondaryAccessions: []string{"AB3", "AB4"}, Sequence: acgt}},
+		{"ACCESSION with a region", "LOCUS       AB1\nACCESSION   AB2 REGION: 5..8\n" + origin, record.Record{ID: "AB1", Accession: "AB2", Region: "5..8", Sequence: acgt}},
 		{"ACCESSION on the second line", "LOCUS       AB1\nACCESSION\n            AB2\n" + origin, record.Record{ID: "AB1", Accession: "AB2", Sequence: acgt}},
 		{"KEYWORDS with two lines",
 			"LOCUS       AB1\nKEYWORDS    NADH dehydrogenase; nad1 gene; NADH\n            dehydrogenase subunit 1.\n" + origin,
@@ -225,11 +231,14 @@ func TestReadGenbankFields(t *testing.T) {
 			record.Record{ID: "AB1", Source: "mitochondrion Parnassius mnemosyne (clouded apollo)", Organism: "Parnassius mnemosyne", Taxonomy: "Eukaryota.", Sequence: acgt}},
 		{"last field before the end of the fields", "LOCUS       AB1\nKEYWORDS    a.\nSOURCE      yeast\nACCESSION   AB2\n" + origin,
 			record.Record{ID: "AB1", Accession: "AB2", Keywords: []string{"a"}, Source: "yeast", Sequence: acgt}},
-		{"lines of unsupported fields",
+		{"DBLINK, COMMENT, and FEATURES",
 			"LOCUS       AB1\nDEFINITION  text\nDBLINK      a; b;\n            c.\nCOMMENT     yeast\n            bread\nFEATURES             Location/Qualifiers\n     CDS             1..4\n                     /gene=\"x\"\n" + origin,
-			record.Record{ID: "AB1", Description: "text", Sequence: acgt}},
+			record.Record{ID: "AB1", Description: "text", Sequence: acgt, DBLinks: []string{"a; b; c."}, Comments: []string{"yeast\nbread"},
+				Features: []record.Feature{{Key: "CDS", Location: record.Location{End: 4}, Qualifiers: []record.Qualifier{{Name: "gene", Value: "x"}}}}}},
 		{"VERSION without a number", "LOCUS       AB1\nVERSION     AB1\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
 		{"VERSION without a value", "LOCUS       AB1\nVERSION\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
+		{"VERSION on the second line", "LOCUS       AB1\nVERSION\n            AB1.7\n" + origin, record.Record{ID: "AB1", Version: 7, Sequence: acgt}},
+		{"other whitespace", "LOCUS\fAB1\r\nDEFINITION\va\u00a0b\n" + origin, record.Record{ID: "AB1", Description: "a b", Sequence: acgt}},
 		{"VERSION with a placeholder", "LOCUS       AB1\nVERSION     .\n" + origin, record.Record{ID: "AB1", Sequence: acgt}},
 		{"CRLF and blank lines",
 			"\r\nLOCUS       AB1\r\nDEFINITION  first\r\n            second\r\n\r\nORIGIN\r\n        1 ac gt\r\n//\r\n\r\n",
@@ -239,11 +248,11 @@ func TestReadGenbankFields(t *testing.T) {
 			record.Record{ID: "AB1", Sequence: acgt}},
 		{"end line without a line break",
 			"LOCUS       AB1\nORIGIN      1 bp upstream of EcoRI site\n        1 acgt\n//",
-			record.Record{ID: "AB1", Sequence: acgt}},
+			record.Record{ID: "AB1", Origin: "1 bp upstream of EcoRI site", Sequence: acgt}},
 		{"gap and stop symbols", "LOCUS       AB1\nORIGIN\n        1 mf-*\n//\n", record.Record{ID: "AB1", Sequence: record.NewSequence("MF-*")}},
 		{"long lines",
 			"LOCUS       AB1\nCOMMENT     " + long + "\nDEFINITION  " + long + "\n            " + long + "\nORIGIN\n        1 " + long + "\n//\n",
-			record.Record{ID: "AB1", Description: long + " " + long, Sequence: record.NewSequence(long)}},
+			record.Record{ID: "AB1", Description: long + " " + long, Comments: []string{long}, Sequence: record.NewSequence(long)}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			checkGenbank(t, tc.input, []record.Record{tc.want}, "")
@@ -264,6 +273,8 @@ func TestReadGenbankMalformed(t *testing.T) {
 		{"ORGANISM after the end line", valid + "  ORGANISM  Homo sapiens\n", "genbank: line 5: ORGANISM outside a record"},
 		{"ORIGIN after the end line", valid + "ORIGIN\n        1 acgt\n//\n", "genbank: line 5: ORIGIN outside a record"},
 		{"version that is not a number", "LOCUS       AB1\nVERSION     AB1.x\n",
+			`genbank: line 2: record "AB1": invalid version number: strconv.Atoi: parsing "x": invalid syntax`},
+		{"error of a field before a second LOCUS", "LOCUS       AB1\nVERSION     AB1.x\nLOCUS       AB2\n",
 			`genbank: line 2: record "AB1": invalid version number: strconv.Atoi: parsing "x": invalid syntax`},
 		{"no ORIGIN in the first record", "LOCUS       AB1\n//\n" + valid, `genbank: line 2: record "AB1": no sequence`},
 		{"empty ORIGIN in the first record", "LOCUS       AB1\nORIGIN\n        1\n//\n" + valid, `genbank: line 4: record "AB1": no sequence`},
@@ -294,6 +305,7 @@ func FuzzReadGenbank(f *testing.F) {
 	for _, s := range []string{
 		genbankFileDNA, genbankFileProtein, genbankInvalid1, genbankInvalid2, "", "LOCUS", "LOCUS A\nVERSION\n",
 		"LOCUS A\nDEFINITION  a\n            b  c\nACCESSION A\nKEYWORDS a;b.\nSOURCE s\n  ORGANISM  x\n  y\nORIGIN\n1 ac-*\n//", "//\nLOCUS A\nORIGIN\nLOCUS B",
+		"LOCUS A 5 bp ss-RNA circular INV 22-SEP-2009\nREFERENCE 1 (bases 1 to 5)\n  AUTHORS A,B. and C,D.\n  X y\nFEATURES\n     CDS join(4..2,\n                     5)\n                     /a=\"b\"\"\n                     c\"\nCONTIG join(X:1..5)\n//",
 	} {
 		f.Add(s)
 	}
@@ -308,8 +320,11 @@ func FuzzReadGenbank(f *testing.F) {
 
 		var want []record.Record
 		for _, r := range records {
-			if r.ID == "" || r.Sequence == nil || r.Sequence.String() == "" {
+			if r.ID == "" || r.Sequence == nil || r.Sequence.String() == "" && r.Contig == "" {
 				t.Fatalf("incomplete record: %+v", r)
+			}
+			if r.Sequence.String() == "" {
+				return // The writer does not write CONTIG.
 			}
 			want = append(want, record.Record{ID: r.ID, Description: r.Description, Sequence: r.Sequence})
 		}

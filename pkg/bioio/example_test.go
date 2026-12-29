@@ -62,3 +62,36 @@ func ExampleFASTAWriter() {
 	// MFLK
 	// *
 }
+
+// This example prints the bases of each gene. It reads one record at a time.
+func ExampleGenbankReader() {
+	const input = `LOCUS       AB1                       12 bp    DNA     circular INV 22-SEP-2009
+FEATURES             Location/Qualifiers
+     gene            2..>7
+                     /gene="COI"
+                     /db_xref="GeneID:1"
+                     /db_xref="taxon:2"
+ORIGIN
+        1 aatggcctga aa
+//
+`
+	reader := bioio.NewGenbankReader(strings.NewReader(input))
+	for {
+		r, err := reader.Read()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			panic(err)
+		}
+		fmt.Println(r.ID, r.Locus.Topology)
+		for _, feature := range r.Features {
+			name, _ := feature.Value("gene")
+			at := feature.Location
+			fmt.Println(name, at, r.Sequence.String()[at.Start:at.End], feature.Values("db_xref"))
+		}
+	}
+	// Output:
+	// AB1 circular
+	// COI 2..>7 ATGGCC [GeneID:1 taxon:2]
+}

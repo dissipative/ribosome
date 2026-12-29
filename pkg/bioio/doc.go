@@ -1,5 +1,7 @@
-// Package bioio reads and writes FASTA files and reads a part of GenBank files.
+// Package bioio reads and writes FASTA files and reads GenBank files. GenBank output
+// is partial.
 //
-// FASTAReader returns one record for each call, so its memory depends on the
-// longest record. ReadFile and ReadFASTAStream keep all records in memory.
+// FASTAReader and GenbankReader return one record for each call, so their memory
+// depends on the longest record. ReadFile and ReadFASTAStream keep all records in
+// memory.
 package bioio

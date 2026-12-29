@@ -17,8 +17,7 @@ const (
 // ReadFile reads all records of a file and keeps them in memory.
 // An error returns no records.
 //
-// Genbank support is partial. ReadFile ignores the features, the references, and
-// some other fields. The contract in docs/v0.1-contract.md lists all of them.
+// Use FASTAReader or GenbankReader to read one record at a time.
 func ReadFile(filename string, format Format) ([]record.Record, error) {
 	file, err := os.Open(filename)
 	if err != nil {
