@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"iter"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -188,15 +187,16 @@ func positions(segments []segment) iter.Seq[int] {
 	}
 }
 
-var exceptionForm = regexp.MustCompile(`^\(pos:(.+),aa:([A-Za-z]+)\)$`)
-
 // parseException reads a text such as (pos:join(5,495..496),aa:Leu).
 func (r Record) parseException(text string) (codonBases, sequence.AminoAcid, error) {
-	match := exceptionForm.FindStringSubmatch(strings.Join(strings.Fields(text), ""))
-	if match == nil {
+	compact := strings.Join(strings.Fields(text), "")
+	value, hasStart := strings.CutPrefix(compact, "(pos:")
+	value, hasEnd := strings.CutSuffix(value, ")")
+	position, name, hasName := strings.Cut(value, ",aa:")
+	if !hasStart || !hasEnd || !hasName {
 		return codonBases{}, 0, errors.New("the form is not (pos:location,aa:amino_acid)")
 	}
-	location, err := ParseLocation(match[1])
+	location, err := ParseLocation(position)
 	if err != nil {
 		return codonBases{}, 0, err
 	}
@@ -210,9 +210,9 @@ func (r Record) parseException(text string) (codonBases, sequence.AminoAcid, err
 			return codonBases{}, 0, errors.New("a codon has at most three bases")
 		}
 	}
-	aminoAcid, ok := aminoAcidNames[strings.ToUpper(match[2])]
+	aminoAcid, ok := aminoAcidNames[strings.ToUpper(name)]
 	if !ok {
-		return codonBases{}, 0, fmt.Errorf("unknown amino acid %s", match[2])
+		return codonBases{}, 0, fmt.Errorf("unknown amino acid %q", name)
 	}
 	return newCodonBases(bases), aminoAcid, nil
 }
