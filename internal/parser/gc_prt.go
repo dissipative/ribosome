@@ -1,3 +1,4 @@
+// Package parser reads the genetic code file gc.prt of NCBI.
 package parser
 
 import (

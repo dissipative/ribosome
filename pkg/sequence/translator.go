@@ -35,7 +35,7 @@ const (
 )
 
 var baseClasses = [256]uint8{
-	'A': 0b0001<<setShift | oneBase | 0,
+	'A': 0b0001<<setShift | oneBase, // the base code is 0
 	'C': 0b0010<<setShift | oneBase | 1,
 	'G': 0b0100<<setShift | oneBase | 2,
 	'U': 0b1000<<setShift | oneBase | 3,
