@@ -79,6 +79,13 @@ Table 1 is the default. The NCBI page [The Genetic Codes](https://www.ncbi.nlm.n
 | `-F`, `--append-frame` | Adds the frame to each record ID, for example `seq1_frame=-1`. | off |
 | `-o`, `--out-file` | Output file, or `-` for stdout. | `-` |
 | `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
+| `-j`, `--threads` | Maximum number of CPUs, or `max` for all of them. It has an effect from 1 MiB of input. | `1` |
+
+The option `--threads` is not in v0.1.0. The output does not depend on it. It helps most for six frames of a large file:
+
+```sh
+ribo translate --frame 6 --append-frame --threads max --out-file proteins.fas genes.fas
+```
 
 Without a file, or with `-`, the command reads stdin. This command reads a compressed file:
 
@@ -92,6 +99,6 @@ gzip -dc genes.fas.gz | ribo translate --frame 6 --append-frame --out-file prote
 - The command removes spaces and digits inside sequence lines, so numbered sequence blocks are valid input.
 - It stops at a record with both `T` and `U`, or with a symbol outside the nucleotide alphabet. The output then holds the records before this record.
 - The exit code is 0 for success, 1 for an input or output error, and 2 for an incorrect option. Messages go to stderr.
-- The peak memory depends on the longest record, not on the file size.
+- The peak memory depends on the longest record, not on the file size. This is also true with `--threads`.
 
 The [contract](https://github.com/dissipative/ribosome/blob/main/docs/v0.1-contract.md#command-ribo-translate) gives all rules.

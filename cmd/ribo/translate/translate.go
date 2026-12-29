@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -34,11 +35,54 @@ Exit codes: 0 success, 1 input or output error, 2 usage error.`
 var errMixedBases = errors.New("the sequence contains both T and U")
 
 type options struct {
-	Table       int       `short:"T" long:"transl-table" value-name:"ID" default:"1" description:"NCBI genetic code table"`
-	Frames      frameList `short:"f" long:"frame" value-name:"LIST" default:"1" description:"frames, separated by commas: 1, 2, 3, -1, -2, -3, or 6 for all six frames"`
-	AppendFrame bool      `short:"F" long:"append-frame" description:"append the frame to each record ID, for example seq1_frame=-1"`
-	OutFile     string    `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
-	LineWidth   int       `short:"w" long:"line-width" value-name:"N" default:"60" description:"maximum length of a sequence line, or 0 for one line"`
+	Table       int         `short:"T" long:"transl-table" value-name:"ID" default:"1" description:"NCBI genetic code table"`
+	Frames      frameList   `short:"f" long:"frame" value-name:"LIST" default:"1" description:"frames, separated by commas: 1, 2, 3, -1, -2, -3, or 6 for all six frames"`
+	AppendFrame bool        `short:"F" long:"append-frame" description:"append the frame to each record ID, for example seq1_frame=-1"`
+	OutFile     string      `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
+	LineWidth   int         `short:"w" long:"line-width" value-name:"N" default:"60" description:"maximum length of a sequence line, or 0 for one line"`
+	Threads     threadCount `short:"j" long:"threads" value-name:"N" default:"1" description:"number of threads, or max for all CPUs"`
+
+	limits limits // from Threads and Frames
+}
+
+// threadCount is the value of the thread option.
+type threadCount int
+
+// allCPUs is the value "max" of the thread option.
+const allCPUs threadCount = -1
+
+// UnmarshalFlag reads "max" or a positive number.
+func (c *threadCount) UnmarshalFlag(value string) error {
+	if value == "max" {
+		*c = allCPUs
+		return nil
+	}
+	count, err := strconv.Atoi(value)
+	if err != nil || count < 1 {
+		return fmt.Errorf("%q is not a positive number or max", value)
+	}
+	*c = threadCount(count)
+	return nil
+}
+
+// limits are the limits of a parallel run.
+type limits struct {
+	cpus      int // GOMAXPROCS, or 0 for no change
+	workers   int // goroutines that translate. Below 2, one goroutine does all work.
+	startSize int // Less input uses one goroutine.
+}
+
+// limits returns the limits for a number of frames. available is the number of
+// CPUs that the process can use. More CPUs or workers give no speed.
+//
+// One goroutine reads the input, so the number of frames limits the useful
+// workers for allCPUs: 2 for one frame and 5 to 8 for six frames.
+func (c threadCount) limits(available, frames int) limits {
+	if c == allCPUs {
+		return limits{cpus: available, workers: min(available, frames+2), startSize: minParallelSize}
+	}
+	count := min(int(c), available)
+	return limits{cpus: count, workers: count, startSize: minParallelSize}
 }
 
 // frameList is the value of the frame option.
@@ -99,6 +143,7 @@ func parse(args []string) (opts options, file string, err error) {
 	if opts.LineWidth < 0 {
 		return opts, "", fmt.Errorf("the line width %d is negative", opts.LineWidth)
 	}
+	opts.limits = opts.Threads.limits(runtime.GOMAXPROCS(0), len(opts.Frames))
 	selected := map[int]bool{}
 	for _, frame := range opts.Frames {
 		if selected[frame] {
@@ -170,8 +215,17 @@ func translate(opts options, r io.Reader, w io.Writer) error {
 	if err != nil {
 		return err
 	}
+	parallel := false
+	if opts.limits.workers > 1 {
+		r, parallel = checkSize(r, opts.limits.startSize)
+	}
 	reader := bioio.NewFASTAReader(r)
 	reader.SetAlphabet(bioio.DNAAlphabet + "U")
+	if parallel {
+		// The reader and the writer also need CPU time.
+		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(opts.limits.cpus))
+		return translateParallel(opts, translator, reader, w)
+	}
 	writer := bioio.NewFASTAWriter(w)
 	writer.SetLineWidth(opts.LineWidth)
 
@@ -192,17 +246,13 @@ func translateRecords(opts options, translator *sequence.Translator, reader *bio
 			return nil
 		}
 		if err != nil {
-			var malformed *bioio.FASTAError
-			if previousLine > 0 && !errors.As(err, &malformed) {
-				err = fmt.Errorf("read after line %d, record %q: %w", previousLine, previousID, err)
-			}
-			return err
+			return readError(err, previousLine, previousID)
 		}
 		previousID, previousLine = append(previousID[:0], record.ID()...), record.Line
 
-		molecule, err := detectMolecule(record.Sequence)
+		molecule, err := detectMolecule(record)
 		if err != nil {
-			return &bioio.FASTAError{Line: record.Line, ID: string(record.ID()), Err: err}
+			return err
 		}
 		for _, frame := range opts.Frames {
 			protein, err = translator.AppendTranslateFrame(protein[:0], record.Sequence, molecule, frame)
@@ -221,14 +271,24 @@ func translateRecords(opts options, translator *sequence.Translator, reader *bio
 	}
 }
 
-// detectMolecule returns RNA for a sequence with U. A sequence without T and
+// readError adds the position of the previous record to an error of the source.
+// An error for malformed input holds its own position.
+func readError(err error, previousLine int, previousID []byte) error {
+	var malformed *bioio.FASTAError
+	if previousLine > 0 && !errors.As(err, &malformed) {
+		return fmt.Errorf("read after line %d, record %q: %w", previousLine, previousID, err)
+	}
+	return err
+}
+
+// detectMolecule returns RNA for a record with U. A record without T and
 // U gives the same protein as DNA and as RNA.
-func detectMolecule(symbols []byte) (sequence.Molecule, error) {
-	if !contains(symbols, 'U', 'u') {
+func detectMolecule(record bioio.FASTARecord) (sequence.Molecule, error) {
+	if !contains(record.Sequence, 'U', 'u') {
 		return sequence.DNA, nil
 	}
-	if contains(symbols, 'T', 't') {
-		return 0, errMixedBases
+	if contains(record.Sequence, 'T', 't') {
+		return 0, &bioio.FASTAError{Line: record.Line, ID: string(record.ID()), Err: errMixedBases}
 	}
 	return sequence.RNA, nil
 }

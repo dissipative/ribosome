@@ -397,7 +397,7 @@ The script builds the Ribosome command from the checkout. The program `benchmark
 | Unknown codon | Always `X` | `--allow-unknown-codon` |
 | Output | `--out-file`, a new file | `--out-file`, a new file |
 | One thread | `GOMAXPROCS=1` | `GOMAXPROCS=1` and `--threads=1` |
-| SeqKit default threads | No option for threads | `--threads=4` |
+| SeqKit default threads | One thread, the default | `--threads=4` |
 
 The wall time starts before the process start and stops after the process end. The peak memory is the maximum resident set size that the operating system reports for the process.
 For one file, `/usr/bin/time -l` reported the same level of peak memory: 12.1 MB for Ribosome and 57.2 MB for SeqKit.

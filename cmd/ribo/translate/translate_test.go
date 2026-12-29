@@ -183,6 +183,9 @@ func TestErrors(t *testing.T) {
 		{"empty frame", []string{"-f", "1,"}, "", ExitUsage, `"" is not a frame`},
 		{"repeated frame", []string{"-f", "6,-1"}, "", ExitUsage, "frame -1 is selected more than one time"},
 		{"negative line width", []string{"-w", "-1"}, "", ExitUsage, "the line width -1 is negative"},
+		{"negative thread count", []string{"-j", "-1"}, "", ExitUsage, `"-1" is not a positive number or max`},
+		{"zero threads", []string{"--threads=0"}, "", ExitUsage, `"0" is not a positive number or max`},
+		{"unknown thread count", []string{"--threads=all"}, "", ExitUsage, `"all" is not a positive number or max`},
 
 		{"missing input file", []string{missing}, "", ExitFailure, "no such file or directory"},
 		{"input directory", []string{t.TempDir()}, "", ExitFailure, "is a directory"},
@@ -217,7 +220,7 @@ func TestHelp(t *testing.T) {
 	if code != ExitOK || stdout != "" {
 		t.Errorf("exit code %d, stdout %q", code, stdout)
 	}
-	for _, option := range []string{"--transl-table", "--frame", "--append-frame", "--out-file", "--line-width"} {
+	for _, option := range []string{"--transl-table", "--frame", "--append-frame", "--out-file", "--line-width", "--threads"} {
 		if !strings.Contains(stderr, option) {
 			t.Errorf("the help text does not contain %s", option)
 		}

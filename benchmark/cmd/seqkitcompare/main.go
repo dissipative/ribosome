@@ -26,7 +26,8 @@ import (
 	"github.com/dissipative/ribosome/benchmark/internal/compare"
 )
 
-// setting is one thread setting for both commands. Ribosome has no thread option.
+// setting is one thread setting for both commands. Ribosome uses its default of
+// one thread in both settings.
 type setting struct {
 	name    string
 	single  bool   // GOMAXPROCS=1 for both processes

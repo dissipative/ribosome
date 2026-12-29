@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option.
+- The packages have descriptions in the Go documentation.
+
 ## v0.1.0
 
 This is the first release with a version number.
