@@ -214,4 +214,4 @@ The options of `ribo gc` are `--in-format` and `--out-file`.
 - The exit code is 0 for success, 1 for an input or output error, and 2 for an incorrect option. Messages go to stderr.
 - The peak memory depends on the longest record, not on the file size. This is also true with `--threads`.
 
-The [contract](https://github.com/dissipative/ribosome/blob/main/docs/v0.1-contract.md#command-ribo-translate) gives all rules.
+The [contract](https://github.com/dissipative/ribosome/blob/main/docs/contract.md#command-ribo-translate) gives all rules.

@@ -98,7 +98,7 @@ LXH
 ```
 
 The command reads DNA and RNA records from a FASTA or GenBank file. It stops with an error at an invalid symbol.
-The [ribo guide](docs/ribo.md) explains all options, and the [contract](docs/v0.1-contract.md#commands-of-ribo) gives all rules.
+The [ribo guide](docs/ribo.md) explains all options, and the [contract](docs/contract.md#commands-of-ribo) gives all rules.
 
 ## Measured speed
 
@@ -140,7 +140,7 @@ Limits of these results:
 - **Compiled codon table.** `NewTranslator` converts the codon maps to an array with 64 entries. The translation of an `ACGU` codon reads no map. An ambiguous codon gives an amino acid only if all its expansions agree.
 - **Caller buffers.** `AppendTranslateFrame` appends to a slice of the caller. If the slice has sufficient capacity, the call makes no allocation. The reverse frames read the source from its end, without a copy of the reverse complement.
 - **One record at a time.** `FASTAReader` uses its buffers again for each record. The memory depends on the longest record, not on the file size. A caller must copy a record to keep it.
-- **Contract tests.** The [contract](docs/v0.1-contract.md) states each rule. The tests take their expected results from literal values, reference implementations, and NCBI data, not from the measured code. Fuzz tests cover the sequence operations and the file readers.
+- **Contract tests.** The [contract](docs/contract.md) states each rule. The tests take their expected results from literal values, reference implementations, and NCBI data, not from the measured code. Fuzz tests cover the sequence operations and the file readers.
 
 ## Reproduction
 
@@ -158,7 +158,7 @@ The directory [benchmark/results](benchmark/results) holds the raw samples, the 
 ## Documents
 
 - [Guide to ribo](docs/ribo.md): installation, examples, and options of the commands.
-- [Contract of v0.1](docs/v0.1-contract.md): behavior, error rules, and limits of each operation.
+- [Contract](docs/contract.md): behavior, error rules, and limits of each operation.
 - [Benchmark overview](docs/benchmark-overview.md) and [benchmark procedure](docs/benchmarks.md).
 - [Changelog](CHANGELOG.md): all compatibility changes since the public version of 2023.
 

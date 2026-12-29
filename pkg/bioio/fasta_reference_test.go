@@ -9,7 +9,7 @@ import (
 )
 
 // referenceFASTA parses FASTA text line by line from the rules in
-// docs/v0.1-contract.md. It shares no code with FASTAReader. It returns the
+// docs/contract.md. It shares no code with FASTAReader. It returns the
 // records before the first malformed line, and that line with its cause.
 func referenceFASTA(data []byte) (records []FASTARecord, line int, cause error) {
 	lines := strings.Split(string(data), "\n")

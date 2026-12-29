@@ -49,7 +49,7 @@ Named errors include `ErrTooShortSequence`, `ErrRNAContainsT`, and `ErrNilCodonT
 
 `FASTAReader` returns one record for each `Read` call. `ReadFASTAStream` retains all records before return.
 The CLI commands `translate`, `gc`, and `orf` read one FASTA or GenBank file, or stdin.
-The public API contract is in `docs/v0.1-contract.md`.
+The public API contract is in `docs/contract.md`.
 
 Read the relevant operation contract before an API change.
 Keep examples consistent with package paths and method signatures.
