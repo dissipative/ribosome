@@ -165,7 +165,7 @@ func TestGenbankWriterLinearTime(t *testing.T) {
 		"long fields": func(r *record.Record) {
 			r.Description, r.Organism, r.Taxonomy, r.Contig = words, words, words, "join("+strings.Repeat("a,", count)+"a)"
 			r.Comments = []string{strings.TrimSpace(strings.Repeat("a\n", count))}
-			r.References = []record.Reference{{Range: words, Title: long, Authors: strings.Split(words, " ")}}
+			r.References = []record.Reference{{Range: words, Title: long, Authors: strings.Split(words, " ")}, {Range: long}}
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -179,6 +179,9 @@ func (t *genbankText) addOrganism(name, taxonomy string) {
 	var again record.Record
 	if storeOrganism(&again, field); again.Organism != name || again.Taxonomy != taxonomy {
 		lines = []string{name, taxonomy}
+		if taxonomy == "" {
+			lines = lines[:1] // A blank line has no meaning for the reader.
+		}
 	}
 	t.add("  ORGANISM", fieldIndent, lines)
 }
@@ -193,11 +196,15 @@ func (t *genbankText) addReference(r record.Reference) {
 	}
 	next := atSpaces(text)
 	t.add("REFERENCE", fieldIndent, wrap(text, genbankWidth-fieldIndent, func(i int) int {
-		// The reader accepts a keyword such as CONSRTM at the start of the next line.
-		if word, _ := cutWord(text[i+1:]); referenceFields[word] != nil {
+		start := next(i)
+		if start == 0 {
 			return 0
 		}
-		return next(i)
+		// The reader accepts a keyword such as CONSRTM at the start of the next line.
+		if word, _ := cutWord(text[start:]); referenceFields[word] != nil {
+			return 0
+		}
+		return start
 	}))
 	t.addWords("  AUTHORS", authorsText(r.Authors))
 	t.addWords("  CONSRTM", r.Consortium)

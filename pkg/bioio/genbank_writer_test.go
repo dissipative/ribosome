@@ -206,6 +206,19 @@ func TestGenbankWriterUnusualRecords(t *testing.T) {
 	}
 }
 
+// TestGenbankWriterLongName writes a name that the reader cannot divide, because no
+// taxonomy follows it.
+func TestGenbankWriterLongName(t *testing.T) {
+	name := strings.TrimSpace(strings.Repeat("words ", 20))
+	var output bytes.Buffer
+	if err := writeGenbank(&output, []record.Record{{ID: "A", Organism: name, Sequence: record.NewSequence("ACGT")}}); err != nil {
+		t.Fatal(err)
+	}
+	if want := "KEYWORDS    .\n  ORGANISM  " + name + "\nORIGIN"; !strings.Contains(output.String(), want) {
+		t.Errorf("got %s", output.String())
+	}
+}
+
 // TestGenbankWriterContig writes records without a sequence.
 func TestGenbankWriterContig(t *testing.T) {
 	for _, locus := range []string{"LOCUS A", "LOCUS A 0 bp", "LOCUS A 2274 bp", "LOCUS A 5 aa"} {
