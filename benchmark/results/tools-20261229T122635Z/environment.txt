@@ -1,0 +1,36 @@
+date_utc: 20261229T122635Z
+commit: 72b176cfa3fc9e63f534f2ee88f9cf951aa2d5d6
+branch: main
+measured_source_dirty: no
+host_os: Linux 7.0.0-1020-azure aarch64
+cpu_model: Neoverse-N2
+host_load_before: 2.10, 0.97, 0.39
+docker: 28.0.4, Ubuntu 24.04.5 LTS, kernel 7.0.0-1020-azure, aarch64, 4 CPUs, 16715808768 bytes of memory
+base_image: golang:1.27.5@sha256:3e9fdd830830e9c6005d172aefd8a14aa1fd193c9975c6cb244b7810173f6d1a
+image: sha256:cde85e3ec1aaf79239c509c4e2f20e933598a5aa93619b4f929a122ba03a2174
+count: 10
+only: all cases
+go: go1.27.5 arm64
+gcc: 14.2.0
+python: 3.13.5
+biopython, numpy: 1.89 2.5.5
+emboss: 6.6.0+dfsg-15+b1
+easel: 0.49 (Aug 2023), -O3 
+rust: rustc 1.100.1 (20ddd0171 2026-11-25)
+orfipy: orfipy version 0.0.4, orfm: orfm 2.1.1
+seqkit: seqkit v2.14.0, go1.27.0
+peak_memory_of_true_kb: 916
+commands:
+  3bd3b3dd6ffc5a4fe5bbc24777c22a89739ba59715cc7460c29cb59ca2d265cf  /usr/local/bin/ribo
+  6f8937d00c6b7338f3b488e65ee79ff2bc059cf705f3d368e15935959de4e789  /usr/local/bin/revcomp
+  78b4b908afd2b277eaccb87015efefd25beda09d0b852896ed0ee8c7203716fb  /usr/local/bin/fastaread
+  44aa32bac19c270f1f0af60e7c442184f38a823a70bc0533247b13650b60d809  /usr/local/bin/orfs
+  088d6e9acdebcacfcc5cb3782fc8eccbc4e6ebc6c7b2daa2838eaff6745accfa  /usr/local/bin/measure
+  796b8fd09d0b85ffcf55c4b191d6bdd33b0d5af95c305c33e9a4ec0304df06eb  /usr/local/bin/seqkit
+  476306f7abbb5c43b8730ff0bb370b438e049e72e45e349ecc63d6ca0b3647cf  /usr/lib/emboss/transeq
+  e11fa420c5c4a2ff316015dbf08224e4bcfebda2d4c4499496e6705ed30273ba  /usr/lib/emboss/revseq
+  a6a32a27eb00d545dc439ea68d1f12bc752253affbf107acec8d7fcb9f151a62  /usr/local/bin/esl-translate
+  bf8683fafe555b13b75afac69bec7b553c9a93e35a0a8873a60d5f7b4c0de6d3  /usr/local/bin/fastaread-rust
+  8c3b889721ee4298d802976b5a36d58533ac97a5b292d4cd0399e2be6a08da07  /usr/local/bin/orfm
+  273cb29e073b748379ba546affa562283ed795f84ff230349e12ce610e60975c  /usr/bin/python3.13
+host_load_after: 1.51, 1.27, 1.10

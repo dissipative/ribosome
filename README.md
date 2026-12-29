@@ -115,9 +115,14 @@ The [recorded run](benchmark/results/seqkit-20261228T172253Z/summary.md) compare
 - Both commands write equal files in all 14 cases.
 - `ribo translate` is 1.6 to 11.8 times faster, and its peak memory is 1.5 to 15.9 times lower.
 
+A [third comparison](docs/benchmark-overview.md#comparison-with-tools-in-other-languages) covers tools in C, Rust, and Python on a Linux arm64 machine:
+
+- For `ACGT` input, `ribo translate` is faster than EMBOSS `transeq`, Easel `esl-translate`, OrfM, and Biopython.
+- The Rust crates `needletail` and `seq_io` read FASTA faster in most cases, and `esl-translate` uses less memory.
+
 Limits of these results:
 
-- All measurements come from one computer, an Apple M1 Pro with Go 1.27.3.
+- The measurements against `bio` and SeqKit come from one computer, an Apple M1 Pro with Go 1.27.3. The third comparison comes from one virtual machine.
 - The sequences are random, and the input files are in the file cache. Real data and other computers give other ratios.
 - The results apply only to the measured operations. The [benchmark overview](docs/benchmark-overview.md) has all cases, and [the procedure](docs/benchmarks.md#comparison-limits) lists the comparison limits.
 
@@ -143,6 +148,7 @@ make check         # all checks of the library and of the benchmark module
 make docker-check  # the same checks in the official Go image
 sh benchmark/reproduce.sh                        # comparison with bio
 sh benchmark/compare-seqkit.sh /path/to/seqkit   # comparison with SeqKit
+sh benchmark/compare-tools.sh                    # comparison with C, Rust, and Python tools, needs Docker on arm64
 make charts        # new charts from the newest recorded results
 ```
 

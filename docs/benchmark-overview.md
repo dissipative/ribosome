@@ -17,6 +17,11 @@ A separate run compares the complete command `ribo translate` with `seqkit trans
 The outputs are equal, and Ribosome has the lower time and the lower peak memory in all measured cases.
 See [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqkit).
 
+A third run compares complete processes with tools in C, Rust, and Python in a Linux container.
+Ribosome is faster than EMBOSS `transeq`, Easel `esl-translate`, OrfM, Biopython, and orfipy, with one exception: OrfM and `transeq` are faster for six frames of a sequence that contains only `N`.
+The Rust crates `needletail` and `seq_io` read FASTA faster than Ribosome in most cases, and some tools use less memory.
+See [Comparison with tools in other languages](#comparison-with-tools-in-other-languages).
+
 ![Translation speed of Ribosome and bio for ten inputs](charts/library.svg)
 
 ![Speed and peak memory of ribo translate and seqkit translate for 14 cases](charts/command.svg)
@@ -317,6 +322,237 @@ SeqKit is the better choice for these requirements, because `ribo translate` doe
 
 The commands give different output for some input that the timed cases do not contain. See [Different output of the commands](benchmarks.md#different-output-of-the-commands).
 
+## Comparison with tools in other languages
+
+This section compares complete processes of Ribosome with tools in C, Rust, and Python, and repeats the SeqKit cases in the same environment.
+All tools ran in one Linux container on a GitHub-hosted runner on 2026-12-29, 12:26 UTC. The runner is a virtual machine with a Neoverse N2 processor and 4 CPUs.
+Do not compare these times with the macOS results above.
+Each output has the same content in all tools after the documented normalization. [Benchmark methods](benchmarks.md#comparison-with-tools-in-other-languages) gives the versions, the options, and the differences.
+
+The values are medians of 10 samples, or of 40 samples for the process start and the FASTA read. The lowest value of each group is bold.
+All processes used one thread, except in [More threads and processes](#more-threads-and-processes).
+The [complete summary](../benchmark/results/tools-20261229T122635Z/summary.md) gives the minimum, the maximum, and the CPU time. The [raw results](../benchmark/results/tools-20261229T122635Z/raw.tsv) contain all samples.
+The measured Ribosome source is v0.1.0. [FASTA to protein FASTA against SeqKit](#fasta-to-protein-fasta-against-seqkit) describes the inputs.
+
+### Cases where Ribosome is slower or uses more memory
+
+| Work | Better tool | Result |
+| --- | --- | --- |
+| Translation of `only-n`, six frames | OrfM, `transeq` | 48 ms and 75 ms against 113 ms. Ribosome expands each ambiguous codon again, and `transeq` reads a table. |
+| Translation, six frames: peak memory | `esl-translate` | 1.6 to 31.6 MB against 2.7 to 64.8 MB, in all six inputs. |
+| Reverse complement: peak memory | `revseq` | 48.8 MB against 124.4 MB for `one-record-large`. |
+| FASTA read with validation | `seq_io` | 11 to 32 percent less time in five of seven inputs. The sample ranges overlap for `one-record-large`. |
+| FASTA read with validation | `needletail` | 20 percent less time for `very-short` and 9 percent for `only-n`. In four more inputs, it takes 2 to 8 percent less time, and the sample ranges overlap. |
+| FASTA read without validation | `seq_io` | 3 to 46 percent less time in all seven inputs. The sample ranges overlap in three of them. |
+| FASTA read without validation | `needletail` | 9 to 32 percent less time in all seven inputs. The sample ranges overlap in two of them. |
+| FASTA read without a copy of the sequence | Both Rust crates | 32 to 52 percent less time in all inputs, and 39 percent less memory for `one-record-large`. Ribosome has no such mode. |
+| ORF search: peak memory | orfipy | Less memory in four of six inputs. For `short-large`, it is 17.6 MB against 174.0 MB. |
+
+In all other comparisons of this section, Ribosome has the lower median time.
+
+### FASTA to protein FASTA
+
+Time in milliseconds:
+
+| Input | Frames | Ribosome | SeqKit | `transeq` | `transeq -alternative` | Biopython |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 1 | **18.9** | 83 | 110 | — | 746 |
+| `short-large` | 1 | **83** | 341 | 486 | — | 3,086 |
+| `long-small` | 1 | **17.1** | 74 | 46 | — | 646 |
+| `long-large` | 1 | **62** | 290 | 152 | — | 2,581 |
+| `one-record-large` | 1 | **89** | 316 | 173 | — | 2,645 |
+| `very-short` | 1 | **88** | 193 | 1,013 | — | 2,573 |
+| `only-n` | 1 | **28** | 42 | 46 | — | 1,601 |
+| `short-small` | 6 | **63** | 429 | 271 | 309 | 3,543 |
+| `short-large` | 6 | **306** | 2,002 | 1,287 | 1,482 | 16,943 |
+| `long-small` | 6 | **49** | 375 | 75 | 105 | 2,974 |
+| `long-large` | 6 | **215** | 1,774 | 288 | 437 | 14,191 |
+| `one-record-large` | 6 | **243** | 1,806 | 327 | 475 | 14,408 |
+| `very-short` | 6 | **318** | 954 | 2,969 | 2,914 | 13,656 |
+| `only-n` | 6 | 113 | 191 | **75** | 104 | 8,688 |
+
+Peak memory in megabytes:
+
+| Input | Frames | Ribosome | SeqKit | `transeq` | `transeq -alternative` | Biopython |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 1 | **2.7** | 24.3 | 18.3 | — | 41.7 |
+| `short-large` | 1 | **2.7** | 58.4 | 18.3 | — | 41.7 |
+| `long-small` | 1 | **10.0** | 31.7 | 22.3 | — | 64.6 |
+| `long-large` | 1 | **10.0** | 41.2 | 22.3 | — | 73.2 |
+| `one-record-large` | 1 | **64.8** | 101.8 | 68.8 | — | 252.8 |
+| `very-short` | 1 | **2.7** | 57.6 | 18.3 | — | 41.6 |
+| `only-n` | 1 | **9.9** | 28.7 | 22.3 | — | 64.7 |
+| `short-small` | 6 | **2.7** | 57.9 | 18.3 | 18.3 | 41.7 |
+| `short-large` | 6 | **2.7** | 58.0 | 18.3 | 18.3 | 41.7 |
+| `long-small` | 6 | **10.0** | 40.4 | 24.3 | 24.3 | 78.1 |
+| `long-large` | 6 | **10.0** | 51.6 | 24.3 | 24.3 | 78.1 |
+| `one-record-large` | 6 | **64.8** | 142.7 | 98.7 | 98.7 | 368.1 |
+| `very-short` | 6 | **2.7** | 66.0 | 18.3 | 18.3 | 41.6 |
+| `only-n` | 6 | **10.0** | 45.8 | 24.3 | 24.3 | 77.2 |
+
+- SeqKit takes 1.5 to 8.3 times the time of Ribosome. On the Apple M1 Pro, the range is 1.6 to 11.8.
+- `transeq` takes 1.7 to 11.5 times the time for one frame. For six frames, it takes 0.7 to 9.3 times the time.
+  Its cost for each record is high, so `very-short` is its slowest input. For long records with six frames, it is the closest competitor with complete frames.
+- `transeq` without `-alternative` defines the reverse frames in another way. It gives the same six proteins in another order and takes up to 34 percent less time than with this option.
+- Biopython takes 29 to 77 times the time. Its translation is a Python loop with one step for each codon.
+- Ribosome has the lowest peak memory in all cases of these tables. The next table shows a tool with a lower peak.
+
+### Six frames against esl-translate and OrfM
+
+`esl-translate` and OrfM write each region between stop codons as one record. With a minimum of one amino acid, `-l 1` and `-m 3`, their output holds the same content as the six frames.
+Each region has a header. For `ACGT` input, the files are therefore 2.0 to 6.1 times larger for `esl-translate` and 1.1 to 4.0 times larger for OrfM. The defaults `-l 20` and `-m 96` omit the short regions.
+The times therefore do not compare equal files. `ribo` writes complete frames, and a split at the stop codons is not in its time.
+
+Time in milliseconds:
+
+| Input | Ribosome | `esl-translate -l 1` | `esl-translate -l 20` | `orfm -m 3` | `orfm -m 96` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | **63** | 339 | 181 | 262 | 78 |
+| `short-large` | **306** | 1,678 | 897 | 1,250 | 389 |
+| `long-small` | **49** | 298 | 177 | 258 | 95 |
+| `long-large` | **215** | 1,472 | 875 | 1,231 | 420 |
+| `one-record-large` | **243** | 1,506 | 899 | 1,239 | 438 |
+| `very-short` | **318** | 926 | — | 754 | — |
+| `only-n` | 113 | — | — | **48** | 49 |
+
+Peak memory in megabytes:
+
+| Input | Ribosome | `esl-translate -l 1` | `esl-translate -l 20` | `orfm -m 3` | `orfm -m 96` |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 2.7 | **1.6** | **1.6** | 3.1 | 3.2 |
+| `short-large` | 2.7 | **1.6** | **1.6** | 3.3 | 3.2 |
+| `long-small` | 10.0 | **4.6** | **4.6** | 48.1 | 20.1 |
+| `long-large` | 10.0 | **4.6** | **4.6** | 48.3 | 20.1 |
+| `one-record-large` | 64.8 | **31.6** | **31.6** | 417.3 | 164.7 |
+| `very-short` | 2.7 | **1.6** | — | 3.2 | — |
+| `only-n` | **10.0** | — | — | 16.8 | 16.8 |
+
+- For `ACGT` input, `orfm -m 3` takes 2.4 to 5.7 times the time of Ribosome, and `esl-translate -l 1` takes 2.9 to 6.8 times the time.
+- With the default minimum, OrfM takes 1.2 to 2.0 times the time. Its file is 0.6 to 1.2 times as large as the file of Ribosome. `esl-translate` takes 2.9 to 4.1 times the time.
+- For `only-n`, OrfM takes 43 percent of the time of Ribosome. It is the fastest tool for this input.
+- The peak memory of `esl-translate` is 40 to 54 percent lower than the value of Ribosome. It writes each region at its end, so it does not hold a complete protein.
+- OrfM uses more memory than Ribosome in all inputs. For `one-record-large`, it uses 417.3 MB with `-m 3` and 164.7 MB with `-m 96`.
+
+### Reverse complement
+
+`ribo` has no command for this work. A small program calls `FASTAReader`, `ReverseComplement`, and `FASTAWriter`.
+
+| Input | Ribosome ms | SeqKit ms | `revseq` ms | Biopython ms | Ribosome MB | SeqKit MB | `revseq` MB | Biopython MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | **26** | 75 | 117 | 224 | **7.2** | 73.5 | 18.3 | 41.6 |
+| `short-large` | **110** | 190 | 521 | 502 | **7.3** | 73.4 | 18.3 | 41.7 |
+| `long-small` | **25** | 77 | 70 | 217 | **18.6** | 79.2 | 19.5 | 69.0 |
+| `long-large` | **77** | 188 | 277 | 423 | **18.6** | 79.4 | 19.5 | 71.6 |
+| `one-record-large` | **119** | 230 | 290 | 475 | 124.4 | 177.6 | **48.8** | 309.6 |
+| `very-short` | **69** | 109 | 767 | 651 | **7.0** | 73.4 | 18.3 | 41.6 |
+| `only-n` | **25** | 76 | 70 | 213 | **18.6** | 78.8 | 19.5 | 68.5 |
+
+- SeqKit takes 1.6 to 3.1 times the time of Ribosome, `revseq` takes 2.4 to 11.1 times, and Biopython takes 4.0 to 9.4 times.
+- The peak memory of Ribosome is high for long records. `ReverseComplement` uses strings and `FASTARecord` uses byte slices, so the program makes three new copies of each record.
+
+### FASTA read with validation
+
+Each program reads one record at a time, validates each base against the same alphabet, and counts records and bases.
+
+| Input | Ribosome ms | `needletail` ms | `seq_io` ms | Ribosome MB | `needletail` MB | `seq_io` MB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 8.2 | **8.0** | 8.4 | 2.0 | **1.8** | **1.8** |
+| `short-large` | **31** | 33 | 35 | 2.0 | **1.8** | **1.8** |
+| `long-small` | 11.3 | 10.4 | **9.6** | **9.2** | **9.2** | **9.2** |
+| `long-large` | 31 | 30 | **26** | **9.2** | **9.2** | **9.2** |
+| `one-record-large` | 54 | 52 | **48** | **64.1** | 69.3 | 69.3 |
+| `very-short` | 22 | 17.4 | **14.8** | 2.0 | **1.8** | **1.8** |
+| `only-n` | 11.2 | 10.2 | **9.4** | **9.2** | **9.2** | **9.2** |
+
+- For records of 150 to 450 bases, the crates take between 2 percent less and 11 percent more time than Ribosome.
+- For long and for very short records, `seq_io` is the fastest reader. It takes 68 to 89 percent of the time of Ribosome.
+- The sample ranges of `needletail` and Ribosome overlap for `short-small`, `long-small`, `long-large`, and `one-record-large`.
+- The sample ranges of `seq_io` and Ribosome overlap for `short-small` and `one-record-large`.
+- The peak memory is equal within 1 MB, except for `one-record-large`. There, the crates use 8 percent more.
+
+### FASTA read without validation
+
+The first three columns give the complete sequence of each record in one slice. The last two columns only count the bases in the input buffer, without a copy. `FASTAReader` always makes this copy.
+
+Time in milliseconds:
+
+| Input | Ribosome | `needletail` | `seq_io` | `needletail`, no copy | `seq_io`, no copy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 6.8 | 5.8 | 6.1 | 4.6 | **4.2** |
+| `short-large` | 24 | 22 | 24 | 16.4 | **14.4** |
+| `long-small` | 9.7 | 8.3 | 7.5 | 5.2 | **4.9** |
+| `long-large` | 24 | 19.4 | 15.3 | 12.8 | **11.8** |
+| `one-record-large` | 47 | 41 | 36 | 25 | **24** |
+| `very-short` | 21 | 14.1 | 11.3 | 13.9 | **10.8** |
+| `only-n` | 9.7 | 8.0 | 7.3 | 5.0 | **4.7** |
+
+Peak memory in megabytes:
+
+| Input | Ribosome | `needletail` | `seq_io` | `needletail`, no copy | `seq_io`, no copy |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `short-small` | 2.0 | 1.8 | 1.8 | 1.8 | **1.7** |
+| `short-large` | 2.0 | 1.8 | **1.7** | 1.8 | 1.8 |
+| `long-small` | 9.2 | 9.2 | 9.2 | **6.2** | **6.2** |
+| `long-large` | 9.2 | 9.2 | 9.2 | **6.2** | **6.2** |
+| `one-record-large` | 64.0 | 69.3 | 69.3 | **39.3** | **39.3** |
+| `very-short` | 2.0 | 1.8 | **1.7** | 1.8 | 1.8 |
+| `only-n` | 9.2 | 9.2 | 9.2 | **6.2** | **6.2** |
+
+- Both crates have the lower median time in all inputs. With a complete sequence, `needletail` takes 68 to 91 percent of the time of Ribosome, and `seq_io` takes 54 to 97 percent.
+- `seq_io` is the fastest reader with a complete sequence for long and for very short records. For records of 150 to 450 bases, it is `needletail`.
+- Without a copy, both crates take 48 to 68 percent of the time of Ribosome.
+- Ribosome also searches each record for whitespace and digits. The crates keep these bytes in the sequence.
+
+### ORF search in the forward strand
+
+A small program calls `Set.FindORFs` and writes the proteins in the format of orfipy. The two files are byte-identical.
+Ribosome also finds each nested ORF, and the program then keeps only the longest ORF for each stop codon, as orfipy does.
+
+| Input | Minimum bases | Ribosome ms | orfipy ms | Ribosome MB | orfipy MB |
+| --- | --- | ---: | ---: | ---: | ---: |
+| `short-small` | 30 | **173** | 699 | 39.6 | **17.6** |
+| `short-large` | 30 | **837** | 3,241 | 174.0 | **17.6** |
+| `long-small` | 30 | **132** | 732 | **39.4** | 80.0 |
+| `long-large` | 30 | **623** | 3,318 | 159.9 | **92.8** |
+| `one-record-large` | 30 | **685** | 3,569 | **264.6** | 498.5 |
+| `very-short` | 3 | **405** | 2,140 | 151.8 | **17.5** |
+
+- orfipy takes 3.9 to 5.5 times the time of Ribosome.
+- For files with many records, orfipy uses 2 to 10 times less memory. `Set.FindORFs` needs all records in memory and returns all ORFs, nested ORFs included.
+- For `long-small` and `one-record-large`, Ribosome uses about half of the memory of orfipy.
+
+OrfM finds regions between stop codons, not ORFs with a start codon. [Six frames against esl-translate and OrfM](#six-frames-against-esl-translate-and-orfm) has its results.
+
+### More threads and processes
+
+Ribosome had no limit for `GOMAXPROCS`. `ribo translate` still translates in one goroutine, and `Set.FindORFs` searches several records at the same time.
+SeqKit and orfipy used their defaults. The peak memory of orfipy is the value of its largest process, not the sum.
+
+| Work | Input | Other tool | Ribosome ms | Other tool ms | Ribosome MB | Other tool MB |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| Translation, 1 frame | `short-large` | SeqKit, `--threads=4` | **84** | 334 | **2.8** | 49.0 |
+| Translation, 6 frames | `short-large` | SeqKit, `--threads=4` | **307** | 2,002 | **2.8** | 50.6 |
+| Translation, 1 frame | `long-large` | SeqKit, `--threads=4` | **61** | 290 | **10.3** | 39.2 |
+| Translation, 6 frames | `long-large` | SeqKit, `--threads=4` | **217** | 1,782 | **10.3** | 58.0 |
+| ORF search | `short-large` | orfipy, 3 processes | **476** | 1,519 | 184.0 | **81.7** |
+| ORF search | `long-large` | orfipy, 3 processes | **412** | 3,627 | **167.9** | 266.1 |
+
+orfipy gains a factor of 2.1 for many short records and nothing for ten long records.
+
+### Process start
+
+One record of nine bases gives the cost of the start. The times in the other tables include it.
+
+| Command | ms | Peak MB |
+| --- | ---: | ---: |
+| `ribo translate` | 1.8 | 2.5 |
+| SeqKit | 20 | 26.7 |
+| `transeq` | 15.5 | 18.3 |
+| Biopython script | 159 | 41.6 |
+| Python, empty script | 11.0 | 7.9 |
+
+The start is an important part of the Biopython time only for the reverse complement of the smaller inputs. The import of the modules takes most of it.
+
 ## Search for whitespace and digits in FASTA input
 
 The [run from 2026-12-28, 00:36 UTC](../benchmark/results/20261228T003634Z/summary.md) measured a reader that searched each sequence line for ASCII whitespace and digits.
@@ -429,5 +665,9 @@ The library results do not establish behavior for other versions, hardware, alph
 
 For complete files, `ribo translate` has a lower time and a lower peak memory than `seqkit translate` v2.14.0 in all measured cases.
 This result applies to uncompressed FASTA, table 1, and one machine. SeqKit has more functions.
+
+Against tools in C, Rust, and Python, `ribo translate` has the lowest time for `ACGT` input. It does not have the lowest time for six frames of `N`, and `esl-translate` uses less memory.
+For a FASTA read, `seq_io` is faster for long and very short records, with and without validation. Without validation, both Rust crates are faster for all inputs.
+These results apply to generated input, one processor model, and one thread.
 
 See [benchmark methods and reproduction](benchmarks.md) for exact boundaries, correctness checks, provenance limits, and reproduction commands.

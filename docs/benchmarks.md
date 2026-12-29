@@ -24,6 +24,7 @@ These groups have no Ribosome counterpart and do not support a comparison.
 
 FASTA output, complete commands, and peak memory are outside this package.
 A separate script compares the complete command `ribo translate` with SeqKit. See [Command comparison with SeqKit](#command-comparison-with-seqkit).
+Another script compares complete processes with tools in C, Rust, and Python. See [Comparison with tools in other languages](#comparison-with-tools-in-other-languages).
 
 ## Modules
 
@@ -429,26 +430,24 @@ Ribosome also supports the tables 15, 32, and 33, and SeqKit v2.14.0 rejects the
 ### Recorded command runs
 
 Current run, `benchmark/results/seqkit-20261228T172253Z/`: 2026-12-28, 17:22 UTC, commit `0cd1239`, measured source not dirty.
-The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 5.76 before the run and 4.21 after it.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
 All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 32 of the 36 sample sets.
 The highest spread is 38 percent, in the Ribosome samples of `only-n` with one frame, which are between 20 and 28 ms.
 
 Historical run, `benchmark/results/seqkit-20261228T165833Z/`: 2026-12-28, 16:58 UTC, commit `4999878`, measured source not dirty.
 It was the first run with the command name `ribo`.
-The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.35 before the run and 3.14 after it.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
 All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 35 of the 36 sample sets.
 The highest spread is 27 percent, in the Ribosome samples of `only-n` with six frames, which are between 78 and 99 ms.
 
 Historical run, `benchmark/results/seqkit-20261228T163300Z/`: 2026-12-28, 16:33 UTC, commit `ed99d9a`, measured source not dirty.
 The command had the name `ribosome` in this run and in all older runs, and its source was in `cmd/ribosome/`. Only the name and the option `--version` changed after it.
 The time ratios of both runs differ by 5 percent or less.
-A run three minutes before it, with the same binaries, is not recorded. Other programs used the machine during that run.
-Its spread was above 10 percent in nine sample sets, and the highest spread was 122 percent, in SeqKit samples. The outputs were equal.
 
 Historical run, `benchmark/results/seqkit-20261228T091724Z/`: 2026-12-28, 09:17 UTC, commit `efa75bd`, measured source dirty.
 It came before the faster search for whitespace and digits in the FASTA writer. Its Ribosome times are not current.
 The measured source is the commit plus `measured.patch` and the untracked files in `source.sha256`: the new command and its tests, `benchmark/cmd/seqkitcompare`, and the script.
-The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs. The load average was 2.78 before the run and 2.49 after it.
+The run used `go1.27.3 darwin/arm64` on an Apple M1 Pro with 8 logical CPUs.
 All 18 cases have 5 samples for each command. The time spread is 10 percent or less in 34 of the 36 sample sets.
 The highest spread is 26 percent, in the Ribosome samples of `long-small` with one frame, which are between 15 and 19 ms.
 
@@ -461,6 +460,176 @@ Each run has these files:
 | `differences.txt` | Both outputs for each input of the table above. |
 | `raw.tsv`, `summary.md` | All samples, and the medians with minimum and maximum. |
 | `measured-status.txt`, `measured.patch`, `source.sha256` | The identity of the measured source. |
+
+## Comparison with tools in other languages
+
+`benchmark/compare-tools.sh` compares Ribosome with tools in C, Rust, and Python as complete processes, and repeats the SeqKit cases in the same environment.
+One command builds the image and runs all cases. It needs only Docker and Git, on a machine with an arm64 processor:
+
+```sh
+sh benchmark/compare-tools.sh
+```
+
+The workflow `.github/workflows/benchmark.yml` runs the same script on a GitHub-hosted runner. It starts only by hand and stores the result directory as an artifact:
+
+```sh
+gh workflow run benchmark.yml -f count=10
+```
+
+All tools run in one Linux container without a network. Do not compare these times with the macOS results of the other scripts.
+[`benchmark/tools/Dockerfile`](../benchmark/tools/Dockerfile) pins each version. A fixed SHA-256 checksum protects each downloaded file, `Cargo.lock` protects the crates, and the archive signature protects the Debian packages.
+
+| Tool | Version and build | Language | Source | Download |
+| --- | --- | --- | --- | ---: |
+| Base image | `golang:1.27.5`, Debian 13, with a fixed digest | | Docker Hub | |
+| Ribosome | This checkout, built with Go 1.27.5 and two Go modules | Go | `proxy.golang.org` | 1.9 MB |
+| SeqKit | 2.14.0, the release binary for linux/arm64 | Go | GitHub release | 8.2 MB |
+| EMBOSS `transeq`, `revseq` | 6.6.0+dfsg-15+b1, the Debian package with 40 dependencies | C | `snapshot.debian.org`, 2026-12-18 | 87 MB |
+| Easel `esl-translate` | 0.49 from HMMER 3.4, built with GCC 14.2 and `-O3` | C | `eddylab.org` | 19.7 MB |
+| Biopython | 1.89, with numpy 2.5.5 and Python 3.13.5 | Python and C | PyPI | 18.5 MB |
+| `needletail`, `seq_io` | 0.7.4 and 0.3.4, with 12 dependencies, built with Rust 1.100.1 | Rust | crates.io, Docker Hub | 291 MB |
+| orfipy | 0.0.4, with pyfastx 2.3.1 and pyahocorasick 2.3.1, built with Cython 3.3.2 | Python, Cython, and C | PyPI, GitHub, `sqlite.org`, Debian | 27 MB |
+| OrfM | 2.1.1, the release binary for linux/arm64 | Rust | GitHub release | 0.7 MB |
+
+These libraries have no command for the compared work, so small programs call them:
+
+| Program | Library | Work |
+| --- | --- | --- |
+| `benchmark/cmd/revcomp` | Ribosome | Reverse complement of each record. |
+| `benchmark/cmd/fastaread` | Ribosome `FASTAReader` | FASTA read of one record at a time. |
+| `benchmark/cmd/orfs` | Ribosome `Set.FindORFs` | ORF search with the output format of orfipy. |
+| `benchmark/tools/biopython_fasta.py` | Biopython | Translation and reverse complement. |
+| `benchmark/tools/fastaread-rust` | `needletail`, `seq_io` | FASTA read of one record at a time. |
+
+The Biopython script uses `SimpleFastaParser` and the functions of `Bio.Seq` for strings, because they do less work than `SeqRecord` objects.
+The Rust program uses `opt-level = 3`, link-time optimization, one codegen unit, and `panic = "abort"`. `needletail` has no support for compressed files in this build.
+
+### Procedure
+
+The program `benchmark/cmd/toolcompare` runs in the container and does these steps:
+
+1. It generates the seven inputs of the SeqKit comparison with the same seeds. The checksums in `inputs.tsv` are equal to the checksums of the SeqKit runs.
+   One more input, `start`, has one record of nine bases. It gives the time of the process start.
+2. It runs each tool one time for each case and normalizes the output. A difference between two tools stops the run. `outputs.tsv` records the checksums.
+3. It measures five samples for each case, or the number in `COUNT`. The cases for `start` and for the FASTA read have four times as many samples, because their processes are short.
+   Each sample starts with the next tool, so the position of each tool changes.
+   The program checks each timed output against the output of step 2, outside the timer.
+
+No two measurements run at the same time. The inputs and the outputs are in a memory file system, so the times do not include a disk.
+In the cases with one thread, Go programs use `GOMAXPROCS=1`, SeqKit uses `--threads=1`, numpy uses `OPENBLAS_NUM_THREADS=1`, and orfipy uses `--single-mode`. The other tools have no threads.
+
+The small C program `benchmark/tools/measure.c` starts and measures each tool.
+On Linux, the peak memory of a new process starts at the memory of the process that calls `exec`. A Go parent of 20 MB hides the peak of a tool that uses 3 MB. The C program is small and does not hide it.
+`environment.txt` records the peak of the command `true`, the lowest value that this method can show.
+If a tool starts more processes, the value is the peak of the largest process and not the sum.
+
+### Translation output of each tool
+
+The checks normalize only the points in this table. All other content must be equal.
+
+| Tool | Difference from `ribo translate --append-frame` | Normalization |
+| --- | --- | --- |
+| SeqKit | None. The files are byte-identical. | None. |
+| Biopython | None. The script writes the same headers and lines. | None. |
+| `transeq` | The names are `a_1` to `a_6`, not `a_frame=1` to `a_frame=-3`. | The check replaces the names. |
+| `transeq` | One more symbol for one or two bases after the last codon. It is `X`, or an amino acid if two bases are sufficient: `GG` gives `G`. | The check computes the number of complete codons from the input and removes the symbol. |
+| `transeq` without `-alternative` | Frame -1 has the codons of frame 1 and does not start at the last base. The six proteins are equal, but the three reverse proteins have a different order. | The check computes the order from the sequence length. |
+| `esl-translate` | It writes each region between stop codons as a record, not complete frames. Its frames 4, 5, and 6 are the frames -1, -2, and -3. | See the next paragraphs. |
+| OrfM | It writes each region between stop codons as a record. Its frames 4, 5, and 6 count from the first base of the forward strand, so they are not the frames -1, -2, and -3. | See the next paragraphs. |
+
+With `esl-translate -l 1` and `orfm -m 3`, the output has each region of one or more amino acids with its position. These positions also give the position of each stop codon, so the output holds the content of the six complete frames.
+The check splits the Ribosome proteins at `*` and compares the frame, the position, and the sequence of each region. The defaults are `-l 20` for `esl-translate` and `-m 96` for OrfM. For them, the check compares only the regions of 20 or more and of 32 or more amino acids.
+Each region has its own header. With a minimum of one amino acid, the output is therefore up to 6.1 times larger than the output of Ribosome for `esl-translate`, and up to 4.0 times larger for OrfM. The overview therefore gives these results in separate tables.
+
+Two inputs do not have all of these cases:
+
+- `only-n` has no case for `esl-translate`. There, a region cannot start with a codon that can be a stop codon, so a run of `N` gives no output. OrfM writes these regions.
+- `very-short` has no case for `-l 20` and `-m 96`, because no record has 20 codons.
+
+The option `-alternative` of `transeq` gives the frame definition of Ribosome, but it uses a slower function in EMBOSS. The tables therefore show both forms.
+
+The timed inputs contain only `ACGT` or only `N`. The tools also differ for the input in this table. The run records the output of each tool in `differences.txt`.
+
+| Input | Ribosome | `transeq` | Biopython |
+| --- | --- | --- | --- |
+| Ambiguity symbols: `RAY` is `N` or `D` | `X` | `X` | `B` |
+| Ambiguity symbols in frame -1: `RAA` | `F` | `F` | `F` |
+| RNA in frame -1: `UUU` | `K` | `K` | `K` |
+| The codon `---` | `X` | The gaps are removed before the translation. | An error |
+| A record with two bases | An empty protein | `X` | An empty protein |
+| `T` and `U` in one record | An error | Equal bases | Equal bases |
+| The symbol `!` | An error | A warning. The symbol is removed. | An error |
+| Numbered sequence lines | The numbers are removed. | A warning. The numbers are removed. | An error |
+
+[Different output of the commands](#different-output-of-the-commands) gives the differences of SeqKit. They are the same in the container.
+
+### FASTA read
+
+All programs read one record at a time and print the number of records and bases. The check compares these numbers with the input.
+It also compares a checksum of all headers and sequences, from a separate mode of the programs that is not timed.
+
+| Work | Ribosome | `needletail` | `seq_io` |
+| --- | --- | --- | --- |
+| With validation | `FASTAReader` with `DNAAlphabet` | `seq()` and a check of each base | `full_seq()` and a check of each base |
+| Without validation | `FASTAReader` without an alphabet | `seq()` | `full_seq()` |
+| Without validation and without a copy | Not available | `num_bases()` | `seq_lines()` |
+
+Neither crate validates bases. The Rust program therefore has its own check with the alphabet and the algorithm of `FASTAReader`: one table lookup for each byte, up to the first invalid byte.
+In the first two rows, each program gets the sequence of a record as one contiguous slice. In the third row, the crates count the bases in their input buffer.
+
+`FASTAReader` does one more task without an alphabet: it searches each record for whitespace and digits and removes them. The crates keep these bytes.
+For `1 ACGT ACGT 8`, Ribosome returns 8 bases, and both crates return 13. For an empty file, `needletail` returns an error, and the other two return no record.
+
+### ORF search
+
+The three tools use different rules:
+
+| Rule | Ribosome `FindORFs` | orfipy, default | OrfM |
+| --- | --- | --- | --- |
+| Frames | Three forward frames | Six frames. `--strand f` selects the forward strand. | Six frames |
+| Start of an ORF | A start codon of the table | A start codon of the table | The first codon after a stop codon, or the first codon of the frame |
+| End of an ORF | A stop codon | A stop codon | A stop codon or the end of the sequence. `-s` requires a stop codon. |
+| Nested start codons | One ORF for each start codon | Only the longest ORF for each stop codon | Not applicable |
+| Regions between stop codons | Not available | `--between-stops` | The only mode |
+| Minimum length | Codons, with the stop codon | Bases, without the stop codon. The default is 30. | Bases, without the stop codon. The default is 96. |
+| Protein | With `*` for the stop codon | Without the stop codon. `--include-stop` adds it. | Without `*`. `-p` adds it. |
+| Lowercase input | `FindORFs` is exact, but the file readers give uppercase letters. | No ORF. `--ignore-case` changes this rule. | Read as uppercase |
+
+`differences.txt` shows each rule on a small input.
+
+The orfipy cases use the forward strand and a minimum of 30 bases. The start codons are `TTG`, `CTG`, and `ATG`, and the stop codons are `TAA`, `TAG`, and `TGA`.
+`very-short` uses a minimum of 3 bases, because its records are too short for an ORF of 30 bases. `only-n` has no ORF and no case.
+`benchmark/cmd/orfs` removes the nested ORFs from the result of `Set.FindORFs` and writes the proteins in the format of `orfipy --pep`. The outputs are byte-identical with one process.
+With more processes, orfipy writes the records in an order that can change. The check then compares the sorted records.
+
+The work is not identical: Ribosome also finds and stores each nested ORF, and it reads all records before the search. `Set.FindORFs` has no option for the longest ORF only.
+
+Ribosome has no function that returns the regions between stop codons, and such a search is not part of the v0.1 contract.
+The six frames of `ribo translate --frame 6` hold the same regions, so OrfM is a tool of the translation cases and not of the ORF cases. A user of `ribo` must split each protein at `*`, and this step is not in the time.
+Since version 2.0, OrfM is a Rust program. The paper of 2016 describes the older C program.
+
+### Recorded tool run
+
+Current run, `benchmark/results/tools-20261229T122635Z/`: 2026-12-29, 12:26 UTC, commit `72b176c`, measured source not dirty.
+The library and the command `ribo` are the source of v0.1.0 without a change.
+The run used `COUNT=10` in the workflow `Benchmark` on a GitHub-hosted runner with the label `ubuntu-24.04-arm`.
+The runner is a virtual machine with 4 CPUs of the model Neoverse N2, 16.7 GB of memory, Ubuntu 24.04.5, and Docker 28.0.4.
+The run has 48 cases, 200 sample sets, and 3,830 timed processes. It took 36 minutes, with the build of the image.
+
+The time spread is 10 percent or less in 145 of the 200 sample sets.
+For the translation, the threads, and the ORF search, this is true for 108 of 111 sets.
+It is higher for the process start and the FASTA read, where a process takes less than 160 ms and a set has 40 samples. The highest spread is 73 percent, for `needletail` without a copy and `long-small`, with samples between 4.7 and 8.5 ms.
+In the complete run, 98.7 percent of the samples are at most 10 percent slower than the median of their set.
+
+GitHub selects the processor of a runner, and another start of the workflow can get another model. Compare only results with the same `cpu_model` in `environment.txt`.
+
+The run has the files of the command runs above, with these differences:
+
+| File | Content |
+| --- | --- |
+| `environment.txt` | Also the image ID, the base image, the version of each tool, and the checksum of each program. |
+| `outputs.tsv` | The size and the checksum of each output, and the checksum of its normalized content. |
+| `differences.txt` | The output of each tool for small inputs: translation, FASTA read, and ORF search. |
 
 ## Recorded runs
 
