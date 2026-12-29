@@ -11,7 +11,7 @@ import (
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
-const description = `Find the open reading frames (ORFs) of each DNA or RNA record of a FASTA file, and write their proteins as FASTA.
+const description = `Find the open reading frames (ORFs) of each DNA or RNA record of a FASTA or GenBank file, and write their proteins as FASTA.
 Without a file argument, or with "-", the command reads stdin.
 
 An ORF starts at a start codon and ends after the first stop codon of its frame. A record without a complete ORF gives no output, and many gene fragments have none.
@@ -22,6 +22,8 @@ The header gives the positions in the source record: start counts from zero, and
 A codon with a gap or an ambiguity symbol does not start or end an ORF.
 A record with both T and U, or with a symbol outside the IUPAC nucleotide alphabet, is an error.
 After an error, the output holds the ORFs of the records before the invalid record.
+
+For GenBank input, the header of a record is the accession number with the version, and then the definition. The command does not use the features, so /transl_table has no effect, and --transl-table selects the table.
 
 Exit codes: 0 success, 1 input or output error, 2 usage error.`
 
@@ -34,6 +36,7 @@ type options struct {
 	Starts    codonList  `short:"s" long:"start" value-name:"LIST" description:"start codons, separated by commas, in place of the start codons of the table"`
 	AllStarts bool       `short:"a" long:"all-starts" description:"write an ORF for each start codon, also inside another ORF"`
 	TSV       bool       `long:"tsv" description:"write a table with the positions and codons, and no proteins"`
+	InFormat  cli.Format `short:"i" long:"in-format" value-name:"FORMAT" default:"auto" description:"input format: auto, fasta, or genbank. With auto, LOCUS as the first word of the input selects genbank"`
 	OutFile   string     `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
 	LineWidth int        `short:"w" long:"line-width" value-name:"N" default:"60" description:"maximum length of a sequence line, or 0 for one line"`
 
@@ -62,7 +65,7 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	opts, file, err := parse(args)
 	return command.Run(err, stderr, func() error {
 		return cli.Transform(file, opts.OutFile, stdin, stdout, func(r io.Reader, w io.Writer) error {
-			return findAll(opts, cli.NewReader(r), newWriter(opts, w))
+			return findAll(opts, cli.NewReader(r, opts.InFormat), newWriter(opts, w))
 		})
 	})
 }
@@ -96,7 +99,7 @@ func parse(args []string) (opts options, file string, err error) {
 
 // findAll writes the ORFs of each record. After an error, it still writes the
 // ORFs of the records before the error.
-func findAll(opts options, reader *cli.Reader, w writer) error {
+func findAll(opts options, reader cli.Reader, w writer) error {
 	err := findRecords(opts, reader, w)
 	if flushErr := w.Flush(); err == nil {
 		err = flushErr
@@ -104,7 +107,7 @@ func findAll(opts options, reader *cli.Reader, w writer) error {
 	return err
 }
 
-func findRecords(opts options, reader *cli.Reader, w writer) error {
+func findRecords(opts options, reader cli.Reader, w writer) error {
 	for {
 		record, err := reader.Read()
 		if err == io.EOF {

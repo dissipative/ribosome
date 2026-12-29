@@ -18,7 +18,7 @@ func TestReaderAlphabet(t *testing.T) {
 		if strings.ContainsAny(text, " \t\n\v\f\r0123456789>") {
 			continue
 		}
-		record, err := NewReader(strings.NewReader(">a\n" + text + "\n")).Read()
+		record, err := NewReader(strings.NewReader(">a\n"+text+"\n"), Auto).Read()
 		if want := strings.IndexByte(valid, byte(symbol)) >= 0; want != (err == nil) || want != (string(record.Sequence) == text) {
 			t.Errorf("symbol %q: got %q and error %v", byte(symbol), record.Sequence, err)
 		}

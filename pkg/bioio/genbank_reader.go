@@ -46,6 +46,7 @@ func (e *GenbankError) Unwrap() error {
 type GenbankReader struct {
 	input   *bufio.Reader
 	line    int   // number of the last line that the reader read
+	start   int   // number of the LOCUS line of the last record
 	hasText bool  // the input has a line that is not blank
 	found   bool  // the input has a LOCUS line
 	err     error // the result of each later Read call if it is not nil
@@ -73,6 +74,12 @@ func (r *GenbankReader) Read() (record.Record, error) {
 	return *result, nil
 }
 
+// Line returns the number of the LOCUS line of the last record that Read returned.
+// The first line of the input is line 1. Before the first record, it returns 0.
+func (r *GenbankReader) Line() int {
+	return r.start
+}
+
 func (r *GenbankReader) readRecord() (*record.Record, error) {
 	parser := genbankParser{}
 	for {
@@ -89,6 +96,7 @@ func (r *GenbankReader) readRecord() (*record.Record, error) {
 				return nil, parser.addID(malformed)
 			}
 			if done {
+				r.start = parser.start
 				return parser.current, nil
 			}
 		}

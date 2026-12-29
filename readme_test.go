@@ -41,6 +41,7 @@ func TestDocumentExamples(t *testing.T) {
 		{"docs/ribo.md", "Frames and genetic codes", "sh", shell},
 		{"docs/ribo.md", "Open reading frames", "sh", shell},
 		{"docs/ribo.md", "GC content", "sh", shell},
+		{"docs/ribo.md", "GenBank input", "sh", shell},
 		{"docs/ribo.md", "Start and stop codons", "sh", shell},
 	} {
 		t.Run(tc.title, func(t *testing.T) {

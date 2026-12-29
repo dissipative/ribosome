@@ -1,4 +1,5 @@
-// Command ribo translates and measures nucleotide sequence files.
+// Command ribo translates and measures the nucleotide sequences of FASTA and
+// GenBank files.
 package main
 
 import (
@@ -17,9 +18,9 @@ import (
 const usage = `Usage: ribo <command> [options] [arguments]
 
 Commands:
-  translate  Translate DNA or RNA FASTA to protein FASTA
+  translate  Translate DNA or RNA records to protein FASTA
   orf        Find open reading frames and write their proteins or positions
-  gc         Write a table with the GC content of each FASTA record
+  gc         Write a table with the GC content of each record
   tables     List the genetic code tables
 
 Options:

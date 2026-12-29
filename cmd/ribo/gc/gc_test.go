@@ -169,7 +169,7 @@ func TestMemory(t *testing.T) {
 		input := strings.NewReader(strings.Repeat(">a\n"+strings.Repeat("ACGT", 25)+"\n", count))
 		var before, after runtime.MemStats
 		runtime.ReadMemStats(&before)
-		if err := writeTable(input, io.Discard); err != nil {
+		if err := writeTable(cli.NewReader(input, cli.Auto), io.Discard); err != nil {
 			t.Fatal(err)
 		}
 		runtime.ReadMemStats(&after)

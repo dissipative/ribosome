@@ -13,6 +13,7 @@ import (
 type genbankParser struct {
 	hasText bool           // the parser received a line that is not blank
 	current *record.Record // nil before LOCUS
+	start   int            // the number of the LOCUS line
 
 	field       genbankField // the field that the next lines can continue
 	isOpen      bool         // field holds a field
@@ -94,7 +95,7 @@ func (p *genbankParser) startRecord(number int, text string) *GenbankError {
 	if len(words) == 1 {
 		return &GenbankError{Line: number, Err: ErrMissingLocusName}
 	}
-	p.current = &record.Record{ID: words[1], Locus: parseLocus(words[2:])}
+	p.current, p.start = &record.Record{ID: words[1], Locus: parseLocus(words[2:])}, number
 	p.features.linear = p.current.Locus.Topology == record.Linear
 	return nil
 }

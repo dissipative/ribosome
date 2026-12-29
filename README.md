@@ -11,7 +11,7 @@ They also compare real genes with the proteins that NCBI publishes.
 - Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
 - Transcription, reverse complement, GC content, and ORFs in the three forward frames.
 - FASTA input and output, one record at a time.
-- The command `ribo` for FASTA files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes. Version v0.1.0 has only `translate`.
+- The command `ribo` for FASTA and GenBank files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes. Version v0.1.0 has only `translate` and reads only FASTA.
 - GenBank input with all fields, features, and locations, one record at a time. Version v0.1.0 reads only a part of the fields, and GenBank output is still partial.
 
 ## Installation
@@ -96,7 +96,7 @@ MA*
 LXH
 ```
 
-The command reads DNA and RNA records. It stops with an error at an invalid symbol.
+The command reads DNA and RNA records from a FASTA or GenBank file. It stops with an error at an invalid symbol.
 The [ribo guide](docs/ribo.md) explains all options, and the [contract](docs/v0.1-contract.md#commands-of-ribo) gives all rules.
 
 ## Measured speed

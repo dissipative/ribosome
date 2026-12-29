@@ -1,12 +1,12 @@
 # ribo
 
 `ribo` is the command of the [Ribosome](https://github.com/dissipative/ribosome) library.
-- `ribo translate` reads DNA or RNA records from a FASTA file and writes their proteins as FASTA.
+- `ribo translate` reads DNA or RNA records from a FASTA or GenBank file and writes their proteins as FASTA.
 - `ribo orf` finds open reading frames (ORFs) in both strands and writes their proteins or positions.
 - `ribo gc` writes a table with the GC content of each record.
 - `ribo tables` lists the genetic codes.
 
-The commands `orf`, `gc`, and `tables` are not in v0.1.0.
+The commands `orf`, `gc`, and `tables` and the GenBank input are not in v0.1.0.
 
 ## Installation
 
@@ -131,6 +131,40 @@ start	AUA AUC AUG AUU GUG UUG
 stop	UAA UAG
 ```
 
+## GenBank input
+
+The commands `translate`, `orf`, and `gc` also read GenBank files:
+
+```sh
+cat > gene.gb <<'END'
+LOCUS       AB000001                  12 bp    mRNA    linear   INV 22-SEP-2009
+DEFINITION  Example gene.
+ACCESSION   AB000001
+VERSION     AB000001.2
+ORIGIN
+        1 atgttttggt aa
+//
+END
+ribo translate gene.gb
+```
+
+Output:
+
+```text
+>AB000001.2 Example gene.
+MFW*
+```
+
+The header is the accession number with the version, and then the definition.
+The commands do not use the features of a record. `/transl_table` therefore has no effect, and `--transl-table` selects the genetic code.
+A protein record, or a record with only `CONTIG` in place of a sequence, is an error.
+
+A command reads GenBank if the first word of the input is `LOCUS`. The release files of NCBI have text before the first `LOCUS` line, so they need the option `--in-format genbank`:
+
+```sh
+gzip -dc gbinv1.seq.gz | ribo gc --in-format genbank
+```
+
 ## Options of ribo translate
 
 | Option | Effect | Default |
@@ -138,11 +172,12 @@ stop	UAA UAG
 | `-T`, `--transl-table` | Number of the NCBI genetic code table. | `1` |
 | `-f`, `--frame` | Frames, separated by commas: `1`, `2`, `3`, `-1`, `-2`, `-3`, or `6` for all six frames. | `1` |
 | `-F`, `--append-frame` | Adds the frame to each record ID, for example `seq1_frame=-1`. | off |
+| `-i`, `--in-format` | Input format: `auto`, `fasta`, or `genbank`. | `auto` |
 | `-o`, `--out-file` | Output file, or `-` for stdout. | `-` |
 | `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
 | `-j`, `--threads` | Maximum number of CPUs, or `max` for all of them. It has an effect from 1 MiB of input. | `1` |
 
-The option `--threads` is not in v0.1.0. The output does not depend on it. It helps most for six frames of a large file:
+The options `--threads` and `--in-format` are not in v0.1.0. The output does not depend on `--threads`. This option helps most for six frames of a large file:
 
 ```sh
 ribo translate --frame 6 --append-frame --threads max --out-file proteins.fas genes.fas
@@ -164,10 +199,11 @@ gzip -dc genes.fas.gz | ribo translate --frame 6 --append-frame --out-file prote
 | `-s`, `--start` | Start codons, separated by commas, for example `ATG,GTG`. | codons of the table |
 | `-a`, `--all-starts` | Writes an ORF for each start codon, also inside another ORF. | off |
 | `--tsv` | Writes a table and no proteins. | off |
+| `-i`, `--in-format` | Input format: `auto`, `fasta`, or `genbank`. | `auto` |
 | `-o`, `--out-file` | Output file, or `-` for stdout. | `-` |
 | `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
 
-The only option of `ribo gc` is `--out-file`.
+The options of `ribo gc` are `--in-format` and `--out-file`.
 
 ## Result and errors
 

@@ -195,6 +195,20 @@ func TestGenbankReaderRecords(t *testing.T) {
 	}
 }
 
+func TestGenbankReaderLine(t *testing.T) {
+	const input = "text\n\n  LOCUS A\nORIGIN\n1 a\n//\n\nLOCUS B\nORIGIN\n1 a\n//\nLOCUS C\nVERSION x.y\n"
+	reader := NewGenbankReader(strings.NewReader(input))
+	if got := reader.Line(); got != 0 {
+		t.Errorf("before the first record: got %d", got)
+	}
+	// An error does not change the line of the last record.
+	for _, want := range []int{3, 8, 8} {
+		if _, err := reader.Read(); reader.Line() != want {
+			t.Errorf("got line %d and error %v, want line %d", reader.Line(), err, want)
+		}
+	}
+}
+
 func TestGenbankReaderErrors(t *testing.T) {
 	const valid = "LOCUS       A\nORIGIN\n        1 ac\n//\n"
 	for _, tc := range []struct {

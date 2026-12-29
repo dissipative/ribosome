@@ -13,12 +13,14 @@ import (
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
-const description = `Translate each DNA or RNA record of a FASTA file to protein FASTA.
+const description = `Translate each DNA or RNA record of a FASTA or GenBank file to protein FASTA.
 Without a file argument, or with "-", the command reads stdin.
 
 A codon with a gap, or an ambiguous codon with more than one possible amino acid, gives X. A stop codon gives *. A frame without a complete codon gives an empty sequence.
 A record with both T and U, or with a symbol outside the IUPAC nucleotide alphabet, is an error.
 After an error, the output holds the records before the invalid record.
+
+For GenBank input, the header of a record is the accession number with the version, and then the definition. The command does not use the features, so /transl_table has no effect, and --transl-table selects the table.
 
 Exit codes: 0 success, 1 input or output error, 2 usage error.`
 
@@ -28,6 +30,7 @@ type options struct {
 	Table       int         `short:"T" long:"transl-table" value-name:"ID" default:"1" description:"NCBI genetic code table"`
 	Frames      cli.Frames  `short:"f" long:"frame" value-name:"LIST" default:"1" description:"frames, separated by commas: 1, 2, 3, -1, -2, -3, or 6 for all six frames"`
 	AppendFrame bool        `short:"F" long:"append-frame" description:"append the frame to each record ID, for example seq1_frame=-1"`
+	InFormat    cli.Format  `short:"i" long:"in-format" value-name:"FORMAT" default:"auto" description:"input format: auto, fasta, or genbank. With auto, LOCUS as the first word of the input selects genbank"`
 	OutFile     string      `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
 	LineWidth   int         `short:"w" long:"line-width" value-name:"N" default:"60" description:"maximum length of a sequence line, or 0 for one line"`
 	Threads     threadCount `short:"j" long:"threads" value-name:"N" default:"1" description:"number of threads, or max for all CPUs"`
@@ -122,7 +125,7 @@ func translate(opts options, r io.Reader, w io.Writer) error {
 	if opts.limits.workers > 1 {
 		r, parallel = checkSize(r, opts.limits.startSize)
 	}
-	reader := cli.NewReader(r)
+	reader := cli.NewReader(r, opts.InFormat)
 	if parallel {
 		// The reader and the writer also need CPU time.
 		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(opts.limits.cpus))
@@ -138,7 +141,7 @@ func translate(opts options, r io.Reader, w io.Writer) error {
 	return err
 }
 
-func translateRecords(opts options, translator *sequence.Translator, reader *cli.Reader, writer *bioio.FASTAWriter) error {
+func translateRecords(opts options, translator *sequence.Translator, reader cli.Reader, writer *bioio.FASTAWriter) error {
 	var header, protein []byte // buffers for all records
 	for {
 		record, err := reader.Read()

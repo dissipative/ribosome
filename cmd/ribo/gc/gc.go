@@ -10,11 +10,11 @@ import (
 	"github.com/dissipative/ribosome/pkg/sequence"
 )
 
-const description = `Write a table with the GC content of each DNA or RNA record of a FASTA file.
+const description = `Write a table with the GC content of each DNA or RNA record of a FASTA or GenBank file.
 Without a file argument, or with "-", the command reads stdin.
 
 Tabs separate the columns:
-id: the first word of the header.
+id: the first word of the header, or the accession number with the version for GenBank input.
 length: the number of symbols, with gaps and ambiguity symbols.
 gc: the number of G and C, divided by the length. An empty record gives 0.
 other: the number of symbols other than A, C, G, T, and U.
@@ -29,7 +29,8 @@ const header = "id\tlength\tgc\tother\n"
 var command = cli.Command{Name: "ribo gc", Usage: "[options] [file]", Description: description}
 
 type options struct {
-	OutFile string `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
+	InFormat cli.Format `short:"i" long:"in-format" value-name:"FORMAT" default:"auto" description:"input format: auto, fasta, or genbank. With auto, LOCUS as the first word of the input selects genbank"`
+	OutFile  string     `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
 }
 
 // Run executes the command with the arguments after its name and returns the
@@ -43,22 +44,24 @@ func Run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		file, err = cli.InputFile(files)
 	}
 	return command.Run(err, stderr, func() error {
-		return cli.Transform(file, opts.OutFile, stdin, stdout, writeTable)
+		return cli.Transform(file, opts.OutFile, stdin, stdout, func(r io.Reader, w io.Writer) error {
+			return writeTable(cli.NewReader(r, opts.InFormat), w)
+		})
 	})
 }
 
-// writeTable writes one row for each record of r to w. After an error, it still
+// writeTable writes one row for each record to w. After an error, it still
 // writes the rows before the error.
-func writeTable(r io.Reader, w io.Writer) error {
+func writeTable(reader cli.Reader, w io.Writer) error {
 	output := bufio.NewWriterSize(w, 64<<10)
-	err := writeRows(cli.NewReader(r), output)
+	err := writeRows(reader, output)
 	if flushErr := output.Flush(); err == nil {
 		err = flushErr
 	}
 	return err
 }
 
-func writeRows(reader *cli.Reader, w *bufio.Writer) error {
+func writeRows(reader cli.Reader, w *bufio.Writer) error {
 	if _, err := w.WriteString(header); err != nil {
 		return err
 	}

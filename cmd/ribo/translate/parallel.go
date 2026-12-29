@@ -2,7 +2,6 @@ package translate
 
 import (
 	"bufio"
-	"bytes"
 	"errors"
 	"io"
 	"sync"
@@ -63,7 +62,7 @@ type unit struct {
 type pipeline struct {
 	opts       options
 	translator *sequence.Translator
-	reader     *cli.Reader
+	reader     cli.Reader
 
 	batches []batch
 	next    int         // index of the next batch
@@ -86,18 +85,13 @@ func checkSize(r io.Reader, size int) (io.Reader, bool) {
 	if err == nil {
 		return input, true
 	}
-	return io.MultiReader(bytes.NewReader(text), failedReader{err}), false
+	return cli.EndWith(text, err), false
 }
-
-// failedReader is the end of a source that returned err.
-type failedReader struct{ err error }
-
-func (r failedReader) Read([]byte) (int, error) { return 0, r.err }
 
 // translateParallel is the parallel form of the serial translation. Its output
 // and its error are equal for each input. It returns after the first error, and
 // the reader can then still wait for its source.
-func translateParallel(opts options, translator *sequence.Translator, reader *cli.Reader, w io.Writer) error {
+func translateParallel(opts options, translator *sequence.Translator, reader cli.Reader, w io.Writer) error {
 	units := unitCount * opts.limits.workers
 	p := &pipeline{
 		opts: opts, translator: translator, reader: reader,
