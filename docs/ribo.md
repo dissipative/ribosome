@@ -6,7 +6,7 @@
 - `ribo gc` writes a table with the GC content of each record.
 - `ribo tables` lists the genetic codes.
 
-The commands `orf`, `gc`, and `tables` and the GenBank input are not in v0.1.0.
+The commands `orf`, `gc`, and `tables`, the GenBank input, and the option `--threads` are new in v0.2.0.
 
 ## Installation
 
@@ -19,12 +19,12 @@ The [releases page](https://github.com/dissipative/ribosome/releases) has one ar
 | macOS, Apple silicon | `ribo_<version>_darwin_arm64.tar.gz` |
 | macOS, Intel | `ribo_<version>_darwin_amd64.tar.gz` |
 
-This example installs v0.1.0 on a Mac with Apple silicon:
+This example installs v0.2.0 on a Mac with Apple silicon:
 
 ```sh
-name=ribo_v0.1.0_darwin_arm64
-curl -LO "https://github.com/dissipative/ribosome/releases/download/v0.1.0/$name.tar.gz"
-curl -LO "https://github.com/dissipative/ribosome/releases/download/v0.1.0/SHA256SUMS"
+name=ribo_v0.2.0_darwin_arm64
+curl -LO "https://github.com/dissipative/ribosome/releases/download/v0.2.0/$name.tar.gz"
+curl -LO "https://github.com/dissipative/ribosome/releases/download/v0.2.0/SHA256SUMS"
 grep "$name" SHA256SUMS | shasum -a 256 -c   # on Linux: sha256sum -c
 tar -xzf "$name.tar.gz"
 sudo mv "$name/ribo" /usr/local/bin/
@@ -177,7 +177,7 @@ gzip -dc gbinv1.seq.gz | ribo gc --in-format genbank
 | `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
 | `-j`, `--threads` | Maximum number of CPUs, or `max` for all of them. It has an effect from 1 MiB of input. | `1` |
 
-The options `--threads` and `--in-format` are not in v0.1.0. The output does not depend on `--threads`. This option helps most for six frames of a large file:
+The output does not depend on `--threads`. This option helps most for six frames of a large file:
 
 ```sh
 ribo translate --frame 6 --append-frame --threads max --out-file proteins.fas genes.fas

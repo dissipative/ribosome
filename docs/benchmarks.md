@@ -605,7 +605,7 @@ With more processes, orfipy writes the records in an order that can change. The 
 
 The work is not identical: Ribosome also finds and stores each nested ORF, and it reads all records before the search. `Set.FindORFs` has no option for the longest ORF only.
 
-Ribosome has no function that returns the regions between stop codons, and such a search is not part of the v0.1 contract.
+Ribosome has no function that returns the regions between stop codons, and such a search is not part of the contract.
 The six frames of `ribo translate --frame 6` hold the same regions, so OrfM is a tool of the translation cases and not of the ORF cases. A user of `ribo` must split each protein at `*`, and this step is not in the time.
 Since version 2.0, OrfM is a Rust program. The paper of 2016 describes the older C program.
 

@@ -11,9 +11,9 @@ They also compare real genes, and each CDS of three GenBank records, with the pr
 - Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
 - Transcription, reverse complement, GC content, and ORFs in the three forward frames.
 - FASTA input and output, one record at a time.
-- The command `ribo` for FASTA and GenBank files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes. Version v0.1.0 has only `translate` and reads only FASTA.
-- GenBank input and output with all fields, features, and locations, one record at a time. Version v0.1.0 reads and writes only a part of the fields.
-- Translation of the CDS features of a GenBank record, with introns, both strands, partial ends, and `/transl_except`. It is not in v0.1.0.
+- The command `ribo` for FASTA and GenBank files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes.
+- GenBank input and output with all fields, features, and locations, one record at a time.
+- Translation of the CDS features of a GenBank record, with introns, both strands, partial ends, and `/transl_except`.
 
 ## Installation
 
