@@ -31,7 +31,7 @@ OUT_ABS=$(cd "$OUT" && pwd)
 
 # measured runs git with the pathspec of the measured source.
 measured() {
-	git "$@" -- go.mod go.sum cmd/ribo pkg benchmark/cmd/seqkitcompare benchmark/compare-seqkit.sh
+	git "$@" -- go.mod go.sum cmd/ribo pkg benchmark/cmd/seqkitcompare benchmark/internal/compare benchmark/compare-seqkit.sh
 }
 
 sha256_files() {

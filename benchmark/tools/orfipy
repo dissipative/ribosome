@@ -1,0 +1,10 @@
+#!/usr/bin/python3
+# The start script that pip writes for orfipy, with the module path of the image.
+import sys
+
+sys.path.insert(0, "/opt/orfipy")
+
+from orfipy.__main__ import main
+
+if __name__ == "__main__":
+    sys.exit(main())

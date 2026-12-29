@@ -10,12 +10,9 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,6 +21,8 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/dissipative/ribosome/benchmark/internal/compare"
 )
 
 // setting is one thread setting for both commands. Ribosome has no thread option.
@@ -45,13 +44,13 @@ func main() {
 		flag.Usage()
 		os.Exit(2)
 	}
-	if err := compare(*ribosome, *seqkit, *work, *out, *count); err != nil {
+	if err := compareCommands(*ribosome, *seqkit, *work, *out, *count); err != nil {
 		fmt.Fprintln(os.Stderr, "seqkitcompare:", err)
 		os.Exit(1)
 	}
 }
 
-func compare(ribosome, seqkit, work, out string, count int) error {
+func compareCommands(ribosome, seqkit, work, out string, count int) error {
 	settings := []setting{
 		{name: "one thread", single: true, threads: 1},
 		{name: "SeqKit default, 4 threads", threads: 4, inputs: "short-large long-large"},
@@ -59,13 +58,13 @@ func compare(ribosome, seqkit, work, out string, count int) error {
 
 	fmt.Println("== generate inputs")
 	manifest := "input\talphabet\trecords\tbases\tlongest_record\tbytes\tseed\tgeneration_rule\tsha256\n"
-	for _, spec := range inputSpecs {
-		info, err := generate(filepath.Join(work, spec.name+".fas"), spec)
+	for _, spec := range compare.Inputs {
+		info, err := compare.Generate(filepath.Join(work, spec.Name+".fas"), spec)
 		if err != nil {
 			return err
 		}
 		manifest += fmt.Sprintf("%s\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%s\n",
-			spec.name, spec.alphabet, spec.records, info.bases, info.longest, info.bytes, spec.seed(), generationRule, info.sha256)
+			spec.Name, spec.Alphabet, spec.Records, info.Bases, info.Longest, info.Bytes, spec.Seed(), compare.GenerationRule, info.SHA256)
 	}
 	if err := os.WriteFile(filepath.Join(out, "inputs.tsv"), []byte(manifest), 0o644); err != nil {
 		return err
@@ -76,25 +75,25 @@ func compare(ribosome, seqkit, work, out string, count int) error {
 	output := filepath.Join(work, "protein.fas")
 	expected := map[string]string{} // output checksum for each input and frame option
 	outputs := "input\tframes\tribosome_bytes\tribosome_sha256\tseqkit_bytes\tseqkit_sha256\n"
-	for _, spec := range inputSpecs {
+	for _, spec := range compare.Inputs {
 		for _, frames := range []string{"1", "6"} {
 			var sums, sizes [2]string
 			for i, name := range []string{"ribosome", "seqkit"} {
-				args := arguments(name, frames, 1, filepath.Join(work, spec.name+".fas"), output)
+				args := arguments(name, frames, 1, filepath.Join(work, spec.Name+".fas"), output)
 				if _, err := run(commands[name], args, true); err != nil {
 					return err
 				}
-				sum, size, err := checksum(output)
+				sum, size, err := compare.Checksum(output)
 				if err != nil {
 					return err
 				}
 				sums[i], sizes[i] = sum, strconv.FormatInt(size, 10)
 			}
-			outputs += strings.Join([]string{spec.name, frames, sizes[0], sums[0], sizes[1], sums[1]}, "\t") + "\n"
+			outputs += strings.Join([]string{spec.Name, frames, sizes[0], sums[0], sizes[1], sums[1]}, "\t") + "\n"
 			if sums[0] != sums[1] {
-				return fmt.Errorf("input %s, frames %s: the outputs are different", spec.name, frames)
+				return fmt.Errorf("input %s, frames %s: the outputs are different", spec.Name, frames)
 			}
-			expected[spec.name+frames] = sums[0]
+			expected[spec.Name+frames] = sums[0]
 		}
 	}
 	if err := os.WriteFile(filepath.Join(out, "outputs.tsv"), []byte(outputs), 0o644); err != nil {
@@ -110,12 +109,12 @@ func compare(ribosome, seqkit, work, out string, count int) error {
 	var cases []*result
 	for _, s := range settings {
 		fmt.Println("== measure:", s.name)
-		for _, spec := range inputSpecs {
-			if s.inputs != "" && !strings.Contains(" "+s.inputs+" ", " "+spec.name+" ") {
+		for _, spec := range compare.Inputs {
+			if s.inputs != "" && !strings.Contains(" "+s.inputs+" ", " "+spec.Name+" ") {
 				continue
 			}
 			for _, frames := range []string{"1", "6"} {
-				c := &result{setting: s.name, input: spec.name, frames: frames, usage: map[string][]usage{}}
+				c := &result{setting: s.name, input: spec.Name, frames: frames, usage: map[string][]usage{}}
 				cases = append(cases, c)
 				for sample := 1; sample <= count; sample++ {
 					order := []string{"ribosome", "seqkit"}
@@ -127,16 +126,16 @@ func compare(ribosome, seqkit, work, out string, count int) error {
 						if err := os.Remove(output); err != nil {
 							return err
 						}
-						args := arguments(name, frames, s.threads, filepath.Join(work, spec.name+".fas"), output)
+						args := arguments(name, frames, s.threads, filepath.Join(work, spec.Name+".fas"), output)
 						u, err := run(commands[name], args, s.single)
 						if err != nil {
 							return err
 						}
-						if sum, _, err := checksum(output); err != nil || sum != expected[spec.name+frames] {
-							return fmt.Errorf("%s, input %s, frames %s: wrong output in a timed run (error %v)", name, spec.name, frames, err)
+						if sum, _, err := compare.Checksum(output); err != nil || sum != expected[spec.Name+frames] {
+							return fmt.Errorf("%s, input %s, frames %s: wrong output in a timed run (error %v)", name, spec.Name, frames, err)
 						}
 						c.usage[name] = append(c.usage[name], u)
-						fmt.Fprintf(raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", s.name, spec.name, frames,
+						fmt.Fprintf(raw, "%s\t%s\t%s\t%d\t%d\t%s\t%.6f\t%.6f\t%.6f\t%d\n", s.name, spec.Name, frames,
 							sample, position+1, name, u.wall.Seconds(), u.user.Seconds(), u.system.Seconds(), u.peak)
 					}
 				}
@@ -187,15 +186,4 @@ func run(path string, args []string, single bool) (usage, error) {
 		peak *= 1024 // Other systems report kilobytes.
 	}
 	return usage{wall: wall, user: cmd.ProcessState.UserTime(), system: cmd.ProcessState.SystemTime(), peak: peak}, nil
-}
-
-func checksum(name string) (sum string, size int64, err error) {
-	f, err := os.Open(name)
-	if err != nil {
-		return "", 0, err
-	}
-	defer f.Close()
-	h := sha256.New()
-	size, err = io.Copy(h, f)
-	return hex.EncodeToString(h.Sum(nil)), size, err
 }

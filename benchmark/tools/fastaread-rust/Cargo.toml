@@ -1,0 +1,16 @@
+[package]
+name = "fastaread-rust"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+# Without the default features, the crate does not read compressed files.
+needletail = { version = "=0.7.4", default-features = false }
+seq_io = "=0.3.4"
+
+# Cargo uses opt-level 3 for a release build.
+[profile.release]
+lto = true
+codegen-units = 1
+panic = "abort"
