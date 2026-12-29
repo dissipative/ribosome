@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -45,6 +46,19 @@ func TestWriteFileOutput(t *testing.T) {
 	}
 }
 
+func TestWriteFileGenbank(t *testing.T) {
+	complete := completeRecord()
+	complete.Locus.Length = len(complete.Sequence.String())
+	records := []record.Record{complete, {ID: "b", Sequence: record.NewSequence("MF")}, complete}
+	path := filepath.Join(t.TempDir(), "output.gb")
+	if err := WriteFile(path, Genbank, records); err != nil {
+		t.Fatal(err)
+	}
+	if again, err := ReadFile(path, Genbank); err != nil || !reflect.DeepEqual(again, records) {
+		t.Errorf("got %+v and error %v, want %+v", again, err, records)
+	}
+}
+
 func TestWriteFileErrors(t *testing.T) {
 	sequence := record.NewSequence("ACGT")
 	for _, tc := range []struct {
@@ -59,6 +73,8 @@ func TestWriteFileErrors(t *testing.T) {
 		{"nil sequence", "output.fas", Fasta, record.Record{ID: "a"}, nil},
 		{"digit in the sequence", "output.fas", Fasta, record.Record{ID: "a", Sequence: record.NewSequence("1 ACGT")}, ErrUnwritableRecord},
 		{"empty ID", "output.fas", Fasta, record.Record{Sequence: sequence}, ErrUnwritableRecord},
+		{"space in the ID of a GenBank record", "output.gb", Genbank, record.Record{ID: "a b", Sequence: sequence}, ErrUnwritableRecord},
+		{"GenBank record without a sequence", "output.gb", Genbank, record.Record{ID: "a"}, ErrUnwritableRecord},
 		{"line feed in the ID", "output.fas", Fasta, record.Record{ID: "a\n>b", Sequence: sequence}, ErrUnwritableRecord},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

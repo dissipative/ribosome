@@ -2,11 +2,17 @@ package bioio
 
 import (
 	"errors"
-	"github.com/dissipative/ribosome/pkg/bioio/record"
 	"io"
 	"os"
+
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 )
 
+// ErrUnwritableRecord is the error of a FASTAWriter or a GenbankWriter for a record
+// that a reader cannot read back from the output without a change.
+var ErrUnwritableRecord = errors.New("record has no equal form in the file format")
+
+// Format is the format of a sequence file.
 type Format int
 
 const (
@@ -36,7 +42,8 @@ func ReadFile(filename string, format Format) ([]record.Record, error) {
 }
 
 // WriteFile creates or truncates a file and writes all records to it.
-// For Genbank, it writes only the ID, the description, and the sequence.
+// For Genbank, it writes all fields, as a GenbankWriter does. It returns
+// ErrUnwritableRecord for a record that ReadFile cannot read back.
 // It returns the first write error, or the error of the file close.
 // After an error, the content of the file is not complete.
 func WriteFile(filename string, format Format, sequences []record.Record) error {

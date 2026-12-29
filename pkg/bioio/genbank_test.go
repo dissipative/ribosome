@@ -1,10 +1,10 @@
 package bioio
 
 import (
-	"bytes"
 	"errors"
 	"io"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"testing/iotest"
@@ -300,7 +300,7 @@ func TestReadGenbankSourceError(t *testing.T) {
 }
 
 // FuzzReadGenbank checks that malformed input gives an error with a line
-// number, and that the reader returns the fields of writeGenbank unchanged.
+// number, and that a write and read cycle does not change a record.
 func FuzzReadGenbank(f *testing.F) {
 	for _, s := range []string{
 		genbankFileDNA, genbankFileProtein, genbankInvalid1, genbankInvalid2, "", "LOCUS", "LOCUS A\nVERSION\n",
@@ -318,23 +318,16 @@ func FuzzReadGenbank(f *testing.F) {
 			return
 		}
 
-		var want []record.Record
 		for _, r := range records {
 			if r.ID == "" || r.Sequence == nil || r.Sequence.String() == "" && r.Contig == "" {
 				t.Fatalf("incomplete record: %+v", r)
 			}
-			if r.Sequence.String() == "" {
-				return // The writer does not write CONTIG.
+			if slices.ContainsFunc(r.Features, func(f record.Feature) bool { return f.Key == "LOCUS" }) {
+				continue // In the standard column, this key starts a new record.
 			}
-			want = append(want, record.Record{ID: r.ID, Description: r.Description, Sequence: r.Sequence})
-		}
-		var output bytes.Buffer
-		if err := writeGenbank(&output, records); err != nil {
-			t.Fatal(err)
-		}
-		again, err := readGenbank(&output)
-		if err != nil || !reflect.DeepEqual(again, want) {
-			t.Fatalf("after a write and read cycle: %+v, %v; want %+v", again, err, want)
+			if err := checkGenbankCycle(r); err != nil {
+				t.Fatal(err)
+			}
 		}
 	})
 }

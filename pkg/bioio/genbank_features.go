@@ -85,10 +85,12 @@ func isMisplacedFeature(body string) bool {
 	return err == nil
 }
 
-// separator returns the text for a line break in a quoted value. A protein has no
-// spaces.
+// translationStart is the start of a protein, which has no spaces.
+const translationStart = "/translation="
+
+// separator returns the text for a line break in a quoted value.
 func (t *featureTable) separator() string {
-	if strings.HasPrefix(t.text.String(), "/translation=") {
+	if strings.HasPrefix(t.text.String(), translationStart) {
 		return ""
 	}
 	return " "

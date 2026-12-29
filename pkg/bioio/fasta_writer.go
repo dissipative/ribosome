@@ -3,14 +3,9 @@ package bioio
 import (
 	"bufio"
 	"bytes"
-	"errors"
 	"fmt"
 	"io"
 )
-
-// ErrUnwritableRecord is the error for a record that a FASTAReader cannot
-// read back from the output.
-var ErrUnwritableRecord = errors.New("record has no equal FASTA form")
 
 // FASTAWriter writes FASTA records to a buffer. Call Flush after the last record.
 // One goroutine at a time can use a FASTAWriter.

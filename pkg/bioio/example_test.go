@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dissipative/ribosome/pkg/bioio"
+	"github.com/dissipative/ribosome/pkg/bioio/record"
 )
 
 func ExampleFASTAReader() {
@@ -94,4 +95,36 @@ ORIGIN
 	// Output:
 	// AB1 circular
 	// COI 2..>7 ATGGCC [GeneID:1 taxon:2]
+}
+
+// This example writes a gene that is on the reverse strand.
+func ExampleGenbankWriter() {
+	location, err := record.ParseLocation("complement(2..>7)")
+	if err != nil {
+		panic(err)
+	}
+	r := record.Record{
+		ID:       "AB1",
+		Locus:    record.Locus{Unit: record.BasePairs, Molecule: "DNA", Topology: record.Linear, Division: "INV", Date: "22-SEP-2009"},
+		Origin:   "1 bp upstream of EcoRI site.",
+		Sequence: record.NewSequence("aatggcctgaaa"),
+		Features: []record.Feature{{Key: "gene", Location: location, Qualifiers: []record.Qualifier{{Name: "gene", Value: "COI"}}}},
+	}
+	writer := bioio.NewGenbankWriter(os.Stdout)
+	if err := writer.Write(r); err != nil {
+		panic(err)
+	}
+	if err := writer.Flush(); err != nil {
+		panic(err)
+	}
+	// Output:
+	// LOCUS       AB1                       12 bp    DNA     linear   INV 22-SEP-2009
+	// ACCESSION   .
+	// KEYWORDS    .
+	// FEATURES             Location/Qualifiers
+	//      gene            complement(2..>7)
+	//                      /gene="COI"
+	// ORIGIN      1 bp upstream of EcoRI site.
+	//         1 aatggcctga aa
+	// //
 }

@@ -8,6 +8,9 @@
 - `ribo translate`, `ribo orf`, and `ribo gc` also read GenBank files. The option `-i`, `--in-format` selects the format. With the default `auto`, `LOCUS` as the first word selects GenBank. Version v0.1.0 returned an error for such input.
 - `ribo tables` lists the genetic code tables, or the start and stop codons of one table. The message for an unknown table names this command.
 - `bioio.GenbankReader` reads one GenBank record at a time, with all fields. `Line` gives the line of the record. `record.Record` has new fields for features, references, comments, and other data, and `record.ParseLocation` reads a location.
+- `bioio.GenbankWriter` writes one GenBank record at a time, with all fields. A reader returns an equal record from its output. For a record without such a form, it returns `ErrUnwritableRecord` and writes nothing.
+- `bioio.WriteFile` with the format `Genbank` writes all fields. Version v0.1.0 wrote only the ID, the description, and the sequence. It now returns `ErrUnwritableRecord` for a record that a reader cannot read back, also for a nil sequence, which caused a panic.
+- The text of `bioio.ErrUnwritableRecord` is now `record has no equal form in the file format`. It named only FASTA.
 - `bioio.ReadFile` returns an error for a damaged GenBank feature table. Version v0.1.0 ignored the table. The contract lists [all changes](docs/v0.1-contract.md#genbank-changes-after-v010).
 - The packages have descriptions in the Go documentation.
 - `cmd/example_app` is removed. `ribo orf`, `ribo gc`, and `ribo tables` do its work, also for GenBank files.
