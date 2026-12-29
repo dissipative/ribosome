@@ -19,7 +19,8 @@ var ErrUnresolvedLocation = errors.New("location without bases of this record")
 //
 // Extract returns ErrUnresolvedLocation for an Order, a Text, a Site, a location
 // with an accession number, a span without bases, and a position outside the
-// sequence. It ignores the marks of an end that is not exact.
+// sequence. It ignores the marks of an end that is not exact. The result has no length
+// limit: with many overlapping parts, it is much longer than the sequence.
 func (r Record) Extract(l Location) (string, error) {
 	segments, err := r.appendSegments(nil, l)
 	if err != nil {

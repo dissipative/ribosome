@@ -34,8 +34,8 @@ func (r *genbankReader) Read() (bioio.FASTARecord, error) {
 	return bioio.FASTARecord{Header: r.header, Sequence: r.sequence, Line: line}, nil
 }
 
-// appendHeader appends the header that NCBI gives the record in a FASTA file: the
-// accession number with the version, and the definition.
+// appendHeader appends the accession number with the version, and the definition with
+// the period at its end.
 func appendHeader(dst []byte, r record.Record) []byte {
 	switch {
 	case r.Accession == "":
