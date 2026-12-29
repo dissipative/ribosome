@@ -9,12 +9,19 @@ DOCKER ?= docker
 DOCKER_IMAGE ?= golang:$(GO_VERSION)
 # This volume holds the module cache and the build cache of the containers.
 DOCKER_VOLUME ?= ribosome-go
+# The check tools. "go run" downloads them one time, so go.mod does not need them.
+GOCYCLO := github.com/fzipp/gocyclo/cmd/gocyclo@v0.6.0
+STATICCHECK := honnef.co/go/tools/cmd/staticcheck@v0.8.2
+# The limits of AGENTS.md. Do not raise them for one function or one file.
+MAX_COMPLEXITY := 16
+MAX_LINES := 350
+MAX_TEST_LINES := 800
 # The directory of the release archives. It must not exist.
 DIST ?= dist
 # The systems and processors of the release archives.
 PLATFORMS := linux_amd64 linux_arm64 darwin_amd64 darwin_arm64
 
-CHECKS := fmt vet test shuffle race build bench-smoke
+CHECKS := fmt vet lint complexity size test shuffle race build bench-smoke
 
 .DEFAULT_GOAL := help
 .PHONY: help check $(CHECKS) charts dist docker-check $(addprefix docker-,$(CHECKS)) docker-clean
@@ -32,6 +39,22 @@ fmt: ## Check the format of all Go files with gofmt
 vet: ## Run go vet
 	$(GO) vet ./...
 	$(GO) -C benchmark vet ./...
+
+lint: ## Run all checks of staticcheck
+	$(GO) run $(STATICCHECK) -checks all ./...
+	$(GO) -C benchmark run $(STATICCHECK) -checks all ./...
+
+complexity: ## Check the cyclomatic complexity of all functions except tests
+	$(GO) run $(GOCYCLO) -ignore '_test\.go$$' -over $(MAX_COMPLEXITY) *.go benchmark cmd internal pkg
+
+size: ## Check the number of lines of all Go files except generated files
+	@bad=0; for file in $$(find *.go benchmark cmd internal pkg -name '*.go'); do \
+		case $$file in *_test.go) limit=$(MAX_TEST_LINES);; *) limit=$(MAX_LINES);; esac; \
+		lines=$$(($$(wc -l < $$file))); \
+		if [ $$lines -gt $$limit ] && ! grep -q '^// Code generated .* DO NOT EDIT\.$$' $$file; then \
+			echo "$$file has $$lines lines, and the limit is $$limit"; bad=1; \
+		fi; \
+	done; exit $$bad
 
 test: ## Run all tests
 	$(GO) test -count=1 ./...

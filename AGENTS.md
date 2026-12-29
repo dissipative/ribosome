@@ -68,6 +68,17 @@ Do not claim performance gains without equivalent inputs, correct outputs, and r
 - Do not add a constant if the literal is the standard notation and is clear, for example frame `-1` or amino acid `'M'`.
 - Validate values of these types in exported functions, because a conversion such as `TableID(99)` compiles.
 
+## Code quality
+
+`make check` applies these limits to both modules. Generated files are exempt.
+
+- The cyclomatic complexity of a function is at most 16. Tests are exempt.
+- A Go file has at most 350 lines, and a test file has at most 800 lines.
+- `staticcheck` gives no findings.
+- If a check fails, change the structure of the code. Do not raise a limit or suppress a size finding.
+- To suppress one `staticcheck` rule, write its code and the reason in the comment.
+- Add a goroutine only if a recorded measurement shows the gain. Keep the serial code as the reference for the tests.
+
 ## Build and validation
 
 Run the commands that apply to the change.
