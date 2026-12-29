@@ -69,3 +69,30 @@ func ExampleTranslator_AppendTranslateFrame() {
 	// -2 *N
 	// -3 KT
 }
+
+// This example prints the GC content and the longest ORF of the forward strand.
+func ExampleRNASequence_FindORFs() {
+	rna, err := sequence.NewRNASequence("CAUGGCCUGAAUGUUUGGCUAA")
+	if err != nil {
+		panic(err)
+	}
+	table, err := sequence.GetCodonTable(sequence.Standard)
+	if err != nil {
+		panic(err)
+	}
+	orfs, err := rna.FindORFs(1, &table)
+	if err != nil {
+		panic(err)
+	}
+	var longest sequence.ORF
+	for _, orf := range orfs {
+		if orf.Codons > longest.Codons {
+			longest = orf
+		}
+	}
+	fmt.Printf("GC content %.3f, %d ORFs\n", sequence.GCContent(rna), len(orfs))
+	fmt.Printf("%d to %d, frame %d: %s\n", longest.Start, longest.End, longest.Frame, longest.ProteinSeq)
+	// Output:
+	// GC content 0.455, 2 ORFs
+	// 10 to 22, frame 2: MFG*
+}

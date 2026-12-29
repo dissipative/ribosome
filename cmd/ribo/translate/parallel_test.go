@@ -94,12 +94,12 @@ func TestThreadsOutput(t *testing.T) {
 		"mitochondrial sequences": strings.Repeat(string(mitochondrial), 4),
 	}
 	settings := []options{
-		{Table: 1, Frames: frameList{1}, LineWidth: 60},
-		{Table: 5, Frames: frameList{1, 2, 3, -1, -2, -3}, LineWidth: 60, AppendFrame: true},
-		{Table: 1, Frames: frameList{-2, 3}, LineWidth: 0},
-		{Table: 1, Frames: frameList{-3, 2}, LineWidth: 7},
-		{Table: 1, Frames: frameList{-1}, LineWidth: 1},
-		{Table: 1, Frames: frameList{3, -3}, LineWidth: unitSize + 1},
+		{Table: 1, Frames: cli.Frames{1}, LineWidth: 60},
+		{Table: 5, Frames: cli.Frames{1, 2, 3, -1, -2, -3}, LineWidth: 60, AppendFrame: true},
+		{Table: 1, Frames: cli.Frames{-2, 3}, LineWidth: 0},
+		{Table: 1, Frames: cli.Frames{-3, 2}, LineWidth: 7},
+		{Table: 1, Frames: cli.Frames{-1}, LineWidth: 1},
+		{Table: 1, Frames: cli.Frames{3, -3}, LineWidth: unitSize + 1},
 	}
 	for name, input := range inputs {
 		for _, opts := range settings {
@@ -116,8 +116,8 @@ func TestThreadsOutput(t *testing.T) {
 func TestThreadsLongRecord(t *testing.T) {
 	input := fastaText(100, copyLimit+1, 100, copyLimit-20, copyLimit+2)
 	for _, opts := range []options{
-		{Table: 1, Frames: frameList{1, -3}, LineWidth: 60},
-		{Table: 1, Frames: frameList{-2}, LineWidth: 0},
+		{Table: 1, Frames: cli.Frames{1, -3}, LineWidth: 60},
+		{Table: 1, Frames: cli.Frames{-2}, LineWidth: 0},
 	} {
 		t.Run(fmt.Sprintf("width %d", opts.LineWidth), func(t *testing.T) {
 			t.Parallel()
@@ -162,7 +162,7 @@ func TestThreadsErrors(t *testing.T) {
 		"error at the start":  func() io.Writer { return &limitedWriter{0, syscall.ENOSPC} },
 		"error in the middle": func() io.Writer { return &limitedWriter{100_000, syscall.ENOSPC} },
 	}
-	opts := options{Table: 1, Frames: frameList{1, -1}, LineWidth: 60}
+	opts := options{Table: 1, Frames: cli.Frames{1, -1}, LineWidth: 60}
 	for _, tc := range tests {
 		for name, output := range outputs {
 			t.Run(tc.name+", "+name, func(t *testing.T) {
@@ -182,7 +182,7 @@ func TestThreadsErrors(t *testing.T) {
 // TestThreadsWriteError checks each output size around the block borders. The
 // serial translation finds an output error only when a later byte needs the block.
 func TestThreadsWriteError(t *testing.T) {
-	opts := options{Table: 1, Frames: frameList{1}, LineWidth: 60}
+	opts := options{Table: 1, Frames: cli.Frames{1}, LineWidth: 60}
 	for _, size := range []int{5*blockSize - 1, 5 * blockSize, 5*blockSize + 1, 6*blockSize - 1, 6 * blockSize, 6*blockSize + 1} {
 		// The output of a record has four bytes more than its header text.
 		valid := strings.Repeat(">"+strings.Repeat("h", 96)+"\nATG\n", size/100-1) +
@@ -207,7 +207,7 @@ func TestThreadsErrorWithoutInput(t *testing.T) {
 
 	result := make(chan error, 1)
 	go func() {
-		opts := options{Table: 1, Frames: frameList{1}, LineWidth: 60, limits: limits{workers: 4}}
+		opts := options{Table: 1, Frames: cli.Frames{1}, LineWidth: 60, limits: limits{workers: 4}}
 		result <- translate(opts, source, &limitedWriter{0, syscall.ENOSPC})
 	}()
 	select {
@@ -248,7 +248,7 @@ func TestThreadsStop(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			before := runtime.NumGoroutine()
 			input := &countingReader{Reader: io.MultiReader(strings.NewReader(tc.prefix), &repeatedRecord{record: record, count: count})}
-			opts := options{Table: 1, Frames: frameList{1, 2, 3, -1, -2, -3}, LineWidth: 60, limits: limits{workers: 2}}
+			opts := options{Table: 1, Frames: cli.Frames{1, 2, 3, -1, -2, -3}, LineWidth: 60, limits: limits{workers: 2}}
 			if err := translate(opts, input, tc.output); err == nil {
 				t.Error("got no error")
 			}
@@ -361,7 +361,7 @@ func TestThreadsMemory(t *testing.T) {
 			allocated := func(total int) uint64 {
 				var before, after runtime.MemStats
 				runtime.ReadMemStats(&before)
-				opts := options{Table: 1, Frames: frameList{1}, LineWidth: 60, limits: limits{workers: threads}}
+				opts := options{Table: 1, Frames: cli.Frames{1}, LineWidth: 60, limits: limits{workers: threads}}
 				if err := translate(opts, &repeatedRecord{record: record, count: total / bases}, io.Discard); err != nil {
 					t.Fatal(err)
 				}

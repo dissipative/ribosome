@@ -35,6 +35,7 @@ jobs:
           tar -C check --strip-components=1 -xzf "dist/ribo_${GITHUB_REF_NAME}_linux_amd64.tar.gz"
           test "$(check/ribo --version)" = "ribo $GITHUB_REF_NAME"
           test "$(printf '>a\nATGTTTTAA\n' | check/ribo translate)" = "$(printf '>a\nMF*')"
+          test "$(printf '>a\nATGTAA\n' | check/ribo orf -m 1)" = "$(printf '>a_orf=1 start=0 end=6 frame=1 codons=2\nM*')"
           test "$(printf '>a\nGCAT\n' | check/ribo gc)" = "$(printf 'id\tlength\tgc\tother\na\t4\t0.500000\t0')"
       - name: Read the release notes from the changelog
         run: |

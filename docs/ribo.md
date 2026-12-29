@@ -2,10 +2,11 @@
 
 `ribo` is the command of the [Ribosome](https://github.com/dissipative/ribosome) library.
 - `ribo translate` reads DNA or RNA records from a FASTA file and writes their proteins as FASTA.
+- `ribo orf` finds open reading frames (ORFs) in both strands and writes their proteins or positions.
 - `ribo gc` writes a table with the GC content of each record.
 - `ribo tables` lists the genetic codes.
 
-The commands `gc` and `tables` are not in v0.1.0.
+The commands `orf`, `gc`, and `tables` are not in v0.1.0.
 
 ## Installation
 
@@ -75,6 +76,30 @@ LWSSY
 Table 1 is the default. `ribo tables` lists all tables, and `ribo tables 5` shows the start and stop codons of table 5.
 The NCBI page [The Genetic Codes](https://www.ncbi.nlm.nih.gov/Taxonomy/Utils/wprintgc.cgi) has the complete tables.
 
+## Open reading frames
+
+```sh
+printf '>gene1 first gene\nATGTTTTAA\n>gene2\nCCTTAAAACAT\n' | ribo orf --min-codons 1
+```
+
+Output:
+
+```text
+>gene1_orf=1 start=0 end=9 frame=1 codons=3 first gene
+MF*
+>gene2_orf=1 start=2 end=11 frame=-1 codons=3
+MF*
+```
+
+`start` counts from zero, and `end` is the position after the last base. Both apply to the source record, also for a reverse frame.
+Most short ORFs occur by chance. For a search for genes, use a higher minimum, such as `--min-codons 100`.
+
+`--tsv` writes a table with the positions, the frame, and the codons:
+
+```sh
+ribo orf --transl-table 5 --min-codons 100 --tsv genomes.fas
+```
+
 ## GC content
 
 ```sh
@@ -129,13 +154,27 @@ Without a file, or with `-`, the command reads stdin. This command reads a compr
 gzip -dc genes.fas.gz | ribo translate --frame 6 --append-frame --out-file proteins.fas
 ```
 
+## Options of ribo orf
+
+| Option | Effect | Default |
+| --- | --- | --- |
+| `-T`, `--transl-table` | Number of the NCBI genetic code table. | `1` |
+| `-f`, `--frame` | Frames, as for `ribo translate`. `1,2,3` selects the forward strand. | `6` |
+| `-m`, `--min-codons` | Minimum number of codons, with the start codon and the stop codon. | `10` |
+| `-s`, `--start` | Start codons, separated by commas, for example `ATG,GTG`. | codons of the table |
+| `-a`, `--all-starts` | Writes an ORF for each start codon, also inside another ORF. | off |
+| `--tsv` | Writes a table and no proteins. | off |
+| `-o`, `--out-file` | Output file, or `-` for stdout. | `-` |
+| `-w`, `--line-width` | Maximum length of a sequence line, or `0` for one line. | `60` |
+
 The only option of `ribo gc` is `--out-file`.
 
 ## Result and errors
 
 - `*` is a stop codon. `X` is a codon with a gap, or an ambiguous codon with more than one possible amino acid.
 - The command removes spaces and digits inside sequence lines, so numbered sequence blocks are valid input.
-- It stops at a record with both `T` and `U`, or with a symbol outside the nucleotide alphabet. The output then holds the records before this record.
+- A record without an ORF gives no output of `ribo orf`. Many gene fragments have no complete ORF. Each protein of `ribo orf` starts with `M`.
+- Each command stops at a record with both `T` and `U`, or with a symbol outside the nucleotide alphabet. The output then holds the records before this record.
 - The exit code is 0 for success, 1 for an input or output error, and 2 for an incorrect option. Messages go to stderr.
 - The peak memory depends on the longest record, not on the file size. This is also true with `--threads`.
 

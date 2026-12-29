@@ -2,12 +2,11 @@
 package translate
 
 import (
-	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"runtime"
 	"strconv"
-	"strings"
 
 	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
 	"github.com/dissipative/ribosome/pkg/bioio"
@@ -27,7 +26,7 @@ var command = cli.Command{Name: "ribo translate", Usage: "[options] [file]", Des
 
 type options struct {
 	Table       int         `short:"T" long:"transl-table" value-name:"ID" default:"1" description:"NCBI genetic code table"`
-	Frames      frameList   `short:"f" long:"frame" value-name:"LIST" default:"1" description:"frames, separated by commas: 1, 2, 3, -1, -2, -3, or 6 for all six frames"`
+	Frames      cli.Frames  `short:"f" long:"frame" value-name:"LIST" default:"1" description:"frames, separated by commas: 1, 2, 3, -1, -2, -3, or 6 for all six frames"`
 	AppendFrame bool        `short:"F" long:"append-frame" description:"append the frame to each record ID, for example seq1_frame=-1"`
 	OutFile     string      `short:"o" long:"out-file" value-name:"FILE" default:"-" description:"output file, or - for stdout"`
 	LineWidth   int         `short:"w" long:"line-width" value-name:"N" default:"60" description:"maximum length of a sequence line, or 0 for one line"`
@@ -76,25 +75,6 @@ func (c threadCount) limits(available, frames int) limits {
 	return limits{cpus: count, workers: count, startSize: minParallelSize}
 }
 
-// frameList is the value of the frame option.
-type frameList []int
-
-// UnmarshalFlag adds the frames of one option value to the list.
-func (l *frameList) UnmarshalFlag(value string) error {
-	for _, text := range strings.Split(value, ",") {
-		frame, err := strconv.Atoi(text)
-		switch {
-		case err == nil && frame == 6:
-			*l = append(*l, 1, 2, 3, -1, -2, -3)
-		case err == nil && frame != 0 && -3 <= frame && frame <= 3:
-			*l = append(*l, frame)
-		default:
-			return fmt.Errorf("%q is not a frame", text)
-		}
-	}
-	return nil
-}
-
 // Run executes the command with the arguments after its name and returns the
 // exit code. It writes only protein FASTA to stdout. The help text and all
 // diagnostics go to stderr.
@@ -116,17 +96,10 @@ func parse(args []string) (opts options, file string, err error) {
 	if file, err = cli.InputFile(files); err != nil {
 		return opts, "", err
 	}
-	if opts.LineWidth < 0 {
-		return opts, "", fmt.Errorf("the line width %d is negative", opts.LineWidth)
+	if err := errors.Join(opts.Frames.Check(), cli.CheckLineWidth(opts.LineWidth)); err != nil {
+		return opts, "", err
 	}
 	opts.limits = opts.Threads.limits(runtime.GOMAXPROCS(0), len(opts.Frames))
-	selected := map[int]bool{}
-	for _, frame := range opts.Frames {
-		if selected[frame] {
-			return opts, "", fmt.Errorf("frame %d is selected more than one time", frame)
-		}
-		selected[frame] = true
-	}
 	if _, err := cli.CodonTable(opts.Table); err != nil {
 		return opts, "", err
 	}
@@ -199,8 +172,7 @@ func translateRecords(opts options, translator *sequence.Translator, reader *cli
 // appendFrameHeader appends the header of a record to dst, with the frame
 // after the record ID. For frame -1, "a b" gives "a_frame=-1 b".
 func appendFrameHeader(dst []byte, record bioio.FASTARecord, frame int) []byte {
-	id := record.ID()
-	end := bytes.Index(record.Header, id) + len(id)
+	end := cli.IDEnd(record)
 	dst = append(dst, record.Header[:end]...)
 	dst = append(dst, "_frame="...)
 	dst = strconv.AppendInt(dst, int64(frame), 10)

@@ -1,6 +1,7 @@
 // Command orfs finds the ORFs of a DNA FASTA file with Set.FindORFs and writes
-// their proteins in the format of "orfipy --pep". The ribo command has no ORF
-// search, so this program gives the cost of the library in a complete process.
+// their proteins in the format of "orfipy --pep". It gives the cost of the library
+// for many records in a complete process. The command "ribo orf" has another
+// output format, and it searches one record at a time.
 //
 // Usage: orfs <minimum> <input> <output>
 //

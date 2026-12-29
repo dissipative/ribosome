@@ -39,6 +39,7 @@ func TestDocumentExamples(t *testing.T) {
 		{"README.md", "Command example", "sh", shell},
 		{"docs/ribo.md", "First translation", "sh", shell},
 		{"docs/ribo.md", "Frames and genetic codes", "sh", shell},
+		{"docs/ribo.md", "Open reading frames", "sh", shell},
 		{"docs/ribo.md", "GC content", "sh", shell},
 		{"docs/ribo.md", "Start and stop codons", "sh", shell},
 	} {

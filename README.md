@@ -11,7 +11,7 @@ They also compare real genes with the proteins that NCBI publishes.
 - Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
 - Transcription, reverse complement, GC content, and ORFs in the three forward frames.
 - FASTA input and output, one record at a time.
-- The command `ribo`: `translate` writes protein FASTA from a FASTA file, `gc` writes the GC content of each record, and `tables` lists the genetic codes. Version v0.1.0 has only `translate`.
+- The command `ribo` for FASTA files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes. Version v0.1.0 has only `translate`.
 - Partial GenBank input, without features and references. A complete GenBank parser is planned after v0.1.
 
 ## Installation
@@ -132,7 +132,7 @@ Limits of these results:
 - One very long FASTA record: `fastx` of `bio` validates it in parallel. For a record of 599,940 bases, it is 4 percent faster than `FASTAReader`.
 - Allocated bytes for FASTA input: `fastx` allocates less in all six measured pairs, because it reuses large buffers.
 - Changes in place: `bio` can complement a sequence without a new output. Ribosome has no such function.
-- General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribo` has three commands.
+- General work with sequence files: SeqKit reads FASTQ and compressed files, and it has many other commands. `ribo` has four commands.
 
 ## Design
 

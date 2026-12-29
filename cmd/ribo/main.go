@@ -9,6 +9,7 @@ import (
 
 	"github.com/dissipative/ribosome/cmd/ribo/gc"
 	"github.com/dissipative/ribosome/cmd/ribo/internal/cli"
+	"github.com/dissipative/ribosome/cmd/ribo/orf"
 	"github.com/dissipative/ribosome/cmd/ribo/tables"
 	"github.com/dissipative/ribosome/cmd/ribo/translate"
 )
@@ -17,6 +18,7 @@ const usage = `Usage: ribo <command> [options] [arguments]
 
 Commands:
   translate  Translate DNA or RNA FASTA to protein FASTA
+  orf        Find open reading frames and write their proteins or positions
   gc         Write a table with the GC content of each FASTA record
   tables     List the genetic code tables
 
@@ -40,6 +42,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	switch args[0] {
 	case "translate":
 		return translate.Run(args[1:], stdin, stdout, stderr)
+	case "orf":
+		return orf.Run(args[1:], stdin, stdout, stderr)
 	case "gc":
 		return gc.Run(args[1:], stdin, stdout, stderr)
 	case "tables":
