@@ -6,13 +6,14 @@
 
 Ribosome is a Go library and a command for verified translation of DNA and RNA to protein.
 Tests compare each codon of the 27 NCBI genetic code tables, in all six frames, with a separate reference implementation.
-They also compare real genes with the proteins that NCBI publishes.
+They also compare real genes, and each CDS of three GenBank records, with the proteins that NCBI publishes.
 
 - Translation of one frame or all six frames, with ambiguity symbols and custom codon tables.
 - Transcription, reverse complement, GC content, and ORFs in the three forward frames.
 - FASTA input and output, one record at a time.
 - The command `ribo` for FASTA and GenBank files: `translate` writes proteins, `orf` finds ORFs in both strands, and `gc` writes the GC content. `ribo tables` lists the genetic codes. Version v0.1.0 has only `translate` and reads only FASTA.
 - GenBank input and output with all fields, features, and locations, one record at a time. Version v0.1.0 reads and writes only a part of the fields.
+- Translation of the CDS features of a GenBank record, with introns, both strands, partial ends, and `/transl_except`. It is not in v0.1.0.
 
 ## Installation
 
@@ -74,7 +75,7 @@ Output:
 -3 KT
 ```
 
-The [package documentation](https://pkg.go.dev/github.com/dissipative/ribosome) has more examples, such as `bioio.FASTAReader` and `sets.Set.FindORFs`.
+The [package documentation](https://pkg.go.dev/github.com/dissipative/ribosome) has more examples, such as `bioio.FASTAReader`, `record.Record.TranslateCDS`, and `sets.Set.FindORFs`.
 
 ## Command example
 

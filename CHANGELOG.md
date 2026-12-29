@@ -11,6 +11,7 @@
 - `bioio.GenbankWriter` writes one GenBank record at a time, with all fields. A reader returns an equal record from its output. For a record without such a form, it returns `ErrUnwritableRecord` and writes nothing.
 - `bioio.WriteFile` with the format `Genbank` writes all fields. Version v0.1.0 wrote only the ID, the description, and the sequence. It now returns `ErrUnwritableRecord` for a record that a reader cannot read back, also for a nil sequence, which caused a panic.
 - The text of `bioio.ErrUnwritableRecord` is now `record has no equal form in the file format`. It named only FASTA.
+- `record.Record.Extract` returns the bases of a location, and `record.Record.TranslateCDS` returns the protein of a CDS feature in the form of `/translation`. The contract gives [the rules](docs/v0.1-contract.md#bases-and-proteins-of-features).
 - `bioio.ReadFile` returns an error for a damaged GenBank feature table. Version v0.1.0 ignored the table. The contract lists [all changes](docs/v0.1-contract.md#genbank-changes-after-v010).
 - The packages have descriptions in the Go documentation.
 - `cmd/example_app` is removed. `ribo orf`, `ribo gc`, and `ribo tables` do its work, also for GenBank files.
