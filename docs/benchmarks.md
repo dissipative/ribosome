@@ -611,18 +611,25 @@ Since version 2.0, OrfM is a Rust program. The paper of 2016 describes the older
 
 ### Recorded tool run
 
-Current run, `benchmark/results/tools-20261229T122635Z/`: 2026-12-29, 12:26 UTC, commit `72b176c`, measured source not dirty.
-The library and the command `ribo` are the source of v0.1.0 without a change.
+Current run, `benchmark/results/tools-20261230T165609Z/`: 2026-12-30, 16:56 UTC, commit `c7b1462`, measured source not dirty.
 The run used `COUNT=10` in the workflow `Benchmark` on a GitHub-hosted runner with the label `ubuntu-24.04-arm`.
 The runner is a virtual machine with 4 CPUs of the model Neoverse N2, 16.7 GB of memory, Ubuntu 24.04.5, and Docker 28.0.4.
-The run has 48 cases, 200 sample sets, and 3,830 timed processes. It took 36 minutes, with the build of the image.
+The run has 58 cases, 262 sample sets, and 4,450 timed processes. It took 37 minutes, with the build of the image.
 
-The time spread is 10 percent or less in 145 of the 200 sample sets.
-For the translation, the threads, and the ORF search, this is true for 108 of 111 sets.
-It is higher for the process start and the FASTA read, where a process takes less than 160 ms and a set has 40 samples. The highest spread is 73 percent, for `needletail` without a copy and `long-small`, with samples between 4.7 and 8.5 ms.
-In the complete run, 98.7 percent of the samples are at most 10 percent slower than the median of their set.
+The time spread is 10 percent or less in 206 of the 262 sample sets.
+For the translation with one thread and the ORF search, this is true for 101 of 103 sets. For the translation with more threads, it is true for 53 of 70 sets.
+It is higher for the process start and the FASTA read, where a process takes less than 160 ms and a set has 40 samples. The highest spread is for the start of `ribo translate`: one sample took 5.0 ms, and the median is 1.8 ms.
+In the complete run, 99.2 percent of the samples are at most 10 percent slower than the median of their set.
 
 GitHub selects the processor of a runner, and another start of the workflow can get another model. Compare only results with the same `cpu_model` in `environment.txt`.
+
+Historical run, `benchmark/results/tools-20261229T122635Z/`: 2026-12-29, 12:26 UTC, commit `72b176c`, measured source not dirty.
+The library and the command `ribo` are the source of v0.1.0 without a change. The runner had the same processor model.
+The other tools have almost equal times in the two runs: the median ratio is between 0.98 and 1.00 for each group of cases. Ribosome has these differences:
+
+- The ORF search of `very-short` takes 27 percent less time and 47 percent less memory. A record has 32 bytes in place of 136.
+- The FASTA read with validation takes 2 to 9 percent more time. The instructions of `FASTAReader` are equal in both programs. Only their addresses and the addresses of the data changed.
+- The translation with one thread takes between 8 percent less and 4 percent more time. Its peak memory is up to 0.4 MB higher.
 
 The run has the files of the command runs above, with these differences:
 

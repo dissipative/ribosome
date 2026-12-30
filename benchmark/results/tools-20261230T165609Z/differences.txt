@@ -1,0 +1,701 @@
+# Translation
+## Partial codon of two bases, GG
+  input: >a d
+  input: ATGGG
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: M
+  seqkit: >a_frame=1 d
+  seqkit: M
+  transeq: >a_1 d
+  transeq: MG
+  biopython: >a_frame=1 d
+  biopython: M
+## Partial codon of one base
+  input: >a d
+  input: ATGG
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: M
+  seqkit: >a_frame=1 d
+  seqkit: M
+  transeq: >a_1 d
+  transeq: MX
+  biopython: >a_frame=1 d
+  biopython: M
+## Six frames of a sequence with a partial codon
+  input: >a d
+  input: ACTGG
+  frames: 6
+  ribosome: >a_frame=1 d
+  ribosome: T
+  ribosome: >a_frame=2 d
+  ribosome: L
+  ribosome: >a_frame=3 d
+  ribosome: W
+  ribosome: >a_frame=-1 d
+  ribosome: P
+  ribosome: >a_frame=-2 d
+  ribosome: Q
+  ribosome: >a_frame=-3 d
+  ribosome: S
+  seqkit: >a_frame=1 d
+  seqkit: T
+  seqkit: >a_frame=2 d
+  seqkit: L
+  seqkit: >a_frame=3 d
+  seqkit: W
+  seqkit: >a_frame=-1 d
+  seqkit: P
+  seqkit: >a_frame=-2 d
+  seqkit: Q
+  seqkit: >a_frame=-3 d
+  seqkit: S
+  transeq: >a_1 d
+  transeq: TG
+  transeq: >a_2 d
+  transeq: LX
+  transeq: >a_3 d
+  transeq: W
+  transeq: >a_4 d
+  transeq: S
+  transeq: >a_5 d
+  transeq: QX
+  transeq: >a_6 d
+  transeq: PV
+  biopython: >a_frame=1 d
+  biopython: T
+  biopython: >a_frame=2 d
+  biopython: L
+  biopython: >a_frame=3 d
+  biopython: W
+  biopython: >a_frame=-1 d
+  biopython: P
+  biopython: >a_frame=-2 d
+  biopython: Q
+  biopython: >a_frame=-3 d
+  biopython: S
+  transeq -alternative: >a_1 d
+  transeq -alternative: TG
+  transeq -alternative: >a_2 d
+  transeq -alternative: LX
+  transeq -alternative: >a_3 d
+  transeq -alternative: W
+  transeq -alternative: >a_4 d
+  transeq -alternative: PV
+  transeq -alternative: >a_5 d
+  transeq -alternative: QX
+  transeq -alternative: >a_6 d
+  transeq -alternative: S
+  esl-translate -l 1: >orf1 source=a coords=1..3 length=1 frame=1 desc=d
+  esl-translate -l 1: T
+  esl-translate -l 1: >orf2 source=a coords=2..4 length=1 frame=2 desc=d
+  esl-translate -l 1: L
+  esl-translate -l 1: >orf3 source=a coords=3..5 length=1 frame=3 desc=d
+  esl-translate -l 1: W
+  esl-translate -l 1: >orf4 source=a coords=5..3 length=1 frame=4 desc=d
+  esl-translate -l 1: P
+  esl-translate -l 1: >orf5 source=a coords=4..2 length=1 frame=5 desc=d
+  esl-translate -l 1: Q
+  esl-translate -l 1: >orf6 source=a coords=3..1 length=1 frame=6 desc=d
+  esl-translate -l 1: S
+## Start codon TTG
+  input: >a d
+  input: TTGTTG
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: LL
+  seqkit: >a_frame=1 d
+  seqkit: LL
+  transeq: >a_1 d
+  transeq: LL
+  biopython: >a_frame=1 d
+  biopython: LL
+## Ambiguity symbols: RAY is N or D, TAN is Y or a stop codon
+  input: >a d
+  input: ATGRAYTANNNN
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: MXXX
+  seqkit: >a_frame=1 d
+  seqkit: MXXX
+  transeq: >a_1 d
+  transeq: MXXX
+  biopython: >a_frame=1 d
+  biopython: MBXX
+## Ambiguity symbol in a reverse frame: the reverse complement of RAA is TTY, which is F
+  input: >a d
+  input: RAA
+  frames: -1
+  ribosome: >a_frame=-1 d
+  ribosome: F
+  seqkit: >a_frame=-1 d
+  seqkit: L
+  transeq: >a_4 d
+  transeq: F
+  biopython: >a_frame=-1 d
+  biopython: F
+  transeq -alternative: >a_4 d
+  transeq -alternative: F
+## RNA in a reverse frame: the reverse complement of UUU is AAA, which is K
+  input: >a d
+  input: UUU
+  frames: -1
+  ribosome: >a_frame=-1 d
+  ribosome: K
+  seqkit: >a_frame=-1 d
+  seqkit: F
+  transeq: >a_4 d
+  transeq: K
+  biopython: >a_frame=-1 d
+  biopython: K
+  transeq -alternative: >a_4 d
+  transeq -alternative: K
+## Run of N
+  input: >a d
+  input: ATGNNNNNNATG
+  frames: 6
+  ribosome: >a_frame=1 d
+  ribosome: MXXM
+  ribosome: >a_frame=2 d
+  ribosome: XXX
+  ribosome: >a_frame=3 d
+  ribosome: XXX
+  ribosome: >a_frame=-1 d
+  ribosome: HXXH
+  ribosome: >a_frame=-2 d
+  ribosome: XXX
+  ribosome: >a_frame=-3 d
+  ribosome: XXX
+  seqkit: >a_frame=1 d
+  seqkit: MXXM
+  seqkit: >a_frame=2 d
+  seqkit: XXX
+  seqkit: >a_frame=3 d
+  seqkit: XXX
+  seqkit: >a_frame=-1 d
+  seqkit: HXXH
+  seqkit: >a_frame=-2 d
+  seqkit: XXX
+  seqkit: >a_frame=-3 d
+  seqkit: XXX
+  transeq: >a_1 d
+  transeq: MXXM
+  transeq: >a_2 d
+  transeq: XXXX
+  transeq: >a_3 d
+  transeq: XXXX
+  transeq: >a_4 d
+  transeq: HXXH
+  transeq: >a_5 d
+  transeq: XXXX
+  transeq: >a_6 d
+  transeq: XXXX
+  biopython: >a_frame=1 d
+  biopython: MXXM
+  biopython: >a_frame=2 d
+  biopython: XXX
+  biopython: >a_frame=3 d
+  biopython: XXX
+  biopython: >a_frame=-1 d
+  biopython: HXXH
+  biopython: >a_frame=-2 d
+  biopython: XXX
+  biopython: >a_frame=-3 d
+  biopython: XXX
+  transeq -alternative: >a_1 d
+  transeq -alternative: MXXM
+  transeq -alternative: >a_2 d
+  transeq -alternative: XXXX
+  transeq -alternative: >a_3 d
+  transeq -alternative: XXXX
+  transeq -alternative: >a_4 d
+  transeq -alternative: HXXH
+  transeq -alternative: >a_5 d
+  transeq -alternative: XXXX
+  transeq -alternative: >a_6 d
+  transeq -alternative: XXXX
+  esl-translate -l 1: >orf1 source=a coords=3..11 length=3 frame=3 desc=d
+  esl-translate -l 1: XXX
+  esl-translate -l 1: >orf2 source=a coords=1..12 length=4 frame=1 desc=d
+  esl-translate -l 1: MXXM
+  esl-translate -l 1: >orf3 source=a coords=11..3 length=3 frame=5 desc=d
+  esl-translate -l 1: XXX
+  esl-translate -l 1: >orf4 source=a coords=4..2 length=1 frame=6 desc=d
+  esl-translate -l 1: X
+  esl-translate -l 1: >orf5 source=a coords=12..1 length=4 frame=4 desc=d
+  esl-translate -l 1: HXXH
+## Codon of three gaps
+  input: >a d
+  input: ATG---ATG
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: MXM
+  seqkit: >a_frame=1 d
+  seqkit: M-M
+  transeq: >a_1 d
+  transeq: MM
+  biopython: Bio.Data.CodonTable.TranslationError: Codon '---' is invalid
+  biopython: [exit status 1]
+## Lowercase letters
+  input: >a d
+  input: atgaaa
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: MK
+  seqkit: >a_frame=1 d
+  seqkit: MK
+  transeq: >a_1 d
+  transeq: MK
+  biopython: >a_frame=1 d
+  biopython: MK
+## Record without a complete codon
+  input: >a d
+  input: ATG
+  input: >b d
+  input: AT
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: M
+  ribosome: >b_frame=1 d
+  ribosome: 
+  seqkit: [ERRO] seq: sequence too short to translate: 2
+  seqkit: [exit status 255]
+  transeq: >a_1 d
+  transeq: M
+  transeq: >b_1 d
+  transeq: X
+  biopython: >a_frame=1 d
+  biopython: M
+  biopython: >b_frame=1 d
+  biopython: 
+## T and U in one record after the first record
+  input: >a d
+  input: ATG
+  input: >b d
+  input: ATU
+  frames: 1
+  ribosome: ribo translate: fasta: line 3: record "b": the sequence contains both T and U
+  ribosome: [exit status 1]
+  seqkit: >a_frame=1 d
+  seqkit: M
+  seqkit: >b_frame=1 d
+  seqkit: I
+  transeq: >a_1 d
+  transeq: M
+  transeq: >b_1 d
+  transeq: I
+  biopython: >a_frame=1 d
+  biopython: M
+  biopython: >b_frame=1 d
+  biopython: I
+## Invalid symbol after the first record
+  input: >a d
+  input: ATG
+  input: >b d
+  input: A!GATG
+  frames: 1
+  ribosome: ribo translate: fasta: line 4: record "b": invalid symbol at byte 1 of the sequence: '!'
+  ribosome: [exit status 1]
+  seqkit: >a_frame=1 d
+  seqkit: M
+  seqkit: >b_frame=1 d
+  seqkit: XM
+  transeq: >a_1 d
+  transeq: M
+  transeq: >b_1 d
+  transeq: RX
+  transeq: Warning: Sequence 'b' has bad character(s) '!'
+  biopython: Bio.Data.CodonTable.TranslationError: Codon 'A!G' is invalid
+  biopython: [exit status 1]
+## Numbered sequence line after the first record
+  input: >a d
+  input: ATG
+  input: >b d
+  input: 1 ATG ATG 6
+  frames: 1
+  ribosome: >a_frame=1 d
+  ribosome: M
+  ribosome: >b_frame=1 d
+  ribosome: MM
+  seqkit: >a_frame=1 d
+  seqkit: M
+  seqkit: >b_frame=1 d
+  seqkit: XXM
+  transeq: >a_1 d
+  transeq: M
+  transeq: >b_1 d
+  transeq: MM
+  transeq: Warning: Sequence 'b' has bad character(s) '16'
+  biopython: Bio.Data.CodonTable.TranslationError: Codon '1AT' is invalid
+  biopython: [exit status 1]
+
+# FASTA read: the number of records and bases
+## Invalid symbol, with validation
+  input: >a
+  input: ACGT
+  input: >b
+  input: AC!T
+  ribosome: fastaread: fasta: line 4: record "b": invalid symbol at byte 2 of the sequence: '!'
+  ribosome: [exit status 1]
+  needletail: fastaread-rust: record 2: invalid symbol at byte 3
+  needletail: [exit status 1]
+  seq_io: fastaread-rust: record 2: invalid symbol at byte 3
+  seq_io: [exit status 1]
+## Invalid symbol, without validation
+  input: >a
+  input: ACGT
+  input: >b
+  input: AC!T
+  ribosome: 2 8
+  needletail: 2 8
+  seq_io: 2 8
+## Numbered sequence line, with validation
+  input: >a
+  input: 1 ACGT ACGT 8
+  ribosome: 1 8
+  needletail: fastaread-rust: record 1: invalid symbol at byte 1
+  needletail: [exit status 1]
+  seq_io: fastaread-rust: record 1: invalid symbol at byte 1
+  seq_io: [exit status 1]
+## Numbered sequence line, without validation
+  input: >a
+  input: 1 ACGT ACGT 8
+  ribosome: 1 8
+  needletail: 1 13
+  seq_io: 1 13
+## CRLF line ends, with validation
+  input: >a\r
+  input: AC\r
+  input: GT\r
+  ribosome: 1 4
+  needletail: 1 4
+  seq_io: 1 4
+## CRLF line ends, without validation
+  input: >a\r
+  input: AC\r
+  input: GT\r
+  ribosome: 1 4
+  needletail: 1 4
+  seq_io: 1 4
+## Blank line in a sequence, with validation
+  input: >a
+  input: AC
+  input: 
+  input: GT
+  ribosome: 1 4
+  needletail: 1 4
+  seq_io: 1 4
+## Blank line in a sequence, without validation
+  input: >a
+  input: AC
+  input: 
+  input: GT
+  ribosome: 1 4
+  needletail: 1 4
+  seq_io: 1 4
+## Record without a sequence, with validation
+  input: >a
+  input: >b
+  input: ACGT
+  ribosome: 2 4
+  needletail: 2 4
+  seq_io: 2 4
+## Record without a sequence, without validation
+  input: >a
+  input: >b
+  input: ACGT
+  ribosome: 2 4
+  needletail: 2 4
+  seq_io: 2 4
+## Text before the first header, with validation
+  input: ACGT
+  input: >a
+  input: ACGT
+  ribosome: fastaread: fasta: line 1: text before the first header
+  ribosome: [exit status 1]
+  needletail: fastaread-rust: Expected '@' or '>' at the start of the file but found 'A'. (line 0)
+  needletail: [exit status 1]
+  seq_io: fastaread-rust: FASTA parse error: expected '>' but found 'A' at file start, line 1.
+  seq_io: [exit status 1]
+## Text before the first header, without validation
+  input: ACGT
+  input: >a
+  input: ACGT
+  ribosome: fastaread: fasta: line 1: text before the first header
+  ribosome: [exit status 1]
+  needletail: fastaread-rust: Expected '@' or '>' at the start of the file but found 'A'. (line 0)
+  needletail: [exit status 1]
+  seq_io: fastaread-rust: FASTA parse error: expected '>' but found 'A' at file start, line 1.
+  seq_io: [exit status 1]
+## Empty input, with validation
+  input: 
+  ribosome: 0 0
+  needletail: fastaread-rust: Failed to read the first two bytes. Is the file empty? (line 0)
+  needletail: [exit status 1]
+  seq_io: 0 0
+## Empty input, without validation
+  input: 
+  ribosome: 0 0
+  needletail: fastaread-rust: Failed to read the first two bytes. Is the file empty? (line 0)
+  needletail: [exit status 1]
+  seq_io: 0 0
+
+# ORF search with a minimum of 3 bases
+## Nested start codons
+  input: >a d
+  input: ATGGTGATGGTGTGA
+  ribosome: >a_ORF.1 [0-12](+) type:complete length:12 frame:1 start:ATG stop:TGA
+  ribosome: MVMV
+  orfipy: >a_ORF.1 [0-12](+) type:complete length:12 frame:1 start:ATG stop:TGA
+  orfipy: MVMV
+  orfipy --between-stops: >a_ORF.1 [0-12](+) type:complete length:12 frame:1 start:ATG stop:TGA
+  orfipy --between-stops: MVMV
+  orfipy --between-stops: >a_ORF.2 [1-4](+) type:complete length:3 frame:2 start:TGG stop:TGA
+  orfipy --between-stops: W
+  orfipy --between-stops: >a_ORF.3 [7-13](+) type:3-prime-partial length:6 frame:2 start:TGG stop:NA
+  orfipy --between-stops: WC
+  orfipy --between-stops: >a_ORF.4 [2-14](+) type:3-prime-partial length:12 frame:3 start:GGT stop:NA
+  orfipy --between-stops: GDGV
+  orfipy --between-stops: >a_ORF.5 [0-15](-) type:3-prime-partial length:15 frame:-1 start:TCA stop:NA
+  orfipy --between-stops: SHHHH
+  orfipy --between-stops: >a_ORF.6 [2-14](-) type:3-prime-partial length:12 frame:-2 start:CAC stop:NA
+  orfipy --between-stops: HTIT
+  orfipy --between-stops: >a_ORF.7 [1-13](-) type:3-prime-partial length:12 frame:-3 start:ACA stop:NA
+  orfipy --between-stops: TPSP
+  orfm -m 3: >a_2_2_1 d
+  orfm -m 3: W
+  orfm -m 3: >a_1_1_2 d
+  orfm -m 3: MVMV
+  orfm -m 3: >a_8_2_3 d
+  orfm -m 3: WC
+  orfm -m 3: >a_3_3_4 d
+  orfm -m 3: GDGV
+  orfm -m 3: >a_1_4_5 d
+  orfm -m 3: SHHHH
+  orfm -m 3: >a_2_5_6 d
+  orfm -m 3: TPSP
+  orfm -m 3: >a_3_6_7 d
+  orfm -m 3: HTIT
+  orfm -m 3 -s -p: >a_2_2_1 d
+  orfm -m 3 -s -p: W*
+  orfm -m 3 -s -p: >a_1_1_2 d
+  orfm -m 3 -s -p: MVMV*
+## Start codons of table 1, and GTG
+  input: >a d
+  input: TTGAAATAACTGAAATAAGTGAAATAA
+  ribosome: >a_ORF.1 [0-6](+) type:complete length:6 frame:1 start:TTG stop:TAA
+  ribosome: LK
+  ribosome: >a_ORF.2 [9-15](+) type:complete length:6 frame:1 start:CTG stop:TAA
+  ribosome: LK
+  orfipy: >a_ORF.1 [0-6](+) type:complete length:6 frame:1 start:TTG stop:TAA
+  orfipy: LK
+  orfipy: >a_ORF.2 [9-15](+) type:complete length:6 frame:1 start:CTG stop:TAA
+  orfipy: LK
+  orfipy --between-stops: >a_ORF.1 [0-6](+) type:complete length:6 frame:1 start:TTG stop:TAA
+  orfipy --between-stops: LK
+  orfipy --between-stops: >a_ORF.2 [9-15](+) type:complete length:6 frame:1 start:CTG stop:TAA
+  orfipy --between-stops: LK
+  orfipy --between-stops: >a_ORF.3 [18-24](+) type:complete length:6 frame:1 start:GTG stop:TAA
+  orfipy --between-stops: VK
+  orfipy --between-stops: >a_ORF.4 [4-10](+) type:complete length:6 frame:2 start:AAT stop:TGA
+  orfipy --between-stops: NN
+  orfipy --between-stops: >a_ORF.5 [13-19](+) type:complete length:6 frame:2 start:AAT stop:TGA
+  orfipy --between-stops: NK
+  orfipy --between-stops: >a_ORF.6 [22-25](+) type:3-prime-partial length:3 frame:2 start:AAT stop:NA
+  orfipy --between-stops: N
+  orfipy --between-stops: >a_ORF.7 [2-26](+) type:3-prime-partial length:24 frame:3 start:GAA stop:NA
+  orfipy --between-stops: EITEISEI
+  orfipy --between-stops: >a_ORF.8 [0-27](-) type:3-prime-partial length:27 frame:-1 start:TTA stop:NA
+  orfipy --between-stops: LFHLFQLFQ
+  orfipy --between-stops: >a_ORF.9 [2-26](-) type:3-prime-partial length:24 frame:-2 start:TAT stop:NA
+  orfipy --between-stops: YFTYFSYF
+  orfipy --between-stops: >a_ORF.10 [1-25](-) type:3-prime-partial length:24 frame:-3 start:ATT stop:NA
+  orfipy --between-stops: ISLISVIS
+  orfm -m 3: >a_1_1_1 d
+  orfm -m 3: LK
+  orfm -m 3: >a_5_2_2 d
+  orfm -m 3: NN
+  orfm -m 3: >a_10_1_3 d
+  orfm -m 3: LK
+  orfm -m 3: >a_14_2_4 d
+  orfm -m 3: NK
+  orfm -m 3: >a_19_1_5 d
+  orfm -m 3: VK
+  orfm -m 3: >a_23_2_6 d
+  orfm -m 3: N
+  orfm -m 3: >a_3_3_7 d
+  orfm -m 3: EITEISEI
+  orfm -m 3: >a_1_4_8 d
+  orfm -m 3: LFHLFQLFQ
+  orfm -m 3: >a_2_5_9 d
+  orfm -m 3: ISLISVIS
+  orfm -m 3: >a_3_6_10 d
+  orfm -m 3: YFTYFSYF
+  orfm -m 3 -s -p: >a_1_1_1 d
+  orfm -m 3 -s -p: LK*
+  orfm -m 3 -s -p: >a_5_2_2 d
+  orfm -m 3 -s -p: NN*
+  orfm -m 3 -s -p: >a_10_1_3 d
+  orfm -m 3 -s -p: LK*
+  orfm -m 3 -s -p: >a_14_2_4 d
+  orfm -m 3 -s -p: NK*
+  orfm -m 3 -s -p: >a_19_1_5 d
+  orfm -m 3 -s -p: VK*
+## No stop codon
+  input: >a d
+  input: ATGAAACCC
+  ribosome: 
+  orfipy: 
+  orfipy --between-stops: >a_ORF.1 [0-9](+) type:3-prime-partial length:9 frame:1 start:ATG stop:NA
+  orfipy --between-stops: MKP
+  orfipy --between-stops: >a_ORF.2 [4-7](+) type:3-prime-partial length:3 frame:2 start:AAC stop:NA
+  orfipy --between-stops: N
+  orfipy --between-stops: >a_ORF.3 [2-8](+) type:3-prime-partial length:6 frame:3 start:GAA stop:NA
+  orfipy --between-stops: ET
+  orfipy --between-stops: >a_ORF.4 [0-9](-) type:3-prime-partial length:9 frame:-1 start:GGG stop:NA
+  orfipy --between-stops: GFH
+  orfipy --between-stops: >a_ORF.5 [2-8](-) type:3-prime-partial length:6 frame:-2 start:GGT stop:NA
+  orfipy --between-stops: GF
+  orfipy --between-stops: >a_ORF.6 [1-7](-) type:3-prime-partial length:6 frame:-3 start:GTT stop:NA
+  orfipy --between-stops: VS
+  orfm -m 3: >a_1_1_1 d
+  orfm -m 3: MKP
+  orfm -m 3: >a_5_2_2 d
+  orfm -m 3: N
+  orfm -m 3: >a_3_3_3 d
+  orfm -m 3: ET
+  orfm -m 3: >a_1_4_4 d
+  orfm -m 3: GFH
+  orfm -m 3: >a_2_5_5 d
+  orfm -m 3: VS
+  orfm -m 3: >a_3_6_6 d
+  orfm -m 3: GF
+  orfm -m 3 -s -p: 
+## No start codon
+  input: >a d
+  input: AAACCCTAA
+  ribosome: 
+  orfipy: 
+  orfipy --between-stops: >a_ORF.1 [0-6](+) type:complete length:6 frame:1 start:AAA stop:TAA
+  orfipy --between-stops: KP
+  orfipy --between-stops: >a_ORF.2 [1-7](+) type:3-prime-partial length:6 frame:2 start:AAC stop:NA
+  orfipy --between-stops: NP
+  orfipy --between-stops: >a_ORF.3 [2-8](+) type:3-prime-partial length:6 frame:3 start:ACC stop:NA
+  orfipy --between-stops: TL
+  orfipy --between-stops: >a_ORF.4 [0-9](-) type:3-prime-partial length:9 frame:-1 start:TTA stop:NA
+  orfipy --between-stops: LGF
+  orfipy --between-stops: >a_ORF.5 [2-5](-) type:3-prime-partial length:3 frame:-2 start:GGT stop:NA
+  orfipy --between-stops: G
+  orfipy --between-stops: >a_ORF.6 [1-7](-) type:3-prime-partial length:6 frame:-3 start:AGG stop:NA
+  orfipy --between-stops: RV
+  orfm -m 3: >a_3_6_1 d
+  orfm -m 3: G
+  orfm -m 3: >a_1_1_2 d
+  orfm -m 3: KP
+  orfm -m 3: >a_2_2_3 d
+  orfm -m 3: NP
+  orfm -m 3: >a_3_3_4 d
+  orfm -m 3: TL
+  orfm -m 3: >a_1_4_5 d
+  orfm -m 3: LGF
+  orfm -m 3: >a_2_5_6 d
+  orfm -m 3: RV
+  orfm -m 3 -s -p: >a_1_1_2 d
+  orfm -m 3 -s -p: KP*
+## ORF on the reverse strand
+  input: >a d
+  input: TTAGGGTTTCAT
+  ribosome: 
+  orfipy: 
+  orfipy --between-stops: >a_ORF.1 [0-12](+) type:3-prime-partial length:12 frame:1 start:TTA stop:NA
+  orfipy --between-stops: LGFH
+  orfipy --between-stops: >a_ORF.2 [4-10](+) type:3-prime-partial length:6 frame:2 start:GGT stop:NA
+  orfipy --between-stops: GF
+  orfipy --between-stops: >a_ORF.3 [2-11](+) type:3-prime-partial length:9 frame:3 start:AGG stop:NA
+  orfipy --between-stops: RVS
+  orfipy --between-stops: >a_ORF.4 [3-12](-) type:complete length:9 frame:-1 start:ATG stop:TAA
+  orfipy --between-stops: MKP
+  orfipy --between-stops: >a_ORF.5 [2-8](-) type:3-prime-partial length:6 frame:-2 start:AAC stop:NA
+  orfipy --between-stops: NP
+  orfipy --between-stops: >a_ORF.6 [1-10](-) type:3-prime-partial length:9 frame:-3 start:GAA stop:NA
+  orfipy --between-stops: ETL
+  orfm -m 3: >a_3_6_1 d
+  orfm -m 3: NP
+  orfm -m 3: >a_1_1_2 d
+  orfm -m 3: LGFH
+  orfm -m 3: >a_5_2_3 d
+  orfm -m 3: GF
+  orfm -m 3: >a_3_3_4 d
+  orfm -m 3: RVS
+  orfm -m 3: >a_4_4_5 d
+  orfm -m 3: MKP
+  orfm -m 3: >a_2_5_6 d
+  orfm -m 3: ETL
+  orfm -m 3 -s -p: >a_4_4_5 d
+  orfm -m 3 -s -p: MKP*
+## N in an ORF
+  input: >a d
+  input: ATGNNNAAATAA
+  ribosome: >a_ORF.1 [0-9](+) type:complete length:9 frame:1 start:ATG stop:TAA
+  ribosome: MXK
+  orfipy: >a_ORF.1 [0-9](+) type:complete length:9 frame:1 start:ATG stop:TAA
+  orfipy: MXK
+  orfipy --between-stops: >a_ORF.1 [0-9](+) type:complete length:9 frame:1 start:ATG stop:TAA
+  orfipy --between-stops: MXK
+  orfipy --between-stops: >a_ORF.2 [1-10](+) type:3-prime-partial length:9 frame:2 start:TGN stop:NA
+  orfipy --between-stops: XXN
+  orfipy --between-stops: >a_ORF.3 [2-11](+) type:3-prime-partial length:9 frame:3 start:GNN stop:NA
+  orfipy --between-stops: XXI
+  orfipy --between-stops: >a_ORF.4 [0-12](-) type:3-prime-partial length:12 frame:-1 start:TTA stop:NA
+  orfipy --between-stops: LFXH
+  orfipy --between-stops: >a_ORF.5 [2-11](-) type:3-prime-partial length:9 frame:-2 start:TAT stop:NA
+  orfipy --between-stops: YXX
+  orfipy --between-stops: >a_ORF.6 [1-10](-) type:3-prime-partial length:9 frame:-3 start:ATT stop:NA
+  orfipy --between-stops: IXX
+  orfm -m 3: >a_1_1_1 d
+  orfm -m 3: MXK
+  orfm -m 3: >a_2_2_2 d
+  orfm -m 3: XXN
+  orfm -m 3: >a_3_3_3 d
+  orfm -m 3: XXI
+  orfm -m 3: >a_1_4_4 d
+  orfm -m 3: LFXH
+  orfm -m 3: >a_2_5_5 d
+  orfm -m 3: IXX
+  orfm -m 3: >a_3_6_6 d
+  orfm -m 3: YXX
+  orfm -m 3 -s -p: >a_1_1_1 d
+  orfm -m 3 -s -p: MXK*
+## Lowercase letters
+  input: >a d
+  input: atgaaataa
+  ribosome: >a_ORF.1 [0-6](+) type:complete length:6 frame:1 start:ATG stop:TAA
+  ribosome: MK
+  orfipy: 
+  orfipy --between-stops: >a_ORF.1 [0-9](+) type:3-prime-partial length:9 frame:1 start:atg stop:NA
+  orfipy --between-stops: XXX
+  orfipy --between-stops: >a_ORF.2 [1-7](+) type:3-prime-partial length:6 frame:2 start:tga stop:NA
+  orfipy --between-stops: XX
+  orfipy --between-stops: >a_ORF.3 [2-8](+) type:3-prime-partial length:6 frame:3 start:gaa stop:NA
+  orfipy --between-stops: XX
+  orfipy --between-stops: >a_ORF.4 [0-9](-) type:3-prime-partial length:9 frame:-1 start:aat stop:NA
+  orfipy --between-stops: XXX
+  orfipy --between-stops: >a_ORF.5 [2-8](-) type:3-prime-partial length:6 frame:-2 start:ata stop:NA
+  orfipy --between-stops: XX
+  orfipy --between-stops: >a_ORF.6 [1-7](-) type:3-prime-partial length:6 frame:-3 start:taa stop:NA
+  orfipy --between-stops: XX
+  orfm -m 3: >a_1_1_1 d
+  orfm -m 3: MK
+  orfm -m 3: >a_5_2_2 d
+  orfm -m 3: N
+  orfm -m 3: >a_3_3_3 d
+  orfm -m 3: EI
+  orfm -m 3: >a_1_4_4 d
+  orfm -m 3: LFH
+  orfm -m 3: >a_2_5_5 d
+  orfm -m 3: IS
+  orfm -m 3: >a_3_6_6 d
+  orfm -m 3: YF
+  orfm -m 3 -s -p: >a_1_1_1 d
+  orfm -m 3 -s -p: MK*

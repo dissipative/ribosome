@@ -119,7 +119,8 @@ The [recorded run](benchmark/results/seqkit-20261228T172253Z/summary.md) compare
 A [third comparison](docs/benchmark-overview.md#comparison-with-tools-in-other-languages) covers tools in C, Rust, and Python on a Linux arm64 machine:
 
 - For `ACGT` input, `ribo translate` is faster than EMBOSS `transeq`, Easel `esl-translate`, OrfM, and Biopython.
-- The Rust crates `needletail` and `seq_io` read FASTA faster in most cases, and `esl-translate` uses less memory.
+- With `--threads max` on 4 CPUs, `ribo translate` is 2.0 to 4.0 times faster for six frames than with one thread.
+- The Rust crates `needletail` and `seq_io` read FASTA faster in all cases except one, and `esl-translate` uses less memory.
 
 Limits of these results:
 

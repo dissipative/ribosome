@@ -14,7 +14,7 @@ The contract gives [the rules](docs/contract.md#records-and-their-metadata).
 
 ### Changes
 
-- `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option.
+- `ribo translate` has the option `-j`, `--threads`. The default is one thread, as in v0.1.0, and `max` selects all CPUs. The output does not depend on the option. On a Linux machine with 4 CPUs, `max` makes six frames [2.0 to 4.0 times faster](docs/benchmark-overview.md#more-threads-and-processes).
 - `ribo orf` finds the ORFs of each record in six frames, and it writes proteins or a table with the positions.
 - `ribo gc` writes a table with the length and the GC content of each record.
 - `ribo translate`, `ribo orf`, and `ribo gc` also read GenBank files. The option `-i`, `--in-format` selects the format. With the default `auto`, `LOCUS` as the first word selects GenBank. Version v0.1.0 returned an error for such input.
